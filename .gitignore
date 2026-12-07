@@ -1,0 +1,51 @@
+﻿# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+vendor/
+.venv/
+venv/
+__pycache__/
+
+# Build outputs
+dist/
+build/
+.next/
+coverage/
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Python cache
+.pytest_cache/
+.mypy_cache/
+
+# Model weights and large generated files
+*.pt
+*.pth
+*.h5
+*.keras
+*.onnx
+
+# Python generated files
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Test and coverage outputs
+htmlcov/
+.nox/
+
+# Local environment files
+.python-version.local

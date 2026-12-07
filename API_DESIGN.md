@@ -1,0 +1,139 @@
+# RasaLanka 2.0 — API Design
+
+**Status:** Proposed contract outline. Endpoints, payload schemas, and examples must be reviewed before implementation.
+
+## Conventions
+
+- Base path: `/api/v1`; HTTPS only outside local development.
+- JSON request/response bodies; UTF-8; ISO-8601 timestamps; stable opaque resource IDs.
+- Paginate collection endpoints (`page`, `per_page`, bounded maximum); return stable sort order.
+- Validate all client input on the server. Use Laravel request validation and authorization policies.
+- Keep a consistent response envelope (exact final format TBD), for example `data` plus pagination metadata on success; errors include stable `code`, safe `message`, optional `fields`, and `request_id`.
+- Never return stack traces, SQL, private storage paths, secrets, or cross-customer data.
+- Authentication, authorization, error mapping, and API versioning are server responsibilities.
+
+## Authentication model
+
+Recommended browser approach: Laravel Sanctum stateful SPA session with CSRF protection, secure HttpOnly cookie, HTTPS, exact CORS origins, and approved stateful domains. Avoid localStorage tokens for first-party web apps. Choose domain layout before implementation. Admin and customer routes can use different login experiences while sharing the authoritative user/role model; admin authorization must be checked on every protected endpoint.
+
+Potential routes (final names are TBD):
+
+| Method/path | Access | Purpose |
+|---|---|---|
+| `GET /sanctum/csrf-cookie` | Public/session setup | Initialize CSRF cookie for stateful SPA auth. |
+| `POST /api/v1/auth/register` | Public, throttled | Register a customer; reject privileged role assignment from request data. |
+| `POST /api/v1/auth/login` | Public, throttled | Customer login. |
+| `POST /api/v1/admin/auth/login` | Public, stricter throttle | Admin login; reject accounts without admin permission. |
+| `POST /api/v1/auth/logout` | Authenticated | Invalidate the current session. |
+| `GET /api/v1/me` | Authenticated | Return caller's safe profile and relevant capability summary. |
+| `PATCH /api/v1/me` | Authenticated | Update caller's allowed profile fields. |
+| `POST /api/v1/auth/password/forgot` and `/reset` | Public, throttled | Include if password recovery/email delivery is approved. |
+
+## Customer/catalog routes
+
+| Method/path | Access | Purpose |
+|---|---|---|
+| `GET /api/v1/categories` | Public | List public categories in configured order. |
+| `GET /api/v1/recipes` | Public | Paginated published recipes; category, search, and sort filters. |
+| `GET /api/v1/recipes/{recipe}` | Public | Published recipe detail with base-serving ingredients, ordered instructions, and published videos. |
+| `GET /api/v1/recipes/{recipe}/videos` | Public | Optional separately paginated video list if volume requires it. |
+| `GET /api/v1/ingredients` | Authenticated or public read, TBD | Ingredient search/autocomplete; do not expose admin-only metadata. |
+| `GET /api/v1/me/ingredients` | Authenticated | Read own pantry entries and quantities. |
+| `POST /api/v1/me/ingredients` | Authenticated | Add/update an ingredient entry; prevent duplicate semantics per agreed model. |
+| `PATCH /api/v1/me/ingredients/{entry}` | Authenticated, owner policy | Edit only the caller's entry. |
+| `DELETE /api/v1/me/ingredients/{entry}` | Authenticated, owner policy | Remove only the caller's entry. |
+| `POST /api/v1/recommendations` | Authenticated, throttled | Return matching published recipes and explicit missing ingredients. Request may include desired servings. |
+| `POST /api/v1/recipes/{recipe}/servings` | Public or authenticated, TBD | Optional calculation endpoint. Prefer client calculation from validated base recipe data unless server is required for canonical formatting. |
+| `POST /api/v1/me/favorites` etc. | Authenticated | Optional; only if favourites are approved. |
+
+Recommendations should not imply quantity sufficiency if units cannot be compared. Product decisions are needed for ranking, exact/partial matches, pantry quantity handling, exclusions, and stable pagination.
+
+## Recognition and uploads (mock-only initial phase)
+
+| Method/path | Access | Purpose |
+|---|---|---|
+| `POST /api/v1/me/ingredient-images` | Authenticated, throttled | Upload validated image to temporary/private storage or issue a bounded upload session. |
+| `POST /api/v1/me/ingredient-recognition` | Authenticated, throttled | Invoke the mock/manual RecognitionPort; response must clearly identify mock status/source. |
+| `DELETE /api/v1/me/ingredient-images/{id}` | Authenticated, owner policy | Delete temporary image or request expiry. |
+
+Do not invoke an external AI provider in this project phase. Define the response schema and request/correlation IDs so an approved later provider can be substituted without changing pantry domain behavior. File size/type, retention, and direct-vs-mediated upload are TBD.
+
+## Admin routes
+
+All routes below require admin authentication plus appropriate role/permission and resource-level authorization. Route names are indicative.
+
+| Route group | Operations |
+|---|---|
+| `/api/v1/admin/dashboard` | `GET` approved aggregate metrics. |
+| `/api/v1/admin/customers` | `GET` paginated/search, `GET` detail, and explicitly approved state/action routes. Avoid unrestricted customer deletion. |
+| `/api/v1/admin/recipes` | List/search, create, read, update, archive/delete as approved, publish/unpublish. |
+| `/api/v1/admin/ingredients` | CRUD, active/deactivate, approved alias management. |
+| `/api/v1/admin/categories` | CRUD/reorder subject to the eight approved categories (Brinjal, Chicken, Parippu, Jackfruit, Potato, Pumpkin, Rice, Fish), Dhal-to-Parippu source mapping, and content impact validation. |
+| `/api/v1/admin/recipes/{recipe}/videos` | Add/list/update/reorder/publish/unpublish/replace/delete multiple video records per recipe. |
+| `/api/v1/admin/uploads` | Create upload session or receive bounded multipart upload; finalize only after storage validation. |
+| `/api/v1/admin/me` | Read/update own profile. |
+| `/api/v1/admin/settings` | Read/write only the settings authorized to the caller; audit every change. |
+| `/api/v1/admin/activity` | Restricted, paginated audit view if approved. |
+
+## Upload/video contract requirements
+
+- Accept only allowlisted media types and size limits; validate extension, declared MIME and file signature where feasible.
+- Use generated storage object names; preserve original filename only as sanitized metadata.
+- Enforce upload ownership, authorization, quotas, CSRF protections, and rate limits.
+- Use private/quarantine state until validation succeeds. Do not serve raw upload paths from the application web root.
+- For large media, consider provider-supported direct/resumable upload with short-lived scoped credentials plus authenticated finalize; otherwise use bounded API-mediated uploads. Ensure CORS and cleanup behavior.
+- Store title, description, thumbnail, display order, publish status, media key/URL, MIME type, byte size, duration if available. A recipe has zero-to-many `recipe_videos`.
+- Published playback must be browser-compatible and support range requests/streaming. Transcoding/adaptive streaming/captions are not assumed.
+
+## Error behavior
+
+| HTTP status | Typical use |
+|---|---|
+| 400 | Malformed request/unsupported semantic operation. |
+| 401 | No valid authenticated session. |
+| 403 | Authenticated but unauthorized. |
+| 404 | Resource absent or intentionally concealed by policy. |
+| 409 | Duplicate/state transition/version conflict. |
+| 413 | Upload exceeds configured limit. |
+| 415 | Unsupported content type. |
+| 422 | Field validation or domain constraint errors. |
+| 429 | Rate limit exceeded. |
+| 500 | Generic internal error with request ID only. |
+
+## API documentation/testing
+
+Maintain a reviewed OpenAPI contract or equivalent generated documentation with auth, roles, validation, pagination, file upload constraints, and error responses. Add contract tests for critical customer/admin endpoints and negative authorization cases. Verify CORS/CSRF behavior in browser E2E tests against the selected deployment domains.
+
+## Review findings — endpoint coverage gaps and proposed corrections (unapproved)
+
+The outline covers the principal customer flows but leaves several confirmed or requested operations implicit. Define these methods and contracts before freezing the API:
+
+### Confirmed coverage that should remain
+
+- Registration/login/logout/profile; pantry list/create/edit/remove; category and recipe browse/search/detail; recommendations with missing items; mock recognition/upload boundary; admin recipe/ingredient/category/video management; dashboard; customer management; admin profile; settings; publishing; pagination and validation errors.
+- Serving scaling may be computed by the client from base quantities returned by recipe detail. The current optional `/servings` route is not required if the client behavior and exact output rules are accepted. To guarantee a canonical response, alternatively add a `servings` parameter to recipe detail and/or a pure calculation operation. Do not implement both paths with divergent rounding.
+- Recipe detail may return the published video list without a separate video GET endpoint for the expected catalog size. Add separate pagination only if needed.
+
+### Missing or underspecified endpoint groups
+
+1. **Admin customer management:** specify `GET /admin/customers` (search/filter/paginate), `GET /admin/customers/{customer}`, and explicit status actions such as suspend/reactivate only if approved. Do not allow arbitrary account deletion/reset without a permission and audit rule.
+2. **Recipe images:** if confirmed, define admin create/upload, read/replace/delete image operations, plus an upload-finalize path. Include title/alt text/access scope in metadata. User ingredient-image upload is not a substitute.
+3. **Upload lifecycle:** make generic uploads purpose-bound (recipe image, video, thumbnail, customer ingredient image), owner-bound, expiring, and single-use; specify initialize/upload/finalize/status/delete actions and idempotency/retry behavior. Add quota and cleanup semantics.
+4. **Video operations:** spell out admin create/list/detail/update, `PATCH .../order` or validated sort order, publish/unpublish, replace media, and delete. The video DB row lifecycle and storage deletion must be coordinated; public recipe details expose only playable published videos.
+5. **Admin profile/settings:** define `GET/PATCH /admin/me`; for each approved setting define `GET/PATCH /admin/settings/{key}` or a bounded settings resource, plus validation, permission, and audit. Do not permit arbitrary environment/config edits.
+6. **Ingredient management:** add explicit admin list/search/detail/create/update/deactivate/delete operations; define alias operations only if aliases are confirmed.
+7. **Categories:** add explicit admin list/create/update/reorder/archive actions only within the approved eight-category rule. Dhal source records map to Parippu and Fish remains distinct. Whether admins may add/delete/rename categories is still open; if categories are protected, limit editing to approved display metadata/order.
+8. **Recipe lifecycle:** define list/detail/create/update/archive and explicit publish/unpublish actions; document whether category/ingredient/step/video updates can be submitted atomically. Use `If-Match`/versioning only if concurrent editing needs it.
+9. **Authentication lifecycle:** decide verification, forgot/reset, session revocation, and password change endpoints. Admin login must verify admin authorization and any approved MFA challenge before establishing an admin-capable session.
+10. **Recognition result acceptance:** the mock result response should be labeled and typed. Pantry mutation should occur only after a customer confirms candidates; define batch upsert or reuse individual pantry writes. Do not imply model recognition in this phase.
+11. **Serving/recommendation contract:** document requested servings, base servings, scaled amount representation, missing ingredient shape, score/ranking and pagination. If pantry quantities are not unit-comparable, return “ingredient present” rather than “quantity sufficient”.
+12. **Media playback:** define whether recipe detail contains provider playback IDs or short-lived playback URLs. Never return storage secrets or a permanent URL for private media. Define renewal for expired signed playback.
+
+### Cross-cutting contract requirements
+
+- Define request/response field schemas and examples for all endpoints, especially error field names, nullable fields, enum values, pagination metadata, dates, numeric decimal serialization, and upload response states.
+- CORS allow-list and credential behavior must match the two approved frontend origins. Sanctum SPA auth is cookie/session-based; do not document it as a bearer token. A CSRF cookie/bootstrap request is outside the versioned `/api/v1` resource namespace as documented by Sanctum.
+- Specify authentication behavior for public browsing, guest recommendation, and private pantry explicitly.
+- Add `Cache-Control` policy: public immutable catalogue assets may be cacheable; `/me`, admin, upload, recognition and signed media responses are private/no-store unless a carefully scoped policy is approved.
+- Include rate-limit headers/retry behavior and correlation IDs. Use pagination limits and safe allow-listed sort fields; never pass user sort strings directly into SQL.
+- Keep error bodies stable across Laravel validation, auth, policy, storage-provider and unexpected errors; distinguish 401/403/404/409/413/415/422/429/5xx without leaking internals.
