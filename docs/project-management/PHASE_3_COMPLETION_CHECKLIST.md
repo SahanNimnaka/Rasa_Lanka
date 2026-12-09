@@ -1,6 +1,6 @@
 # RasaLanka 2.0 — Phase 3 Completion Checklist
 
-**Status:** **PHASE 3 PLANNING DECISIONS APPROVED 2026-12-09 — M1 IMPLEMENTED LOCALLY; OWNER REVIEW AND DELIVERY PENDING**
+**Status:** **PHASE 3 PLANNING DECISIONS APPROVED 2026-12-09 — M1 DELIVERED; STEP 2 LOCALLY IMPLEMENTED; OWNER REVIEW PENDING**
 **Date:** 2026-12-09
 **Primary report:** [`PHASE_3_TECHNICAL_READINESS_REPORT.md`](PHASE_3_TECHNICAL_READINESS_REPORT.md)
 
@@ -13,7 +13,7 @@
 - [x] Fixed six-category scope and one-main-category-per-recipe rule preserved.
 - [x] Public recipe media/private temporary customer upload boundary preserved.
 - [x] Recognition remains mock/manual with no AI model or provider integration.
-- [x] DATA-11 source quantity wording preservation preserved; no final quantity schema created.
+- [x] DATA-11 source quantity wording preservation preserved; Step 2 implements an empty quantity-safe schema without importing data.
 
 ## Environment verification
 
@@ -43,8 +43,8 @@
 - [x] Laravel route inventory reviewed.
 - [x] Versioned customer authentication route inventory verified.
 - [x] Baseline framework/Sanctum migrations inventory verified.
-- [ ] RasaLanka domain migrations/schema approved.
-- [x] API response/error/pagination principles and OpenAPI foundation recorded; detailed domain schemas remain proposed.
+- [x] RasaLanka Step 2 domain migrations/schema implemented and applied to PostgreSQL 18.7; recipe tables remain empty.
+- [x] API response/error/pagination principles and OpenAPI foundation recorded; recipe API behavior remains unimplemented.
 - [ ] Contract and authorization tests approved for implementation.
 
 ## Authentication and authorization
@@ -110,18 +110,18 @@
 | PostgreSQL installation verified | **Passed** |
 | PostgreSQL application database/role verified | **Passed**; runtime/migrator separation complete |
 | Laravel test isolation | **Passed with SQLite memory**; PostgreSQL integration test database not required yet |
-| API/database contract approved | **P3-12 principles approved; detailed domain schemas/import remain gated** |
+| API/database contract approved | **Step 2 schema implemented; endpoint contracts, data mapping and recipe import remain gated** |
 | Hosting/security/operations approved | **Partially passed**; provider cost/DNS/operations details remain |
 | Git/CI workflow approved | **Owner decision recorded 2026-12-09 (P3-13):** direct commits/pushes to `main` allowed for solo private project; no PR/reviewer requirement; CI checks required on pushes to `main`; force pushes and branch deletion must be blocked. Repository is private and CI is active with a successful first run. GitHub Free disables rulesets on private repositories, so enforced protection is deferred. |
-| Separate owner development authorization | **Granted for M1 foundation scope only.** The four supplied M1 findings are addressed and locally verified; owner review/delivery remains pending. Recipe/domain/admin/production work remains unauthorized. |
+| Separate owner development authorization | **M1 delivered and CI-verified; Step 2 explicitly authorized and locally implemented.** Step 2 owner review remains pending; Step 3, recipe import, admin implementation and production work are not authorized. |
 
 ## Final owner approval required
 
-M1 delivery and any next development milestone require the owner's review and separate explicit authorization. This checklist does not authorize implementation.
+Step 2 owner review is required before Step 3. This checklist does not authorize implementation beyond the already scoped M1 and Step 2 work.
 
 Before implementation work, the approved setup should include:
 
-1. Review the supplied M1 finding-to-fix mapping and corrected local tree before authorizing delivery.
+1. Review [STEP_2_DATABASE_IMPLEMENTATION_REPORT.md](STEP_2_DATABASE_IMPLEMENTATION_REPORT.md) and the current uncommitted Step 2 worktree before deciding whether to authorize Step 3.
 2. Select an affordable GitHub protection alternative or plan upgrade if enforced force-push/branch-deletion controls are required.
 3. Before later milestones, approve the remaining permission matrix and assign email/MFA/recovery services, production domains/budget, privacy/legal responsibility, and any Phase 2 expert/correction/import approvals at their stated gates.
 

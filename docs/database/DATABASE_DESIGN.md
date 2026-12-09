@@ -1,122 +1,86 @@
-# RasaLanka 2.0 — Proposed Database Design
+# RasaLanka 2.0 — Database Design
 
-**Status:** Conceptual design only. P3-10/P3-12 approve the quantity-safe and API/database design principles; no recipe/catalog/pantry domain schema or migrations have been created. The M1 customer-role migration is the only RasaLanka-specific migration. Detailed schema and import remain separately gated by Phase 2 evidence and owner authorization.
+**Status:** Step 2 schema implemented locally and applied to the PostgreSQL 18.7 development database. The approved technical baseline is unchanged. No recipe rows, ingredient rows, media, review records, or permission grants have been imported or seeded.
+**Last verified:** 2026-12-09
+**Implementation report:** [STEP_2_DATABASE_IMPLEMENTATION_REPORT.md](../project-management/STEP_2_DATABASE_IMPLEMENTATION_REPORT.md)
 
-> **Approved quantity baseline (DATA-11/P3-10):** Preserve exact original quantity wording, original units and source references; create nullable parsed values only where evidence supports them; preserve ranges and qualitative values; never invent amounts, select range endpoints automatically, or convert unsupported units. The field-level mapping in [RECIPE_DATA_DICTIONARY_AND_MAPPING.md](RECIPE_DATA_DICTIONARY_AND_MAPPING.md) is a proposal, not an import authorization or migration specification.
+> The owner separately authorized database design and migrations in Step 2. This does not authorize workbook edits, source mapping decisions, recipe imports, expert/nutrition approval, publication, or recipe APIs. The source workbooks remain unchanged.
 
-## Design principles
+## Database platform and access
 
-- PostgreSQL is authoritative for structured application data; store image/video bytes outside the relational database.
-- Use primary keys (UUID recommended for externally exposed IDs), foreign keys, `NOT NULL`, uniqueness, and check constraints deliberately.
-- Keep catalogue source identity separate from customer-facing category taxonomy.
-- Normalize many-to-many and ordered child relationships; maintain auditability and transaction boundaries.
-- Use explicit archive/publish lifecycle behavior; do not expose unpublished records through public queries.
-- Avoid storing derived serving-scaled values; derive them from base amounts and selected servings.
+- PostgreSQL 18.7 is the local structured-data source of truth. The Laravel runtime uses `pgsql` as `rasalanka_app`; migrations use `pgsql_migrator`. Secrets remain environment-only.
+- Step 2 migrations ran only on the configured development endpoint `127.0.0.1:5433` (PostgreSQL 18.7). PostgreSQL 19 was not targeted.
+- The runtime account has table DML and can read all new tables; the migrator owns schema changes. The established runtime/migrator separation is preserved.
+- Internal primary keys are generated `bigint` IDs. Do not expose them as public identifiers without API review.
+- Recipe source text and raw quantity/unit wording are retained separately from nullable normalized values. Media bytes are stored outside PostgreSQL; rows retain opaque references and metadata.
 
-## Proposed entities
+## Implemented tables
 
-| Table | Purpose and key relationships |
-|---|---|
-| `users` | Customer/admin identity; unique normalized email, password hash, status, profile fields, verification timestamps, created/updated timestamps. Admins are users assigned roles. Soft-delete policy TBD. |
-| `roles`, `permissions`, role/permission pivots | RBAC. Prefer package-compatible table names if Spatie is selected. Enforce server-side role and permission checks. |
-| `ingredients` | Canonical ingredient dictionary: unique normalized name, display name, optional description, status and timestamps. Do not store recipe-specific quantities here. |
-| `ingredient_aliases` (optional) | Maps spelling/language variants to canonical ingredient IDs, subject to workbook review and approval. |
-| `measurement_units` (recommended) | Controlled unit identity/label and dimension where known; conversion policy must be explicit. Do not convert unlike units without verified conversion data. |
-| `categories` | Exactly six owner-approved customer-facing categories: Brinjal, Chicken, Jackfruit, Parippu, Potato, Pumpkin. Jack and Polos recipes belong under Jackfruit while retaining their recipe identity/source lineage. Do not add Rice or Fish categories absent a new requirement. Admins may edit display order/descriptive display details only; canonical names cannot be changed. |
-| `recipes` | Recipe identity and content: title, description, source/origin family, exactly one main category by owner decision, base servings, preparation/cook duration if supplied, status/published timestamps, audit timestamps. Store Jack/Polos origin separately while both are categorized under Jackfruit. Future schema shape remains unapproved. |
-| `recipe_categories` | Many-to-many alternative is superseded by the owner's one-main-category-per-recipe decision. Do not implement this pivot for the approved category rule; a future direct category reference is a conceptual option, not a frozen schema. |
-| `recipe_ingredients` | Recipe-to-source-ingredient-line relation with original quantity/unit text, quantity kind, optional nullable parsed numeric bounds/unit, evidence reference, preparation, optionality, and source order. Never require a numeric amount for qualitative, unspecified, range, size, or length text. Canonical ingredient linkage remains unresolved where the evidence does not establish equivalence. |
-| `recipe_instructions` | Ordered instruction rows: recipe FK, step number, instruction text, optional duration/media note. Unique `(recipe_id, step_number)`. |
-| `recipe_videos` | One recipe to many video records. Fields: recipe FK, title, description, thumbnail storage key, video storage key or approved external URL, MIME type, size, duration if known, `sort_order`, publish status/timestamps, and created/updated metadata. Multiple videos per recipe are explicitly supported. |
-| `user_ingredients` | Customer pantry rows: user FK, ingredient FK, optional numeric amount/unit, optional note, created/updated. Unique `(user_id, ingredient_id)` if only one aggregate row per ingredient; alternative multiple lots requires a product decision. |
-| `favorites` (optional) | User/recipe association, unique `(user_id, recipe_id)`, timestamps. Include only if favourites are approved. |
-| `admin_activity_logs` | Actor user FK, action, target type/ID, timestamp, request/correlation ID, and minimal before/after summary. Exclude credentials and unnecessary PII. Define retention and immutability requirements. |
-| `media_uploads` (optional common metadata) | Upload lifecycle/owner, opaque storage key, media type, byte size, checksum, state and expiry. Useful for temporary recognition images or resumable upload finalization. Avoid duplicating `recipe_videos` metadata unnecessarily. |
+All tables use a `bigint` primary key unless a composite key is noted. Mutable records use Laravel `created_at`/`updated_at` timestamps unless stated otherwise.
 
-## Key relationship sketch
+| Table | Purpose and principal columns | Constraints and relationships |
+|---|---|---|
+| `users` (extended) | Existing M1 identity: name, unique email, password hash, email verification, remember token, and `role`. Step 2 adds `account_status`, `suspended_at`, `deletion_requested_at`, and `scheduled_deletion_at`. | `role` defaults to `customer` and references `roles.key` with update/delete restricted. Status is `active`, `suspended`, or `pending_deletion`. PostgreSQL enforces lifecycle timestamp consistency. M1 session, password-reset, and Sanctum foundation tables are preserved. |
+| `roles` | Stable `key`, display `label`, `is_admin`. | Unique key. Migration seeds `customer`, `super_admin`, `content_admin`, and `support_admin`, matching the approved named-role baseline. Existing user rows remain customer. |
+| `permissions` | Unique permission `key` and optional description. | No permission records are seeded; the exact role/action grant matrix remains unapproved. |
+| `role_permissions` | Role-to-permission association and `created_at`. | Composite primary key `(role_id, permission_id)`; both foreign keys cascade on delete. |
+| `recipe_categories` | Fixed category `slug`, `name`, optional description, and `sort_order`. | Unique slug, name, and sort order. Seeded in order: Brinjal, Chicken, Jackfruit, Parippu, Potato, Pumpkin. Recipe rows reference exactly one non-null category. The model permits edits only to description and order. |
+| `measurement_units` | Empty controlled-unit reference: unique `code`, label, optional symbol and dimension. | Parsed ingredient-unit references are nullable and restricted from deletion while in use. No conversion factors or units are seeded; conversion policy is deferred. |
+| `ingredients` | Empty canonical ingredient master: canonical/normalized names, optional description, active/inactive status. | Normalized name unique; recipe references restrict deletion. Source ingredient text is stored on the recipe line and is not inferred as a canonical match. |
+| `recipes` | Source recipe ID/title/category label; separate nullable display title; one `category_id`; optional origin/type/variation/region/source description; separate display description; source yield text and nullable `base_servings`; source time text and nullable minute values with evidence-basis enums; source method text; validation/publication statuses and lifecycle timestamps. | Category FK restricts deletion/update. Publication defaults to `draft`; validation defaults to `unreviewed`. A category/status/id index supports future listing. PostgreSQL checks positive base servings and non-negative times. |
+| `recipe_sources` | Recipe FK, source ID/title/URL, workbook/sheet/row locator, source reference, rights status, verification timestamp, evidence notes. | Recipe deletion/update restricted to retain provenance. Source row, when present, must be positive in PostgreSQL. |
+| `recipe_ingredients` | Recipe FK; nullable canonical ingredient FK; source line ID/order/name/category/main-ingredient marker; exact nullable original quantity/unit text; quantity kind; nullable parsed lower/exact value, upper bound and unit FK; preparation, source required/optional label and notes. | Unique `(recipe_id, source_order)`. Recipe deletion cascades owned lines; ingredient/unit deletion is restricted. PostgreSQL checks numeric values are non-negative and that exact/range/qualitative/missing/unparsed shapes are consistent. |
+| `recipe_instructions` | Recipe FK, source order, required original instruction text, optional display text. | Unique `(recipe_id, source_order)`; recipe deletion cascades. Text is not split into steps unless source boundaries are supported. |
+| `recipe_media` | Recipe FK; image/video type; exactly one storage key, external URL, or provider reference; MIME/size/duration, title/description/alt text, order, lifecycle status, publication timestamp, optional creating user. | Storage key unique. Recipe deletion is restricted until media references are removed; user deletion sets creator null. PostgreSQL checks exactly one locator and non-negative ordering. Store media bytes in object/video storage, never in this table. |
+| `recipe_validation_reviews` | Recipe FK, review type (recipe expert, nutrition, content rights, owner), status, optional reviewer user and name snapshot, evidence reference, notes, review timestamp. | Recipe deletion restricted to preserve review history; reviewer deletion sets the user FK null. A resolved review requires `reviewed_at`; pending reviews do not. |
+| `admin_activity_logs` | Optional actor FK, action, target type/ID, request ID, minimal JSON context, creation timestamp. | Actor deletion sets actor FK null; indexed by actor/time, target/time, and request ID. Retention and permitted context remain policy concerns. |
+
+## Relationship and deletion policy
 
 ```text
-users ──< user_ingredients >── ingredients
-users ──< favorites >───────── recipes             (optional)
-users ──< admin_activity_logs
-recipes ──< recipe_ingredients >── ingredients
-recipes ──< recipe_instructions
-recipes ──< recipe_videos                              (one-to-many, required)
-categories ──< recipes                               (conceptual one-category assignment; schema not frozen)
-users ──< role/user-role >── roles ──< permissions
+users.role ──> roles.key ──< role_permissions >── permissions
+recipe_categories ──< recipes ──< recipe_ingredients >── ingredients
+                         │              └── measurement_units (optional parsed unit)
+                         ├──< recipe_instructions
+                         ├──< recipe_sources
+                         ├──< recipe_media
+                         └──< recipe_validation_reviews
+users ──< admin_activity_logs (actor becomes NULL on user deletion)
 ```
 
-## Category and identity rules
+- A recipe has one required category FK, never a category pivot. The category table has exactly the six seeded canonical names; Fish and Rice remain ingredients, not categories. Jack and Polos identity belongs in `origin_label`, not a new category.
+- Recipe ingredient and instruction rows are owned children and cascade on recipe deletion. Source, media, review, category, ingredient and unit references restrict deletion where removal could lose provenance, external asset tracking, review history, or catalog consistency. Archive/unpublish records rather than hard-delete them as routine lifecycle behavior.
+- `permission_role` rows cascade with their role/permission. User references in audit/review/media attribution use `SET NULL` where history should remain.
+- Foreign keys, unique constraints, enum/check constraints, and relationship indexes are declared in migrations. Search/trigram indexes, unit conversion tables, and recommendation indexes are deferred until real queries and approved data exist.
 
-- The approved customer-facing category list is exactly Brinjal, Chicken, Jackfruit, Parippu, Potato, Pumpkin.
-- Jack and Polos recipes map to Jackfruit. Preserve their source labels, recipe IDs, and source/origin identity separately; do not create Jack or Polos categories or rewrite recipe identities.
-- Older eight-category statements listing Rice and Fish are superseded by the user's 2026-12-08 confirmation; no new requirement for those categories was found.
-- Owner decision: each recipe has exactly one main category. Admins may edit display order and descriptive display details only; they cannot create, delete, or rename canonical categories. This is a requirements direction, not approval of migrations or an API contract.
-- Workbook filenames are provenance clues, not proof of actual recipe/category mappings. Inspect their contents and confirm mapping before importing.
+## Quantity, yield, serving, time and provenance
 
-## Quantity and scaling model
+- Preserve exact `source_title`, `source_category_label`, source recipe/ingredient identifiers, source URL/reference, workbook/sheet/row, `original_quantity_text`, and `original_unit_text`.
+- Keep original quantity/unit wording authoritative. `quantity_value`, `quantity_upper_bound`, and `parsed_unit_id` are nullable. Exact quantities use one parsed value; a range retains both endpoints; qualitative, missing, ambiguous, and unparsed values remain text-only. PostgreSQL rejects incompatible numeric shapes and negative values. No source amount is altered by these migrations.
+- Do not infer a canonical ingredient from a label or spelling. `ingredient_id` stays nullable until a reviewed crosswalk exists. `source_line_id` is not a canonical ingredient ID.
+- Keep source yield/time wording and evidence basis separate from nullable parsed servings/minutes. Do not assume workbook times are source-stated or equate total time with preparation plus cooking time. Never use provisional age-based portion factors.
+- Customer-serving calculations, numeric rounding/fraction display, unit conversion, yield resolution, passive-time behavior, and confidence/sufficiency claims require evidence and approved application rules; no calculation is implemented here.
+- `recipes.validation_status` starts `unreviewed`, publication starts `draft`, and media starts `pending`. Database rows alone do not constitute expert/nutrition validation or publication approval; release policies and authorizations remain mandatory.
 
-For a recipe ingredient amount `a` defined for `b` base servings and customer-selected servings `s`, display the calculated amount `a × s / b`. Preserve the stored base amount. Require `b > 0`; amount values must be non-negative/positive according to ingredient semantics. Define decimal precision, rounding, fraction display, unit conversion, and behavior for ranges/free-text amounts based on the completed workbook audit and approved source values.
+## Reference data and unresolved content decisions
 
-Customer pantry quantities are separate from recipe ingredient requirements. Recommendation matching should compare ingredients canonically; quantity sufficiency can only be claimed when units/dimensions are compatible. Otherwise show ingredient presence without asserting sufficient quantity.
+- The six category rows and four role names are fixed reference seeds. No recipe, ingredient, unit, permission, review, or media rows are seeded.
+- The authoritative workbook remains `Sri_Lankan_Recipes_Master_Final.xlsx` (SHA-256 `8c563c75cf6ad11d06607405f7689d3863ae12631d5133b5f34538cc131d6ff4`); the Phase 2 v4 review workbook remains separate (SHA-256 `8bec448322776145afe342e06d62ba574c56df1f5866c2b2494ed5187f0a98b8`).
+- Source uses `Dhal`; owner approval for mapping it to the fixed `Parippu` category remains gated by R-13. No recipe row was inserted, so the category seed does not silently resolve that mapping.
+- Current evidence records 47 active recipes, 744 ingredient rows, 0 recipes approved for release, and no applied corrections. The schema does not change those findings.
 
-## Approved quantity-safe design position
+## Deferred structures and behavior
 
-- Preserve `original_quantity_text`, `original_unit_text`, source reference and quantity kind for every recipe ingredient.
-- Use nullable parsed numeric/unit fields only for supported evidence; retain lower and upper range values only when both are source-supported.
-- Never reduce ranges to a midpoint or invent missing amounts.
-- Keep qualitative and unspecified values nonnumeric.
-- Do not approve age/portion factors for customer-facing use.
-- Exact table/column constraints and migrations remain subject to a separate schema and import authorization after the open Phase 2 evidence gates; do not create them as part of this background setup.
+No separate tables are created yet for customer pantry entries, favourites (optional requirement), recognition/upload results, recommendations, cooking history/progress, user preferences, MFA factors/recovery codes, email delivery, or media-processing jobs. Add them only at the separately authorized feature milestone after requirements, retention, privacy, recovery, and operational policies are settled. In particular, MFA is mandatory for admins in the approved baseline, but factor type and recovery operation remain unresolved; this Step 2 does not invent an MFA storage contract.
 
-## Constraints and indexes
+The admin app, authorization policies, role permission grants, account verification/reset flows, 30-day deletion workflow, export/deletion service, audit logging behavior, recipe APIs, media upload lifecycle, recipe import, and publication workflow are not implemented by schema creation.
 
-Recommended baseline (exact migrations deferred):
+## Migration and rollback safety
 
-- Unique normalized user email; unique category slug, ingredient normalized name, and role/permission names.
-- Foreign keys with intentional delete behavior: prevent accidental cascades for referenced catalogue/audit data; soft archive where history matters.
-- Check constraints for positive recipe base servings, non-negative ordering, valid positive quantities where required, and legal status values.
-- Unique `(recipe_id, step_number)` and `(recipe_id, sort_order)` as suitable; allow order ties only if product rules permit.
-- Index foreign keys and common access paths: published recipe/status + category joins; normalized ingredient lookup; `(recipe_id, sort_order)` for instructions/videos; `(user_id, ingredient_id)` pantry; audit `(actor_id, created_at)` and target/time.
-- Use PostgreSQL text search/trigram only if query quality requirements warrant it; define ranking/locale behavior before selecting an index strategy.
-- Do not add indexes without matching query patterns; validate critical plans with realistic imported data later.
+The three additive migrations are:
 
-## Transactions, lifecycle, and data integrity
+1. `2026_12_09_120000_create_reference_and_access_tables.php`
+2. `2026_12_09_120001_create_recipe_catalog_tables.php`
+3. `2026_12_09_120002_create_admin_activity_logs_table.php`
 
-- Saving recipe content and child ingredients/instructions/category links should be atomic.
-- Upload bytes and DB metadata cannot share a distributed transaction. Use explicit upload states (`pending`, `ready`, `failed`, `deleted`), finalize only after storage verification, and clean abandoned objects.
-- A published recipe should not reference unavailable video media as if playable. Replacements should be staged, validated, then atomically switched.
-- Unpublishing a recipe hides it from public listing/recommendation/detail endpoints; admins retain access.
-- Deletion/retention behavior for customer accounts, pantry entries, media, and audit rows requires a documented policy.
-
-## Backup, restore, and privacy
-
-- Restrict database network access to application/operations networks; use TLS where supported and least-privilege DB credentials.
-- Encrypt backups at rest, restrict access, set retention, and periodically test restore to an isolated environment.
-- Confirm RPO/RTO, backup frequency, region/data-residency needs, retention and deletion obligations before production.
-- Keep temporary customer recognition uploads separate from catalogue media and expire/delete them according to an approved policy.
-
-## Review findings — proposed model clarifications (unapproved)
-
-The existing conceptual model includes the required core links, including the explicit one-to-many `recipes` → `recipe_videos` relation. The following omissions/ambiguities should be resolved before schema approval:
-
-1. **Recipe images are missing.** The `recipes` entity does not identify a cover image, and there is no image relation. If recipe images are confirmed, model them with a `recipe_media`/`recipe_images` relation (or a single cover key only if exactly one image is required) including storage key, media type, alt text, display order if multiple, status, and timestamps. Do not mix customer recognition uploads with catalog media.
-2. **Category assignment/admin direction is recorded.** Owner selected exactly one main category per recipe and display order/descriptive display edits only; canonical names are fixed. Reflect this direction in future design, but do not freeze a database schema or API contract before the remaining data/product review.
-3. **Recipe identity/provenance needs durable fields.** Store an explicit source identity such as `recipe_origin` (`jackfruit` vs `polos`) separate from the public category, plus source workbook/sheet/row or stable source identifier after workbook audit. Do not rely solely on filename or title.
-4. **Ingredient amount representation is too narrow.** A mandatory numeric quantity cannot faithfully represent ranges, “to taste”, unquantified ingredients, or workbook text. The audit found text and numeric per-person values and unresolved quantities. Consider nullable numeric amount plus a safe `amount_text`/quantity-kind field; preserve original source text for audit. Never parse guesses into numeric data.
-5. **Unit normalization is incomplete.** Define unit dimension, alias and conversion policy before quantity sufficiency checks. An amount should not be compared across incompatible units. Keep numeric precision sufficient for fractions and scaling.
-6. **User/pantry lifecycle is open.** Unique `(user_id, ingredient_id)` encodes one aggregate pantry row; if users need multiple lots/expiration/notes, use separate pantry item records. Product choice required.
-7. **Recipe publication model:** specify draft/published/unpublished/archived states, `published_at`, `unpublished_at` or equivalent audit history, and who changed state. If unpublishing is reversible, avoid treating it as deletion.
-8. **Media model and metadata:** one-to-many video relation is correct. Add `created_by`/`updated_by` where needed, stable provider/object identifier, upload state, approval/publication timestamps, and replacement history or cleanup status. A single thumbnail key is insufficient if video thumbnail replacement/history matters.
-9. **Audit integrity:** reference actor user with `ON DELETE SET NULL` or retain a safe immutable actor snapshot if accounts can be deleted. Define target polymorphic reference without unsafe dynamic joins, retention and index strategy. Consider storing diffs only for specifically audited fields.
-10. **Timestamps and ownership:** state consistent `created_at`/`updated_at` on mutable records and lifecycle timestamps where needed; pivots need timestamps only where association events are meaningful. Record creator/updater for admin-managed catalog entities if audit requirements need it.
-11. **Foreign-key/delete semantics:** the existing generic “avoid cascades” is not enough. Define per relation: recipe child rows may cascade on a hard delete only after archival/retention policy; ingredients referenced by recipes should be deactivated rather than deleted; users and audit records require retention-aware behavior.
-12. **Indexes should match list/search queries.** Confirm pagination ordering and category filter query shape, then use composite indexes such as `(status, published_at, id)` as appropriate; test with real workbook-derived data. Avoid an arbitrary index on every status field.
-
-### Recommendation for the approval baseline
-
-Use the six-category set and one-main-category-per-recipe direction; preserve Jack/Polos origin separately; keep `recipe_videos` one-to-many; do not add recipe-image structures until media requirements are decided. DATA-11 preservation principles are approved, but final quantity schema design is deferred to Phase 2. These are conceptual directions, not migrations or schema approval.
-
-### Workbook audit implications
-
-Historical workbook-audit snapshot: it recorded an earlier eight-category direction, now superseded. Current approved customer-facing categories are exactly Brinjal, Chicken, Jackfruit, Parippu, Potato, and Pumpkin; Jack and Polos belong under Jackfruit. The reported workbook counts and identity conflicts refer to that historical source set and must not be treated as current v3 counts. Do not finalize recipe identity mapping, serving constraints, or import assumptions until the current source set is approved and row-level mappings are reconciled. See [RECIPE_WORKBOOK_AUDIT_REPORT.md](../../data/recipes/reports/RECIPE_WORKBOOK_AUDIT_REPORT.md).
+Migrations were applied through `pgsql_migrator` on PostgreSQL 18.7. Rollback checks refuse to drop the Step 2 schema when recipe, audit, permission, non-default role, or account-lifecycle data exists. Empty-schema rollback preserves the M1 `users.role` column and its authentication tables. Review the [Step 2 implementation report](../project-management/STEP_2_DATABASE_IMPLEMENTATION_REPORT.md) for test and live-schema evidence.

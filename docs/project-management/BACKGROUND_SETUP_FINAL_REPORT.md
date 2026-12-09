@@ -1,5 +1,7 @@
 # RasaLanka 2.0 — Background Setup Final Report
 
+> **Status correction after this report:** M1 was subsequently committed and pushed to `main` as `bef449b98d0f0c312af47982dae31ff8a4b3dbe2`; its GitHub Actions run passed. The owner separately authorized Step 2 database implementation, now applied to PostgreSQL 18.7 with zero recipe rows. The pre-delivery worktree counts and “Step 2 not started” statements below are historical. See [STEP_2_DATABASE_IMPLEMENTATION_REPORT.md](STEP_2_DATABASE_IMPLEMENTATION_REPORT.md). Step 3 has not been authorized.
+
 **Review date:** 2026-12-09
 **Repository:** `SahanNimnaka/Rasa_Lanka`
 **Current branch / base:** `main` / `1c27c271cb57823b2663c94998aa4e83007af3a5`
@@ -9,7 +11,7 @@
 
 **Background setup is not genuinely complete, and the project is not ready to begin the next development milestone.** The owner supplied the four medium M1 findings in the current conversation. Their fixes are present and the regression suites pass: logout failure handling, stateful-Origin/Referer enforcement, bearer-token rejection, and the OpenAPI contract. A live HTTP smoke test against a disposable SQLite database verified real Laravel CSRF rejection and cookie-session registration, login, logout, and restoration; this is not browser-based end-to-end testing. OpenAPI YAML parsing, all 73 internal references, 13 operation IDs/responses, and the 9 live versioned routes were validated using a cached YAML package and a local route comparison; a full OpenAPI meta-schema validator was not run.
 
-The current worktree contains **57 paths (42 tracked modifications and 15 untracked files)**, not the 29 stated in the request; this summary covers the complete current worktree, including earlier dirty M1 and documentation work. Backend and frontend verification passed. Both recipe workbook hashes are unchanged. Work remains local and uncommitted; owner review, recipe/nutrition specialists, and several deployment/security decisions remain outstanding.
+At the time of this report, the worktree contained **57 paths (42 tracked modifications and 15 untracked files)**, not the 29 stated in the request; this was the pre-delivery M1/documentation snapshot. Backend and frontend verification passed. Both recipe workbook hashes were unchanged. M1 was subsequently delivered; Step 2 changes are now local and uncommitted, while recipe/nutrition specialists and several deployment/security decisions remain outstanding.
 
 The approved Phase 1, bounded Phase 2, and P3 planning decisions are recorded accurately as decisions—not as evidence of implementation or permission for future work. Recipe content remains unreleased and no recipe-domain functionality was started. Stop here for owner review and explicit authorization.
 
@@ -123,7 +125,7 @@ Owner-approved planning decisions P3-01 through P3-15 remain the baseline. This 
 
 - **Stack:** React 19, TypeScript, Vite 8, Tailwind CSS 4; Laravel 13/PHP 8.5 with Sanctum; PostgreSQL 18; Node.js 24. Compatibility and patch versions must be rechecked against hosting before deployment.
 - **Topology:** Cloudflare Pages for customer/admin frontends; Render Singapore for Laravel and managed PostgreSQL; Cloudflare R2 for images/objects; Cloudflare Stream for owned cooking videos. This is a planning topology, not provisioned infrastructure or final budget approval.
-- **Product/API shape:** separate customer/admin applications over one Laravel API; `/api/v1` JSON REST principles; PostgreSQL as structured-data source of truth; OpenAPI as the contract format. No recipe-domain schema or import has been authorized.
+- **Product/API shape:** separate customer/admin applications over one Laravel API; `/api/v1` JSON REST principles; PostgreSQL as structured-data source of truth; OpenAPI as the contract format. The empty recipe-domain schema was separately authorized and implemented in Step 2; no data import has been authorized.
 - **Authentication/security:** stateful Sanctum sessions and CSRF; 30-minute customer idle/8-hour absolute target; 15-minute admin idle/8-hour absolute target; mandatory admin MFA; Super Admin, Content Admin, and Support Admin role baseline. Exact admin action grants and recovery operator remain open.
 - **Customer lifecycle:** email verification/password reset are required; suspension/reactivation/export and a 30-day deletion grace period are recorded. Email delivery is not selected or implemented. Current registration authenticates immediately, before verification.
 - **Data and recommendations:** preserve original quantity/unit wording; do not infer quantities, select range midpoints, or claim sufficiency for incomparable units. MVP recommendations are authenticated, with aggregate pantry and exact/partial/missing labels.
@@ -219,8 +221,6 @@ These are dependencies on owner approvals, assigned specialists, or unavailable 
 
 ## 8. Final readiness decision
 
-**Background setup cannot genuinely be called complete. Do not begin the next development milestone yet.** The four M1 findings are corrected and locally verified, documents are reconciled, the recipe evidence is preserved, and all requested local checks pass. Completion/readiness is still blocked by owner review and delivery authorization; zero expert/nutrition validations and zero recipe releases; unresolved email provider/admin recovery/permission decisions; unverified hosting, cost, backup restore, and privacy/legal ownership; and unavailable enforced branch protection on the current GitHub plan. Remote CI has not tested the uncommitted tree.
+**The original background-setup readiness determination remains conditional:** recipe release is blocked by zero expert/nutrition validations and unresolved content decisions; email provider/admin recovery/permission decisions, hosting cost, backup restore and privacy/legal ownership are also open. GitHub Free/private configuration does not enforce branch protection. These do not undo the later owner authorization of M1 or Step 2.
 
-M1 Step 1 has been implemented and locally verified as documented in
-`M1_COMPLETION_REPORT.md`. Step 2 database implementation has not started. Stop for
-owner review and explicit authorization before any further milestone work.
+M1 was delivered and CI-verified. Step 2 database implementation is locally complete, with its tests and PostgreSQL evidence documented in [STEP_2_DATABASE_IMPLEMENTATION_REPORT.md](STEP_2_DATABASE_IMPLEMENTATION_REPORT.md). Step 2 changes await owner review; no Step 3 work is authorized.

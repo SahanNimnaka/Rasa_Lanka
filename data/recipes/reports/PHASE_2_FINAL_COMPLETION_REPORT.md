@@ -13,7 +13,7 @@
 
 > This report is a readiness assessment, not a completion certificate. It deliberately records the work that is prepared and the gates that are still open. No recommendation in this report is an approval.
 >
-> **Later authorization clarification:** Phase 3 technical planning and the separately scoped M1 auth foundation were authorized after this report's Phase 2 decision record. That does not change the recipe-data gate: expert/nutrition validation, content release, schema, correction batches, and imports remain unapproved.
+> **Later authorization clarification (2026-12-09):** Phase 3 technical planning, M1, and the separately authorized Step 2 database schema implementation were authorized after this report's Phase 2 decision record. Step 2 created empty recipe-domain tables only; it did not authorize workbook edits, data import, correction batches, content release, or expert/nutrition approval. The Phase 2 data-readiness findings below remain in force.
 
 ---
 
@@ -30,7 +30,8 @@ The project owner directed the team to proceed using the existing 47-recipe data
 | Is any recipe claimed expert-validated or nutrition-validated? | **No** — none is so labelled |
 | Has any correction been authorised or applied? | **No** — P2-03 approved the direction only; no batch authorised |
 | Has CHI-004 v3 been merged? | **No** — remains separate |
-| May import, schema design, application work or Phase 3 start? | **No** |
+| May import recipe data, apply corrections, release content, or begin recipe application work? | **No** |
+| Is the empty Step 2 schema authorized and implemented separately? | **Yes** — database structure only; no recipe records |
 | Is the dataset “100% validated”? | **No** — structural validation passed; content and approval validation failed |
 
 **Determination:** Phase 2 may be presented to the owner for decision and specialist commissioning, but it may not be marked complete, signed off as a finished data release, or handed to implementation.
@@ -79,7 +80,7 @@ The project owner directed the team to proceed using the existing 47-recipe data
 | Independent — recorded | P2-13 (confirmed), P2-02, P2-03, P2-04, P2-05 (Alternative A), P2-16 | **Recorded 2026-12-09; no data change** |
 | Expert-gated — open | P2-01 (R-13), P2-06 (R-6), P2-07 (R-5), P2-08 (R-1/2/3), P2-09 (R-10), P2-10 (R-7/8/9), P2-11 (R-4/11), P2-11a (P2-11) | Blocked |
 | Nutrition-gated — open | P2-12 (N-1/N-2, after P2-08/09/10) | Blocked |
-| Final authorisation — open | P2-14 (correction batches), P2-15 (schema/import) | Blocked |
+| Final authorisation — open | P2-14 (correction batches), P2-15 (recipe import) | Blocked; empty schema separately implemented under Step 2 |
 
 P2-05 Alternative A makes R-12 unnecessary. P2-03 approved the rice-note direction only; `CHG-DOC-001` still requires P2-14 authorisation before any workbook edit.
 
@@ -119,7 +120,7 @@ No reviewer name, qualification, signature, date, confidence or answer exists. N
 | F. Portion calculations | **FAIL / RISK** | Factors provisional; salt/chilli/oil scaled linearly; age feature not validated |
 | G. Approval/traceability | **PASS for bounded scope** | All P2 owner dispositions are recorded for existing-dataset preservation; specialist reviews and broader recipe release approval remain outside that scope |
 
-**Overall:** structural integrity **PASS**; content correctness **NOT ESTABLISHED**; approval readiness **FAIL**; import/schema/Phase 3 **NOT READY**.
+**Overall:** structural integrity **PASS**; content correctness **NOT ESTABLISHED**; approval readiness **FAIL**; recipe import and content/application readiness **NOT READY**. The separately authorized Step 2 empty schema does not change this result.
 
 Full detail: [`FINAL_RECIPE_DATA_VALIDATION_REPORT.md`](FINAL_RECIPE_DATA_VALIDATION_REPORT.md) and [`phase-2-execution/BATCH_5_VALIDATION_REPORT.md`](phase-2-execution/BATCH_5_VALIDATION_REPORT.md).
 
@@ -181,6 +182,6 @@ Broader specialist-release criteria remain open, but they are outside the formal
 
 ## 9. Stop statement
 
-No recipe data, source text, identity, yield, time, category, schema or import has been changed. Six owner dispositions were recorded on 2026-12-09; none authorises a data change. No specialist approval has been fabricated. The authoritative master remains `8c563c75…d6ff4`.
+No recipe data, source text, identity, yield, time, or workbook category has been changed. Six owner dispositions were recorded on 2026-12-09; none authorises a data change. No specialist approval has been fabricated. The authoritative master remains `8c563c75…d6ff4`. The separate Step 2 authorization created empty database tables after this Phase 2 report; it did not import or alter recipe data.
 
 **Phase 2 is formally approved only for existing-dataset preservation and structural validation.** Expert/nutrition review, unresolved source corrections and recipe release approval remain outside this approval scope.

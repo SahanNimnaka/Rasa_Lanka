@@ -1,8 +1,8 @@
 # RasaLanka 2.0 — Project Overview
 
-**Status:** Background setup reviewed; M1 foundation is present locally, uncommitted, and not closed pending review.
+**Status:** M1 customer authentication is committed and CI-verified. Step 2 database schema is implemented locally on PostgreSQL 18.7 and awaits owner review; no recipe data is imported.
 **Last verified:** 2026-12-09
-**Current implementation status:** Customer PWA lint, 218 tests, and production build pass; Laravel has customer stateful Sanctum auth, a versioned response envelope, OpenAPI foundation, and locally applied framework/Sanctum/role migrations (30 tests/176 assertions pass). The four supplied M1 findings have local code/test coverage and the OpenAPI contract has been parsed and route/reference-checked. Email verification/password reset, admin app, recipe-domain routes/tables, and recipe import remain unimplemented. CI is active; its only remote run passed on the committed baseline, not the current uncommitted tree. See [BACKGROUND_SETUP_FINAL_REPORT.md](BACKGROUND_SETUP_FINAL_REPORT.md).
+**Current implementation status:** Customer PWA lint, 218 tests, and production build passed for M1; Laravel has stateful Sanctum auth, a versioned response envelope, OpenAPI foundation, and framework/Sanctum migrations. The four M1 review findings have regression coverage. Step 2 added 13 database tables and reference rows (six categories, four roles) to PostgreSQL 18.7; the schema suite passes locally, and the recipe/catalog tables contain no source data. Email verification/password reset, admin app, recipe APIs/import, publication, MFA behavior, and permission grants remain unimplemented. M1 CI passed on commit `bef449b98d0f0c312af47982dae31ff8a4b3dbe2`; Step 2 is not pushed and has no remote CI run. See [STEP_2_DATABASE_IMPLEMENTATION_REPORT.md](STEP_2_DATABASE_IMPLEMENTATION_REPORT.md).
 
 > **Current-scope correction (2026-12-08):** Exactly six customer-facing categories are approved: Brinjal, Chicken, Jackfruit, Parippu, Potato, and Pumpkin. Jack and Polos belong under Jackfruit while retaining their distinct recipe identities. Older eight-category statements are superseded. Historical snapshot sections are identified below; the [final background report](BACKGROUND_SETUP_FINAL_REPORT.md), [decision register](DECISION_REGISTER.md), and [roadmap](DEVELOPMENT_ROADMAP.md) control current status.
 
@@ -25,9 +25,9 @@ RasaLanka 2.0 is a Sri Lankan cuisine recipe discovery and cooking-assistance pl
 | Item | Finding |
 |---|---|
 | Local folder `D:\Rasa_Lanka` | Historical first-inspection note. The folder now contains the customer PWA, Laravel API, admin placeholder, docs, data and research trees. |
-| GitHub `SahanNimnaka/Rasa_Lanka` | Historical note. The repository is now private with default branch `main` at `1c27c271cb57823b2663c94998aa4e83007af3a5`; CI is active. |
+| GitHub `SahanNimnaka/Rasa_Lanka` | Private repository, default branch `main`, M1 commit `bef449b98d0f0c312af47982dae31ff8a4b3dbe2`; CI active. |
 | Workbook names | Ten actual workbooks were found under `C:\Users\User\Documents\FYP\Recipe - 3` and its parent. All 44 worksheets were inspected read-only; see the audit report. |
-| Existing implementation/dependencies | Customer PWA and Laravel/Sanctum dependencies are installed and validated; the current local M1 tree is uncommitted and review closure is pending. |
+| Existing implementation/dependencies | Customer PWA and Laravel/Sanctum foundation are present; Step 2 schema migrations/models/tests are in the uncommitted local worktree pending owner review. |
 | Previous stack | React 19, TypeScript, Vite 7, Tailwind CSS 4, React Router, Axios, Lucide React, PWA; Laravel 12, PHP 8.3, REST API; PostgreSQL 18.4. This is a stated previous proposal, not verified deployed software. |
 
 ## Proposed high-level architecture
@@ -63,7 +63,7 @@ Owner direction: maintain separate customer and admin frontend applications usin
 
 ## Current limitation
 
-The local `main` branch tracks `origin/main` at `1c27c271cb57823b2663c94998aa4e83007af3a5`; M1 source and documentation changes are uncommitted. The active GitHub Actions workflow has one successful run on that committed baseline; it has not run on the current worktree. Owner decision P1-14/P3-13 permits direct commits/pushes to `main`, requires CI on pushes, and prohibits force-push and branch deletion. The repository is private, but GitHub Free currently leaves `main` unprotected; no GitHub settings were changed during this reconciliation. M1 delivery remains pending owner review, and no commit or push was performed.
+The local `main` branch tracks `origin/main` at the delivered M1 commit `bef449b98d0f0c312af47982dae31ff8a4b3dbe2`; current Step 2 changes are local and uncommitted. M1 CI passed; no remote CI has run on Step 2. Owner decision P1-14/P3-13 permits direct commits/pushes to `main`, requires CI on pushes, and prohibits force-push and branch deletion. GitHub Free currently leaves `main` unprotected; this work has not changed GitHub settings. No Step 2 changes were staged, committed, or pushed.
 
 ## Documentation and workbook review — 2026-12-08
 

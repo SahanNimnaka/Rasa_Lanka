@@ -1,11 +1,13 @@
 # RasaLanka 2.0 — Milestone M1 Completion Report
 
-**Status:** **Step 1 authentication implementation and local acceptance checks pass.** Owner review and delivery are pending. The owner supplied the four medium findings in the current conversation, and each has been mapped to implementation/tests and verified locally.
+**Status:** **Step 1 authentication implementation and local acceptance checks pass.** M1 was subsequently committed, pushed, and CI-verified. This report remains scoped to M1; Step 2 database implementation was authorized separately.
 **Date:** 2026-12-09
 **Starting commit:** `1c27c271cb57823b2663c94998aa4e83007af3a5` (`main`)
 **Authorization:** Owner authorized M1 exactly as scoped, including changing `SahanNimnaka/Rasa_Lanka` to private.
 
 > **Reverification update (2026-12-09):** Local Composer validation, Pint, Laravel tests, customer lint/tests/build, OpenAPI parsing/reference checks, and route comparison pass. A disposable-SQLite live HTTP smoke test also exercised real Laravel cookie-session and CSRF behavior. The four supplied M1 findings are mapped and verified below. P3-06 customer idle/absolute expiry is also configured/enforced locally. This does not implement email verification, password reset, admin session policy, or production configuration.
+
+> **Delivery correction (2026-12-09):** The owner later authorized M1 delivery. Commit `bef449b98d0f0c312af47982dae31ff8a4b3dbe2` was pushed to `origin/main`; GitHub Actions run #48277922067 passed for the API and customer frontend. The owner then separately authorized Step 2 database implementation. See [STEP_2_DATABASE_IMPLEMENTATION_REPORT.md](STEP_2_DATABASE_IMPLEMENTATION_REPORT.md); this is not Step 3 authorization.
 
 ## 1. Scope delivered
 
@@ -229,10 +231,8 @@ the committed `composer test` path is unaffected.
 1. **Enforced branch protection is unavailable** while the repository is private on
    GitHub Free. Re-enable the `protect-main` ruleset after an owner-approved plan
    upgrade or alternative.
-2. **M1 is uncommitted.** No delivery/CI run on the M1 tree until the owner authorizes
-   commit/push. Local validation mirrors the CI jobs.
-3. **Recipe domain intentionally absent:** no tables, routes, seeders, imports or content
-   release. Quantity/serving schema remains open pending P2-15.
+2. **M1 delivery is complete.** The above commit and CI run close the prior delivery gate. Step 2 changes remain uncommitted in the current worktree and have not run in remote CI.
+3. **Recipe content remains gated:** M1 created no recipe-domain schema, routes, import or content release. The later Step 2 authorization created empty database tables only; source mapping, quantity decisions, imports and release remain gated.
 4. **Deferred by scope:** admin frontend/RBAC/MFA, password reset/email verification,
    profile mutation, AI/provider integration, production configuration, E2E tests, and
    frontend bundle-size optimization.
@@ -252,7 +252,8 @@ the committed `composer test` path is unaffected.
 No recipe-domain migration/table, recipe import or catalog population, quantity/serving
 implementation, admin frontend/roles, AI/provider integration, production configuration,
 workbook change, force-push/reset/history rewrite, dependency addition, credential
-exposure or approved-decision change was performed. Nothing was committed or pushed.
+exposure or approved-decision change was performed **within M1**. The later separately
+authorized Step 2 added empty schema only; M1's commit and push are recorded above.
 
 ## 11. Step 1 completion assessment
 
@@ -265,6 +266,6 @@ exposure or approved-decision change was performed. Nothing was committed or pus
 | Backend/frontend verification | **Pass:** 30 backend tests/176 assertions; 40 frontend test files/218 tests; Pint, Composer validation, ESLint, and production build pass. |
 | Scope boundary | **Pass.** No recipe-domain implementation/import, admin app, AI, production infrastructure, or workbook change occurred. |
 
-**Conclusion:** Step 1 meets its local implementation and verification criteria; no critical/high-priority defect was found in the M1 authentication scope. This is not external security sign-off or production readiness. Owner review is required before delivery, and Step 2 database implementation is not authorized by this report.
+**Conclusion:** Step 1 met its local implementation/verification criteria and was delivered with successful CI; no critical/high-priority defect was found in the M1 authentication scope. This is not external security sign-off or production readiness. Step 2 was authorized separately and is reported in its own milestone document.
 
 **Stopping for owner review.**

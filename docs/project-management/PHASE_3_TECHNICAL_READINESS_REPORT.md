@@ -3,9 +3,9 @@
 **Status:** **HISTORICAL READINESS REPORT — CURRENT STATUS IS SUPERSEDED BY BACKGROUND_SETUP_FINAL_REPORT.md**
 **Review date:** 2026-12-09
 **Scope:** architecture, compatibility, customer/admin/frontend structure, Laravel API, PostgreSQL, database/API concepts, security, hosting/operations, Git/GitHub, and development standards
-**Implementation status:** Original Phase 3 review was read-only. A separate M1 foundation authorization was granted and implemented on 2026-12-09 (customer auth, OpenAPI foundation, local framework migrations, CI setup, repository visibility change); delivery remains pending owner review. See the post-approval update below.
+**Implementation status:** Original Phase 3 review was read-only. M1 was later authorized, implemented, committed and CI-verified. Step 2 database implementation was separately authorized and is applied locally to PostgreSQL 18.7; its changes await owner review. This historical readiness report is superseded by the current roadmap and Step 2 report.
 
-> **Current-state correction (2026-12-09):** The owner supplied four M1 findings in the current conversation; they were mapped to implementation/tests and locally verified. The current M1 tree is still uncommitted and requires owner review. Email verification/password reset and production/admin session configuration remain gaps. The final report and roadmap supersede this document's earlier development-readiness conclusion; do not begin the next milestone without owner review and explicit authorization.
+> **Current-state correction (2026-12-09):** M1 commit `bef449b98d0f0c312af47982dae31ff8a4b3dbe2` was pushed to `main` and its GitHub Actions run passed. The owner separately authorized Step 2; 13 additive tables and migrations are applied to PostgreSQL 18.7 with zero recipe rows. The Step 2 worktree is uncommitted and awaits owner review. Email verification/password reset, permission grants, MFA/recovery, hosting and production controls remain gaps. Do not begin Step 3 without explicit owner authorization.
 
 ## 1. Executive determination
 
@@ -216,7 +216,7 @@ Preserved owner directions:
 
 ## 7. Development readiness conclusion
 
-**Current conclusion (supersedes the historical conclusion above):** Phase 3 planning decisions are recorded as approved, and the M1 foundation scope was authorized. The owner supplied M1 findings M1–M4 in the current conversation; their corrections are mapped to code/tests and verified locally. The next development milestone remains **not ready to begin**: the current tree is uncommitted and has not run on remote CI, customer email verification/password reset and admin session controls remain incomplete, and production controls require hosting decisions. Recipe content/import, recipe-domain implementation, admin implementation and production deployment remain gated.
+**Current conclusion (supersedes the historical conclusion above):** Phase 3 planning decisions are recorded as approved; M1 is delivered, and Step 2 database implementation is locally complete. Step 2 is not remotely CI-verified and awaits owner review. Step 3 is **not authorized**. Recipe content/import, recipe API behavior, admin application/authentication and production deployment remain gated.
 
 The project is technically prepared at the review/documentation level, and the existing customer frontend passes build, lint and tests. The remaining setup items are:
 

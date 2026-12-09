@@ -9,9 +9,9 @@
 **Final workbook SHA-256:** `8BEC448322776145AFE342E06D62BA574C56DF1F5866C2B2494ED5187F0A98B8`
 **Result:** the existing dataset is finalized as a preserved, versioned review workbook. It is structurally validated and not presented as expert-validated or nutrition-validated. No recipe is claimed as approved for external-expert review.
 
-**Owner direction:** The project owner directed the team to proceed with the existing 47-recipe dataset and collected evidence without waiting for external reviewers. This direction does not create expert validation or approve invented/corrected values. It does not authorize Phase 3, import, schema or application work.
+**Owner direction:** The project owner directed the team to proceed with the existing 47-recipe dataset and collected evidence without waiting for external reviewers. This direction does not create expert validation or approve invented/corrected values. At the time of this report it did not authorize Phase 3, import, schema or application work; a later separate Step 2 authorization covers empty schema implementation only.
 
-> **Later authorization clarification:** Phase 3 technical planning and the separately scoped M1 auth foundation were authorized after this report. Recipe-domain work, content release, schema, correction batches, and imports remain gated; this historical sentence must not be read as cancelling those later planning/auth decisions or authorizing recipe implementation.
+> **Later authorization clarification (2026-12-09):** Phase 3 technical planning, M1, and the separately authorized Step 2 database schema implementation were authorized after this report. The empty schema does not alter source values, approve corrections, or authorize recipe import, content release, or expert/nutrition claims.
 
 ---
 
@@ -212,7 +212,8 @@ All 47 rows retain a source URL and title. Two records lack current live-page ev
 | Yield/time release | **FAIL** — 8 discrepancies, unapproved policy |
 | Portion/age release | **FAIL / RISK** — unvalidated factors and linear salt/chilli/oil scaling |
 | Approval traceability | **FAIL** — 6 of 17 decisions recorded, 0 specialist reviews |
-| Import/schema readiness | **FAIL** — P2-15 deferred |
+| Schema implementation | **Completed separately under Step 2** — empty tables only; no source rows |
+| Recipe import readiness | **FAIL** — P2-15 import authorization and data gates remain open |
 | Phase 3 readiness | **NOT READY** |
 
 **Conclusion:** the dataset is a structurally sound, well-documented evidence baseline. It is **not** an approved recipe dataset and must not be described as fully validated, release-ready or import-ready.
@@ -227,6 +228,6 @@ All 47 rows retain a source URL and title. Two records lack current live-page ev
 4. Owner approves specific correction batches; changes are applied only to a new versioned workbook.
 5. This validation is re-run against the new workbook, including row-level unchanged-row comparison.
 6. `APPROVED_RECIPE_INVENTORY.md` is reissued with actual approvals and exclusions.
-7. Only then may P2-15 schema/import design be considered.
+7. The empty Step 2 schema is already implemented. Only after the evidence and owner gates close may recipe import design or import itself be considered.
 
 **Current status: RELEASE NOT AUTHORISED.**

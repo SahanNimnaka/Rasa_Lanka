@@ -1,9 +1,9 @@
 # RasaLanka 2.0 — Development Roadmap
 
-**Status:** Three-phase roadmap reconciled to current repository evidence and owner-approved decisions. No estimates or dates are inferred.
+**Status:** Three-phase roadmap reconciled to current repository evidence and owner-approved decisions. M1 is delivered; Step 2 database implementation is locally complete and awaits owner review. No estimates or dates are inferred.
 **Last verified:** 2026-12-09
 
-> **Current gate:** M1 foundation code and documentation are present locally and uncommitted. The owner supplied findings M1–M4 in the current conversation; the logout, missing Origin/Referer, bearer-token and OpenAPI-contract findings have been mapped to code/tests and verified locally. Owner review and explicit authorization are still required before delivery or the next milestone.
+> **Current gate:** M1 is committed and CI-verified on `main` (`bef449b98d0f0c312af47982dae31ff8a4b3dbe2`). Step 2 was separately authorized and its additive schema is applied to PostgreSQL 18.7; focused database tests pass and all recipe tables are empty. Step 2 changes remain local and uncommitted. Stop for owner review; do not begin Step 3 without separate explicit authorization.
 
 ## Phase 1 — Project foundation and requirements
 
@@ -20,7 +20,7 @@ Acceptance evidence: [Phase 1 completion report](PHASE_1_COMPLETION_REPORT.md), 
 
 ## Phase 2 — Recipe data preparation
 
-**Status: Bounded existing-dataset preservation and structural-validation scope approved (2026-12-09); recipe content is not release-, expert-, nutrition-, schema-, or import-ready.**
+**Status: Bounded existing-dataset preservation and structural-validation scope approved (2026-12-09); recipe content remains not release-, expert-, nutrition-, or import-ready. The empty database schema was authorized separately under Step 2.**
 
 Completed within the approved bounded scope:
 
@@ -28,20 +28,20 @@ Completed within the approved bounded scope:
 - Re-verified the 47 active recipes and 744 ingredient rows; preserved the separate v4 review workbook.
 - Completed the Phase 2 evidence, owner-disposition, source-recapture, structural-validation, issue and correction registers.
 - Recorded that 0 of 47 recipes are approved, no correction was applied, and the 11 CHI-004 v3 values remain separate from the authoritative master.
-- Prepared a quantity-safe data dictionary and source-to-database mapping proposal; this is not schema approval or import authorization.
+- Prepared a quantity-safe data dictionary and source-to-database mapping. Step 2 implements an empty schema only; it is not source mapping, correction, or import authorization.
 
 Remaining gates before any recipe release or import:
 
 1. A named Sri Lankan recipe expert answers R-1…R-11 and R-13 (R-12 is not required); a named qualified nutrition reviewer answers N-1…N-3.
 2. The owner reviews the expert evidence and explicitly authorizes any correction batches; changes, if authorized, go only into a new versioned workbook followed by validation.
 3. The owner resolves content rights/attribution, the Dhal-to-Parippu display mapping after R-13, CHI-004 handling, source identity crosswalks, and remaining issue dispositions.
-4. The owner separately authorizes quantity/schema and import design after evidence gates close. No recipe import, recipe-domain migration, seed, or application work is included in this roadmap's background phase.
+4. Recipe data import/correction/publication still requires the evidence gates and separate owner authorization. Step 2's six category and four role reference rows are not recipe seeds.
 
 Acceptance evidence: [Phase 2 final completion report](../../data/recipes/reports/PHASE_2_FINAL_COMPLETION_REPORT.md), [final validation report](../../data/recipes/reports/FINAL_RECIPE_DATA_VALIDATION_REPORT.md), [recipe validation inventory](../../data/recipes/reports/APPROVED_RECIPE_INVENTORY.md), and [data dictionary/mapping proposal](../database/RECIPE_DATA_DICTIONARY_AND_MAPPING.md).
 
 ## Phase 3 — Technical finalization, M1 foundation, and authorized development
 
-**Status: Technical planning decisions P3-01 through P3-15 are recorded as owner-approved; M1 delivery/review remains open; work beyond M1 is not authorized by this report.**
+**Status: Technical planning decisions P3-01 through P3-15 are recorded as owner-approved. M1 is delivered; Step 2 is locally implemented and awaiting owner review. Step 3 is not authorized.**
 
 ### Approved planning baseline
 
@@ -55,29 +55,34 @@ Acceptance evidence: [Phase 2 final completion report](../../data/recipes/report
 
 Exact provider compatibility, spend limits, DNS names, secrets, email/MFA services, and deploy-time configuration remain implementation gates. No production service or infrastructure has been provisioned.
 
-### M1 — Authorized foundation slice
+### M1 — Customer authentication foundation
 
-**Scope:** API envelope and OpenAPI foundation; customer registration/login/logout/current-user with first-party Sanctum sessions; framework/Sanctum baseline migrations plus customer role; customer auth client integration; CI setup. No recipe-domain implementation, admin app, AI provider/model, import, or production infrastructure.
+**Status: Completed, committed, pushed, and CI-verified.** Commit `bef449b98d0f0c312af47982dae31ff8a4b3dbe2`; GitHub Actions run #48277922067 passed for the API and customer frontend.
 
-**Current evidence:** local Laravel suite 30 tests/176 assertions; Pint and Composer validation passed. Customer lint passed, 40 test files/218 tests passed, and production build passed with a pre-existing ~808 kB main-chunk warning. OpenAPI YAML parsed; all 73 internal references resolve; all 13 operations have unique IDs and responses; 9 implemented versioned API routes match, with the CSRF route separate and 3 catalog paths contract-only. GitHub Actions has one successful run on committed baseline `1c27c271cb57823b2663c94998aa4e83007af3a5`; it has not run on the current uncommitted tree.
+M1 implements the customer session-auth foundation and corrected the four independent review findings. See [M1_COMPLETION_REPORT.md](M1_COMPLETION_REPORT.md) for its full file/test/security evidence.
 
-**Outstanding M1 acceptance criteria:**
+**Remaining before public release (not a reason to overstate M1 scope):**
 
-1. Owner reviews the M1 finding-to-fix mapping and local working tree.
-2. The four M1 findings are addressed and locally verified; maintain regression coverage and run remote CI on the reviewed tree only after owner authorizes delivery.
-3. Resolve remaining auth conformance gaps before public release: email verification/password reset are not implemented and registration currently authenticates before verification. Customer idle expiry is configured to 30 minutes and the 8-hour absolute limit is enforced on current-user routes; production/browser behavior still requires verification.
-4. Owner explicitly authorizes M1 delivery and any next milestone. No commit/push is authorized by this roadmap.
+1. Implement and verify customer email verification/password reset and account lifecycle.
+2. Verify production cookie, CORS/CSRF, rate-limit and session policies after exact domains/provider configuration.
+3. Keep admin authentication and its MFA/recovery policy behind the remaining operational gates.
 
-### Remaining Phase 3 work after M1 is closed and separately authorized
+### Step 2 — Database implementation
 
-The following work is ordered by dependency, not approved for start:
+**Status: Locally implemented and applied to PostgreSQL 18.7; owner review pending.** Three migrations create 13 tables, fixed role/category reference rows, Eloquent relationships, data-integrity constraints, and rollback guards. The database contains no imported recipe content. See [STEP_2_DATABASE_IMPLEMENTATION_REPORT.md](STEP_2_DATABASE_IMPLEMENTATION_REPORT.md).
+
+**Verification:** 13 focused database tests/45 assertions pass; full backend suite, Pint, and Composer validation results are recorded in the Step 2 report. PostgreSQL runtime/migrator separation is preserved. No Step 2 files were staged, committed, or pushed, and no CI run has been triggered for them.
+
+### Remaining Phase 3 work after Step 2 review and separate authorization
+
+The following work is ordered by dependency, not authorized by this roadmap:
 
 | Workstream | Dependencies | Deliverables | Acceptance evidence / approval gate |
 |---|---|---|---|
 | Customer account lifecycle | Select email provider; implement approved session limits and verification/reset; privacy/account policies | Verified registration, reset, revocation, suspension/deletion/export flows | Negative auth/security tests, email delivery checks, owner approval before release |
-| API/database contract | Phase 2 expert and owner data gates; quantity-safe design and P3-12 principles | Reviewed OpenAPI schemas, domain schema/migrations/rollback plan | Contract and schema review; no recipe import until separate authorization |
-| Admin security and application | Exact action/permission matrix; MFA/recovery operator and process | Admin app/auth, roles/policies, audited customer/content operations | MFA, RBAC, cross-role denial, recovery and audit tests; owner authorization |
-| Recipe catalog and content operations | Approved source mapping, correction scope, publication rights, schema/import authorization | Admin-managed recipes/ingredients/categories/media lifecycle and reviewed import | Row-level reconciliation, approved inventory, import exception report, no unapproved rows |
+| API/domain implementation | Step 2 review; endpoint/resource contract and data ownership gates | Reviewed OpenAPI schemas, controllers, authorization and service boundaries | Contract tests, policy tests, and explicit owner authorization |
+| Admin security and application | Exact action/permission matrix; MFA factor/recovery operator and process | Admin app/auth, role policies, audited customer/content operations | MFA, RBAC, cross-role denial, recovery and audit tests; separate authorization |
+| Recipe catalog and content operations | Expert/nutrition review as applicable, approved source mapping, corrections, publication rights, and separate import authorization | Admin-managed recipes/ingredients/categories/media lifecycle and reviewed import | Row-level reconciliation, approved inventory, import exception report, no unapproved rows |
 | Customer product journeys | Approved source values, pantry/recommendation/access policies | Pantry, catalog, mock/manual recognition, recommendations, serving presentation, cooking flow | Unit-aware quantity behavior, ownership/negative tests, customer UAT |
 | Media, notifications, and privacy | Email/media provider compatibility, consent, format/size limits, retention/deletion rules | Provider-backed email/media lifecycle and cleanup | Upload abuse/security tests, 24-hour customer-image deletion, published-media access checks |
 | Hosting, CI/CD, and recovery | Owner confirms budget, service compatibility, domain ownership, GitHub protection alternative | Separate local/test/staging/prod configuration, reviewed deploy/migration/rollback, monitoring/backups | Provider-cost approval, secrets review, restore test meeting P3-15, controlled deployment approval |
@@ -87,6 +92,6 @@ No phase or milestone may be considered complete from documentation alone. Actua
 
 ## Scope exclusions and stop rule
 
-- Do not begin work beyond the authorized M1 scope before the owner reviews this report and explicitly authorizes the next milestone.
-- Do not modify the authoritative recipe workbook, create recipe-domain tables, write import code/data, build the admin application, train/integrate AI, provision production services, stage, commit, or push.
+- Do not begin Step 3 until the owner reviews the Step 2 implementation report and explicitly authorizes the next milestone.
+- Do not modify the authoritative recipe workbook, import recipe data, build recipe APIs or the admin application, train/integrate AI, provision production services, stage, commit, or push.
 - Keep estimates and delivery dates unset until staffing, budget, approvals, and dependencies are known.

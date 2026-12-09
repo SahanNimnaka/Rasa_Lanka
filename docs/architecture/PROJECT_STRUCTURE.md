@@ -1,8 +1,8 @@
 # RasaLanka 2.0 — Repository Structure
 
-**Status (verified 2026-12-09):** Customer PWA lint, tests and build pass. The local Laravel API has an M1 customer-auth foundation (stateful Sanctum sessions, CSRF, role-safe registration, `/api/v1` envelope). Email verification/password reset, admin application, and recipe-domain API remain unimplemented. CI is active; its only remote run passed on the committed baseline, not the current uncommitted worktree.
+**Status (verified 2026-12-09):** M1 customer auth is committed and CI-verified. Step 2 database schema is implemented and applied to PostgreSQL 18.7; recipe tables remain empty. Email verification/password reset, admin application, recipe APIs/import, and publication remain unimplemented. Step 2 changes are local and uncommitted; no remote CI has run on them.
 
-The tree below is a simplified target/current map. The customer app has source, tests, assets, PWA configuration, manifests, lockfile, and installed dependencies. The API has a Laravel scaffold, Composer lock/vendor, Sanctum, framework/Sanctum baseline migrations, customer auth routes, and an OpenAPI foundation for auth plus contract-only catalog reads; recipe/catalog/pantry domain routes and tables are absent. Admin contains a pending-status README only.
+The tree below is a simplified target/current map. The customer app has source, tests, assets, PWA configuration, manifests, lockfile, and installed dependencies. The API has a Laravel scaffold, Composer lock/vendor, Sanctum, customer auth routes, OpenAPI foundation, framework/Sanctum migrations, and Step 2 database migrations/models/tests. Recipe/catalog tables are schema-only and empty; domain routes and imports are absent. Admin contains a pending-status README only.
 
 ```text
 Rasa_Lanka/
@@ -52,7 +52,7 @@ Keep route/layout code separate from API contracts, data fetching, form schemas,
 - `Policies`: resource-level authorization, including ownership and admin permissions.
 - `Services` or domain actions: transactional recipe changes, recommendations, upload lifecycle, and replaceable recognition boundary.
 - `Models`: relationships, casts, and narrowly scoped persistence behavior.
-- `database/migrations`: schema changes only after approval; none created during analysis.
+- `database/migrations`: M1 authentication baseline plus owner-authorized Step 2 access/catalog schema; imports and feature behavior remain separately gated.
 - `tests/Feature`: API/auth/RBAC/upload/validation behavior; `tests/Unit`: focused domain calculations/ports.
 
 Avoid creating a generic repository layer for every Eloquent model unless it provides actual abstraction value.

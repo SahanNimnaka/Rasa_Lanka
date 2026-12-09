@@ -1,7 +1,9 @@
 ﻿# Phase 2 Recipe Data Preparation — Decision Register
 
 **Status:** Phase 2 formally approved 2026-12-09 for existing-dataset preservation and structural validation only. External expert/nutrition validation and content-correction approval remain outside this scope. P2 owner dispositions and P2-16 recapture evidence are recorded separately from any future recipe release approval.
-**Governing rules:** six approved categories are Brinjal, Chicken, Jackfruit, Parippu, Potato, Pumpkin; Jack and Polos are within Jackfruit. DATA-11 preservation principles are approved. Final database/API quantity schema is deferred. Recipe imports and application development are not authorized.
+**Governing rules:** six approved categories are Brinjal, Chicken, Jackfruit, Parippu, Potato, Pumpkin; Jack and Polos are within Jackfruit. DATA-11 preservation principles are approved. Historical Phase 2 schema deferral remains recorded below; a separate later Step 2 owner authorization permits empty schema implementation only. Recipe imports and application development are not authorized.
+
+> **Later authorization clarification (2026-12-09):** The owner separately authorized and the team implemented the database schema in Step 2. This does not change P2-15's recipe-data import gate, authorize source edits/corrections, or validate recipe content.
 
 | ID | Decision / issue | Evidence and options | Recommendation | Decision owner / expert | Status / gate |
 |---|---|---|---|---|---|
@@ -19,15 +21,14 @@
 | P2-12 | Validate age factors and ingredient-specific application. | Four provisional age factors; arithmetic matches 651 values but no nutritional or cuisine expert approval. | Do not use for customer-facing servings. Require nutrition and recipe expertise; assess salt/spices/oil separately and define rounding/safety. | Qualified dietitian/nutritionist + owner | **Recorded 2026-12-09 - approved disposition:** keep factors provisional pending nutrition review |
 | P2-13 | Define recipe approval authority and release gate. | Current approval roles and evidence thresholds need to be operationally named. | Require source verification, independent recipe review, expert validation where relevant, owner sign-off, and immutable change history before “approved/active.” | Owner | **Recorded 2026-12-09 - confirmed**: existing P1-15/P1-16 authority plus operational release gate; no new approver; reviewer roles still to be named |
 | P2-14 | Decide whether to apply any other substantive corrections after review. | Current task permits preparation and review artifacts only; substantive recipe-data changes require owner approval. | Keep proposed corrections in review artifacts; request separate explicit approval for each correction batch. | Owner | **Recorded 2026-12-09 - approved disposition:** defer correction-batch approval until evidence/reviews complete |
-| P2-15 | Decide when quantity schema / import design may begin. | DATA-11 explicitly defers final DB/API quantity design until after evidence review; imports and final schema remain unauthorized. | Finish evidence disposition and obtain explicit authorization before schema or import work. | Owner | **Recorded 2026-12-09 - approved disposition:** defer quantity schema and import design |
+| P2-15 | Decide when quantity schema / import design may begin. | DATA-11 explicitly deferred the final DB/API quantity design until after evidence review; imports remained unauthorized. | Historical disposition: obtain explicit authorization before schema or import work. | Owner | **Recorded 2026-12-09 - approved disposition:** defer. **Superseded only for empty schema implementation** by the later Step 2 owner authorization; recipe-data import remains deferred. |
 
 ## Approved controls already in force
 
 - Preserve exact original quantity wording, original units, and source references.
 - Parse numeric values only when evidence supports the parse; never invent quantities, choose range endpoints automatically, or make unsupported conversions.
 - Keep exactly six customer-facing categories: Brinjal, Chicken, Jackfruit, Parippu, Potato, Pumpkin. Jack and Polos are Jackfruit subtypes.
-- Final database/API quantity schema is deferred until after the evidence review.
-- No recipe import, schema finalization, or AI training is authorized.
+- No recipe import, source correction, public release, or AI training is authorized. The separately authorized Step 2 schema contains no recipe data.
 
 ## Status rule
 
@@ -56,7 +57,7 @@
 | P2-12 | **Recorded 2026-12-09 - disposition approved**; nutrition pending | P2-12 | N-1, N-2, and P2-08/09/10 | Keep age factors provisional |
 | P2-13 | **Recorded 2026-12-09 - confirmed**: existing P1-15/P1-16 authority plus operational gate | P2-13 | None | Name the two reviewers; apply the gate to every recipe. No second approval authority |
 | P2-14 | **Recorded 2026-12-09 - approval deferred** | P2-14 | All applicable P2 items | No correction batch approval until evidence/reviews complete |
-| P2-15 | **Recorded 2026-12-09 - approval deferred** | P2-15 | P2-14, P2-11 | No schema/import work until dependencies close |
+| P2-15 | **Schema implementation separately authorized under Step 2; import remains deferred** | P2-15 | P2-14, P2-11 | Do not import recipe data until evidence and owner authorization gates close |
 
 **Authority clarification (2026-12-08, confirmed 2026-12-09):** Phase 1 **P1-15** makes the project owner the final accountable decision-maker and **P1-16** makes specialist review advisory evidence. P2-13 confirms the operational recipe-data release gate under that existing authority; it does not create a competing approver. P2-01 is separated into a display-mapping architecture note (owner may record now) and a `Parippu` label decision gated by R-13.
 

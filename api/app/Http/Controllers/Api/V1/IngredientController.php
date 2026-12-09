@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Ingredient\StoreIngredientRequest;
+use App\Http\Requests\Ingredient\UpdateIngredientRequest;
+use App\Http\Resources\IngredientResource;
+use App\Models\Ingredient;
+use Illuminate\Http\Request;
+
+class IngredientController extends Controller
+{
+    public function index(Request $request)
+    {
+        $query = Ingredient::query();
+        if ($request->filled('search')) {
+            $term = $request->string('search');
+            $query->where('canonical_name', 'like', "%{$term}%")
+                ->orWhere('normalized_name', 'like', "%{$term}%");
+        }
+        $ingredients = $query->orderBy('canonical_name')->paginate(min((int) $request->input('per_page', 15), 100));
+
+        return IngredientResource::collection($ingredients);
+    }
+
+    public function show(Ingredient $ingredient)
+    {
+        return new IngredientResource($ingredient);
+    }
+
+    public function store(StoreIngredientRequest $request)
+    {
+        $this->authorize('create', Ingredient::class);
+        $ingredient = Ingredient::create($request->validated());
+
+        return (new IngredientResource($ingredient))->response()->setStatusCode(201);
+    }
+
+    public function update(UpdateIngredientRequest $request, Ingredient $ingredient)
+    {
+        $this->authorize('update', $ingredient);
+        $ingredient->update($request->validated());
+
+        return new IngredientResource($ingredient->fresh());
+    }
+}
