@@ -13,7 +13,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 #[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'mfa_secret'])]
 class User extends Authenticatable
 {
     public const ROLE_CUSTOMER = 'customer';
@@ -34,6 +34,7 @@ class User extends Authenticatable
             'suspended_at' => 'datetime',
             'deletion_requested_at' => 'datetime',
             'scheduled_deletion_at' => 'datetime',
+            'mfa_confirmed_at' => 'datetime',
         ];
     }
 

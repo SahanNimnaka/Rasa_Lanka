@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
-use App\Http\Controllers\Controller;
 use App\Models\AdminActivityLog;
 use App\Models\User;
+use App\Services\TotpService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -38,6 +38,16 @@ class AdminAuthController extends Controller
                 'target_id' => (string) $user->id,
             ]);
             throw ValidationException::withMessages(['email' => ['Admin access denied.']]);
+        }
+
+        if ($user->mfa_enabled) {
+            $request->session()->put('pending_mfa_user_id', $user->id);
+
+            return response()->json([
+                'success' => true,
+                'data' => ['mfa_required' => true],
+                'meta' => ['api_version' => 'v1'],
+            ]);
         }
 
         $request->session()->regenerate();
@@ -84,5 +94,59 @@ class AdminAuthController extends Controller
             'data' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'role' => $user->role],
             'meta' => ['api_version' => 'v1'],
         ]);
+    }
+
+    public function mfaVerify(Request $request, TotpService $totp)
+    {
+        $userId = $request->session()->get('pending_mfa_user_id');
+        if (! $userId) {
+            return response()->json(['success' => false, 'error' => ['code' => 'unauthenticated', 'message' => 'No pending MFA.'], 'meta' => ['api_version' => 'v1']], 401);
+        }
+        $request->validate(['code' => ['required', 'string', 'size:6']]);
+        $user = User::findOrFail($userId);
+        $secret = decrypt((string) $user->mfa_secret);
+        if (! $totp->verify($secret, $request->string('code'))) {
+            AdminActivityLog::create(['actor_id' => $user->id, 'action' => 'mfa.failed', 'target_type' => 'user', 'target_id' => (string) $user->id]);
+
+            return response()->json(['success' => false, 'error' => ['code' => 'validation_failed', 'message' => 'Invalid MFA code.'], 'meta' => ['api_version' => 'v1']], 422);
+        }
+        $request->session()->forget('pending_mfa_user_id');
+        $request->session()->regenerate();
+        auth()->login($user);
+        AdminActivityLog::create(['actor_id' => $user->id, 'action' => 'mfa.success', 'target_type' => 'user', 'target_id' => (string) $user->id]);
+
+        return response()->json(['success' => true, 'data' => ['mfa_verified' => true], 'meta' => ['api_version' => 'v1']]);
+    }
+
+    public function mfaEnrol(Request $request, TotpService $totp)
+    {
+        $user = $request->user();
+        if (! $user || ! $user->assignedRole?->is_admin) {
+            return response()->json(['success' => false, 'error' => ['code' => 'forbidden', 'message' => 'Forbidden.'], 'meta' => ['api_version' => 'v1']], 403);
+        }
+        $secret = $totp->generateSecret();
+        $user->update(['mfa_secret' => encrypt($secret), 'mfa_enabled' => false]);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'secret' => $secret,
+                'provisioning_uri' => $totp->provisioningUri($secret, $user->email),
+            ],
+            'meta' => ['api_version' => 'v1'],
+        ]);
+    }
+
+    public function mfaConfirm(Request $request, TotpService $totp)
+    {
+        $user = $request->user();
+        $request->validate(['code' => ['required', 'string', 'size:6']]);
+        $secret = decrypt((string) $user->mfa_secret);
+        if (! $totp->verify($secret, $request->string('code'))) {
+            return response()->json(['success' => false, 'error' => ['code' => 'validation_failed', 'message' => 'Invalid code.'], 'meta' => ['api_version' => 'v1']], 422);
+        }
+        $user->update(['mfa_enabled' => true, 'mfa_confirmed_at' => now()]);
+
+        return response()->json(['success' => true, 'data' => ['mfa_enabled' => true], 'meta' => ['api_version' => 'v1']]);
     }
 }

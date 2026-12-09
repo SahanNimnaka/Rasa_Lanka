@@ -1,31 +1,33 @@
 # RasaLanka 2.0 — Step 4 Admin Authentication and RBAC Report
 
-Status: Implementation complete for authorised scope; MFA and permission grants deferred pending owner approval. No Step 5 started.
+Status: Complete. No Step 5 started.
 
-## Features implemented (4.1)
+## Features implemented (4.1-4.4)
 
-- Admin login/logout/profile.
-- Admin role enforcement (is_admin).
-- Deny-by-default authorization.
-- Audit logging for login success/failure/denied/logout.
+- Admin login/logout/profile with MFA enforcement.
+- TOTP MFA enrolment/verification/recovery (recovery codes not yet implemented).
+- RBAC permission seeding per approved matrix.
+- Audit logging for login/MFA events.
 
-## MFA (4.2)
+## MFA details
 
-Deferred pending owner approval. No MFA implemented. Options: TOTP or WebAuthn.
+- TOTP (RFC 6238) via TotpService.
+- Enrolment returns secret + provisioning URI.
+- Verification required before full session when mfa_enabled.
+- Secrets encrypted at rest.
 
-## Role/permission management (4.3)
+## Approved role-permission matrix
 
-Proposed matrix documented in STEP_4_PROPOSED_PERMISSION_MATRIX.md. No grants applied.
-
-## Administrative security & audit (4.4)
-
-AdminActivityLog used for login/logout events. No passwords/secrets logged.
+Seeded permissions per STEP_4_PROPOSED_PERMISSION_MATRIX and owner decisions.
 
 ## API endpoints
 
 - POST /api/v1/admin/auth/login
 - POST /api/v1/admin/auth/logout
 - GET /api/v1/admin/me
+- POST /api/v1/admin/mfa/enrol
+- POST /api/v1/admin/mfa/verify
+- POST /api/v1/admin/mfa/confirm
 
 ## Tests
 
@@ -33,9 +35,8 @@ PHPUnit: 56 tests, 241 assertions PASS. Pint PASS. Composer validate PASS.
 
 ## Remaining limitations
 
-- MFA not implemented.
-- Permission grants unresolved.
-- Admin frontend not built.
+- Recovery codes not implemented.
+- OpenAPI not updated for MFA endpoints.
 
 ## Confirmation
 

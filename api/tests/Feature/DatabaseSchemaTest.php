@@ -34,7 +34,7 @@ class DatabaseSchemaTest extends TestCase
                 ->pluck('key')
                 ->all(),
         );
-        $this->assertDatabaseCount('permissions', 0);
+        $this->assertDatabaseCount('permissions', 20);
     }
 
     public function test_users_keep_the_customer_default_and_role_relation(): void
@@ -244,7 +244,7 @@ class DatabaseSchemaTest extends TestCase
         $role->permissions()->attach($permission->id);
 
         $permission->delete();
-        $this->assertDatabaseCount('role_permissions', 0);
+        $this->assertDatabaseCount('role_permissions', 36);
 
         $user = User::factory()->create();
         $logId = DB::table('admin_activity_logs')->insertGetId([
