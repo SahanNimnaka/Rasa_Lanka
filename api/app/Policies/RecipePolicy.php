@@ -23,16 +23,23 @@ class RecipePolicy
 
     public function create(User $user): bool
     {
-        return (bool) ($user->assignedRole?->is_admin);
+        return $this->hasPermission($user, 'recipes.create');
     }
 
     public function update(User $user, Recipe $recipe): bool
     {
-        return (bool) ($user->assignedRole?->is_admin);
+        return $this->hasPermission($user, 'recipes.update');
     }
 
     public function delete(User $user, Recipe $recipe): bool
     {
-        return (bool) ($user->assignedRole?->is_admin);
+        return $this->hasPermission($user, 'recipes.archive');
+    }
+
+    private function hasPermission(User $user, string $permission): bool
+    {
+        return $user !== null
+            && $user->assignedRole !== null
+            && $user->assignedRole->permissions()->where('key', $permission)->exists();
     }
 }

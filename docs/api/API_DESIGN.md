@@ -30,14 +30,20 @@ No recipe-domain payload/schema is frozen by those principles. The M1 auth paths
 
 Owner decisions: use separate customer/admin frontends over one shared Laravel API; use `localhost` consistently in local browser/API development; require customer email verification/password reset; require MFA for every admin and use the P3-07 role baseline. P3-06 sets customer session limits at 30-minute idle/8-hour absolute and admin limits at 15-minute idle/8-hour absolute. M1 now applies the customer limits; admin limits, password-change revocation, production domains, recovery details, and mail delivery remain implementation gates. These directions do not freeze remaining endpoint names or payload schemas.
 
-**M1 implementation status:** customer registration, login, logout and current-user retrieval are implemented with stateful Sanctum cookie sessions and CSRF. The canonical frontend paths are `/api/v1/auth/register`, `/api/v1/auth/login`, `/api/v1/auth/logout` and `/api/v1/auth/me`; aliases `/api/v1/register`, `/api/v1/login`, `/api/v1/logout`, `/api/v1/me` and `/api/v1/user` are also implemented. Roles are assigned server-side and client-supplied role/verification fields are ignored. Customer idle expiry is configured to 30 minutes and current-user routes enforce an 8-hour absolute lifetime. Email verification, password reset, admin login/session enforcement, and profile mutation are not implemented. Registration currently establishes a session before email verification and therefore does not meet the full C-01 account-lifecycle requirement.
+**M1 implementation status:** customer registration, login, logout and current-user retrieval are implemented with stateful Sanctum cookie sessions and CSRF. The canonical frontend paths are `/api/v1/auth/register`, `/api/v1/auth/login`, `/api/v1/auth/logout` and `/api/v1/auth/me`; aliases `/api/v1/register`, `/api/v1/login`, `/api/v1/logout`, `/api/v1/me` and `/api/v1/user` are also implemented. Roles are assigned server-side and client-supplied role/verification fields are ignored. Customer idle expiry is configured to 30 minutes and current-user routes enforce an 8-hour absolute lifetime. Email verification, password reset, and profile mutation are not implemented. Admin login with mandatory MFA enforcement, admin MFA enrolment/verification/recovery, admin logout, admin profile, and RBAC permissions are implemented in Step 4. Registration currently establishes a session before email verification and therefore does not meet the full C-01 account-lifecycle requirement.
 
 | Method/path | Access | Purpose |
 |---|---|---|
 | `GET /sanctum/csrf-cookie` | Public/session setup | Initialize CSRF cookie for stateful SPA auth (**implemented in M1**). |
 | `POST /api/v1/auth/register` (alias `POST /api/v1/register`) | Public, throttled | Register a customer; reject privileged role assignment from request data (**implemented in M1**). |
 | `POST /api/v1/auth/login` (alias `POST /api/v1/login`) | Public, throttled | Customer login (**implemented in M1**). |
-| `POST /api/v1/admin/auth/login` | Public, stricter throttle | Admin login; reject accounts without admin permission (**not implemented in M1**). |
+| `POST /api/v1/admin/auth/login` | Public, stricter throttle | Admin login; reject accounts without admin permission (**implemented in Step 4**; mandatory MFA enforced after login). |
+| `POST /api/v1/admin/mfa/verify` | Pending-MFA session | Verify TOTP code; establish full admin session (**implemented in Step 4**). |
+| `POST /api/v1/admin/mfa/enrol` | Pending-MFA session | Generate TOTP secret and provisioning QR URI (**implemented in Step 4**). |
+| `POST /api/v1/admin/mfa/confirm` | Pending-MFA session | Confirm enrolment with TOTP + password; enable MFA and issue recovery codes (**implemented in Step 4**). |
+| `POST /api/v1/admin/mfa/recover` | Pending-MFA session | Recover admin session with password + recovery code (**implemented in Step 4**). |
+| `POST /api/v1/admin/auth/logout` | Authenticated + MFA-verified | Invalidate admin session; audit logout (**implemented in Step 4**). |
+| `GET /api/v1/admin/me` | Authenticated + MFA-verified | Return caller's safe profile and MFA status (**implemented in Step 4**). |
 | `POST /api/v1/auth/logout` (alias `POST /api/v1/logout`) | Authenticated | Invalidate the current session (**implemented in M1**). |
 | `GET /api/v1/auth/me` (aliases `GET /api/v1/me`, `GET /api/v1/user`) | Authenticated | Return caller's safe profile and relevant capability summary (**implemented in M1**). |
 | `PATCH /api/v1/me` | Authenticated | Update caller's allowed profile fields (**not implemented in M1**). |
@@ -175,6 +181,6 @@ Implemented read endpoints are public; write endpoints require Sanctum authentic
 
 ### Authentication
 Sanctum cookie session; CSRF required for stateful requests. Unauthenticated writes return 401; non-admin authenticated writes return 403.
-
 ### Limitations
-Permission matrix and media upload lifecycle remain unresolved and are deny-by-default / not implemented.
+
+Permission matrix and media upload lifecycle remain resolved via RBAC permissions (`EnsurePermission` middleware) enforced at route and policy level. Customer management endpoints remain denied-by-default except `customers.view`/`customers.suspend` (super_admin only).

@@ -86,22 +86,26 @@ class RecipeManagementStep3Test extends TestCase
     {
         $user = User::factory()->create(['role' => 'super_admin']);
         $cat = RecipeCategory::query()->where('slug', 'brinjal')->firstOrFail();
-        $res = $this->actingAs($user)->postJson('/api/v1/recipes', [
-            'source_title' => 'New Recipe',
-            'source_category_label' => 'Brinjal',
-            'category_id' => $cat->id,
-        ]);
-        $res->assertStatus(201);
+        $this->actingAs($user)
+            ->withSession(['mfa_verified' => true])
+            ->postJson('/api/v1/recipes', [
+                'source_title' => 'New Recipe',
+                'source_category_label' => 'Brinjal',
+                'category_id' => $cat->id,
+            ])
+            ->assertStatus(201);
     }
 
     public function test_invalid_category_rejected(): void
     {
         $user = User::factory()->create(['role' => 'super_admin']);
-        $this->actingAs($user)->postJson('/api/v1/recipes', [
-            'source_title' => 'X',
-            'source_category_label' => 'Brinjal',
-            'category_id' => 999999,
-        ])->assertStatus(422);
+        $this->actingAs($user)
+            ->withSession(['mfa_verified' => true])
+            ->postJson('/api/v1/recipes', [
+                'source_title' => 'X',
+                'source_category_label' => 'Brinjal',
+                'category_id' => 999999,
+            ])->assertStatus(422);
     }
 
     public function test_nonexistent_recipe_returns_404(): void
@@ -113,7 +117,10 @@ class RecipeManagementStep3Test extends TestCase
     {
         $user = User::factory()->create(['role' => 'super_admin']);
         $r = $this->makeRecipe();
-        $this->actingAs($user)->deleteJson("/api/v1/recipes/{$r->id}")->assertOk();
+        $this->actingAs($user)
+            ->withSession(['mfa_verified' => true])
+            ->deleteJson("/api/v1/recipes/{$r->id}")
+            ->assertOk();
         $r->refresh();
         $this->assertSame('archived', $r->publication_status);
     }
@@ -122,19 +129,23 @@ class RecipeManagementStep3Test extends TestCase
     {
         Ingredient::query()->create(['canonical_name' => 'Lentils', 'normalized_name' => 'lentils']);
         $user = User::factory()->create(['role' => 'super_admin']);
-        $this->actingAs($user)->postJson('/api/v1/ingredients', [
-            'canonical_name' => 'Lentils2',
-            'normalized_name' => 'lentils',
-        ])->assertStatus(422);
+        $this->actingAs($user)
+            ->withSession(['mfa_verified' => true])
+            ->postJson('/api/v1/ingredients', [
+                'canonical_name' => 'Lentils2',
+                'normalized_name' => 'lentils',
+            ])->assertStatus(422);
     }
 
     public function test_customer_cannot_create_ingredient(): void
     {
         $user = User::factory()->create();
-        $this->actingAs($user)->postJson('/api/v1/ingredients', [
-            'canonical_name' => 'X',
-            'normalized_name' => 'x',
-        ])->assertStatus(403);
+        $this->actingAs($user)
+            ->withSession(['mfa_verified' => true])
+            ->postJson('/api/v1/ingredients', [
+                'canonical_name' => 'X',
+                'normalized_name' => 'x',
+            ])->assertStatus(403);
     }
 
     public function test_categories_list_six(): void

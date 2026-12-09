@@ -19,16 +19,23 @@ class IngredientPolicy
 
     public function create(User $user): bool
     {
-        return (bool) ($user->assignedRole?->is_admin);
+        return $this->hasPermission($user, 'ingredients.create');
     }
 
     public function update(User $user, Ingredient $ingredient): bool
     {
-        return (bool) ($user->assignedRole?->is_admin);
+        return $this->hasPermission($user, 'ingredients.update');
     }
 
     public function delete(User $user, Ingredient $ingredient): bool
     {
         return false;
+    }
+
+    private function hasPermission(User $user, string $permission): bool
+    {
+        return $user !== null
+            && $user->assignedRole !== null
+            && $user->assignedRole->permissions()->where('key', $permission)->exists();
     }
 }

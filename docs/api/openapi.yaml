@@ -23,6 +23,10 @@ servers:
 tags:
   - name: Auth
     description: First-party SPA cookie/session authentication
+  - name: AdminAuth
+    description: Admin authentication with mandatory MFA enforcement
+  - name: AdminMFA
+    description: Admin TOTP MFA enrolment, verification, confirmation, and recovery
   - name: Catalog
     description: Public catalog read contract (documentation only in M1)
 security:
@@ -229,6 +233,212 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '419':
           $ref: '#/components/responses/CsrfMismatch'
+  /api/v1/admin/auth/login:
+    post:
+      tags: [AdminAuth]
+      summary: Admin login; establish pending-MFA session
+      description: |
+        Validates credentials and admin role, then establishes a pending-MFA
+        session. No full admin session exists until MFA verification succeeds.
+        Rejects non-admin accounts. Rate-limited to 10 attempts/minute per IP.
+      operationId: adminLogin
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminLoginRequest'
+      responses:
+        '200':
+          description: Pending-MFA session established; MFA verification required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminLoginResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/admin/auth/logout:
+    post:
+      tags: [AdminAuth]
+      summary: Admin logout
+      description: Invalidates the current admin session and audits the logout event.
+      operationId: adminLogout
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      responses:
+        '200':
+          description: Session invalidated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NullItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+  /api/v1/admin/me:
+    get:
+      tags: [AdminAuth]
+      summary: Get current admin profile
+      description: Returns the caller's safe profile including MFA status. Requires MFA-verified session.
+      operationId: getCurrentAdmin
+      responses:
+        '200':
+          description: Current admin profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/admin/mfa/verify:
+    post:
+      tags: [AdminMFA]
+      summary: Verify TOTP and establish full admin session
+      description: |
+        Verifies a TOTP code against the pending-MFA user's secret. On success,
+        regenerates the session, establishes full admin authentication, and
+        returns the admin profile. Rate-limited to 10 attempts/minute per IP
+        and per pending user.
+      operationId: adminMfaVerify
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfaVerifyRequest'
+      responses:
+        '200':
+          description: MFA verified; full admin session established
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/admin/mfa/enrol:
+    post:
+      tags: [AdminMFA]
+      summary: Generate TOTP secret and provisioning URI
+      description: |
+        Generates a TOTP secret and QR-code provisioning URI for the
+        pending-MFA user. The secret is returned only once. Requires a pending
+        MFA session (admin login must have succeeded).
+      operationId: adminMfaEnrol
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      responses:
+        '200':
+          description: TOTP secret and provisioning URI issued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaEnrolResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/admin/mfa/confirm:
+    post:
+      tags: [AdminMFA]
+      summary: Confirm MFA enrolment and issue recovery codes
+      description: |
+        Confirms enrolment with a valid TOTP code and password. Enables MFA on
+        the account, issues 8 recovery codes (returned exactly once), and
+        establishes a full admin session. Recovery codes are stored as bcrypt
+        hashes only; plaintext is never persisted.
+      operationId: adminMfaConfirm
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfaConfirmRequest'
+      responses:
+        '200':
+          description: MFA enabled; recovery codes issued once
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaConfirmResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/admin/mfa/recover:
+    post:
+      tags: [AdminMFA]
+      summary: Recover admin session with password + recovery code
+      description: |
+        Recovers an admin session when the TOTP device is unavailable.
+        Requires password verification plus a valid, unused recovery code.
+        Recovery codes are single-use; consumed codes cannot be reused.
+        Rate-limited to 10 attempts/minute per pending user.
+      operationId: adminMfaRecover
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfaRecoverRequest'
+      responses:
+        '200':
+          description: Recovery successful; full admin session established
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/v1/user:
     get:
       tags: [Auth]
@@ -674,5 +884,144 @@ components:
         request_id:
           type: string
           format: uuid
+    AdminLoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+    AdminLoginResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [mfa_required, pending_mfa]
+          properties:
+            mfa_required:
+              type: boolean
+              const: true
+            pending_mfa:
+              type: boolean
+              const: true
+        meta:
+          $ref: '#/components/schemas/Meta'
+    AdminUserItemResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/AdminUser'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    AdminUser:
+      type: object
+      required: [id, name, email, role, mfa_enabled, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [super_admin, content_admin, support_admin, customer]
+        mfa_enabled:
+          type: boolean
+        mfa_confirmed_at:
+          type: [string, 'null']
+          format: date-time
+        created_at:
+          type: [string, 'null']
+          format: date-time
+        updated_at:
+          type: [string, 'null']
+          format: date-time
+    MfaVerifyRequest:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          minLength: 6
+          maxLength: 6
+          pattern: '^[0-9]{6}$'
+    MfaEnrolResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [secret, provisioning_uri]
+          properties:
+            secret:
+              type: string
+              description: TOTP base32 secret; returned exactly once
+            provisioning_uri:
+              type: string
+              format: uri
+              description: otpauth:// provisioning URI for QR code
+        meta:
+          $ref: '#/components/schemas/Meta'
+    MfaConfirmRequest:
+      type: object
+      required: [code, password]
+      properties:
+        code:
+          type: string
+          minLength: 6
+          maxLength: 6
+          pattern: '^[0-9]{6}$'
+        password:
+          type: string
+    MfaConfirmResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [mfa_enabled, recovery_codes]
+          properties:
+            mfa_enabled:
+              type: boolean
+              const: true
+            recovery_codes:
+              type: array
+              description: 8 recovery codes returned exactly once; never persisted in plaintext
+              items:
+                type: string
+                minLength: 32
+                maxLength: 32
+              maxItems: 8
+              minItems: 8
+        meta:
+          $ref: '#/components/schemas/Meta'
+    MfaRecoverRequest:
+      type: object
+      required: [password, recovery_code]
+      properties:
+        password:
+          type: string
+        recovery_code:
+          type: string
+          minLength: 32
+          maxLength: 32
 
 # Step 3.1: full OpenAPI path expansion deferred; implemented routes are enumerated in API_DESIGN.md and STEP_3 report.

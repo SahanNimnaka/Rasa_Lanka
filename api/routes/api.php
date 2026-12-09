@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\IngredientController;
 use App\Http\Controllers\Api\V1\RecipeController;
 use App\Http\Middleware\EnforceAbsoluteSessionLifetime;
 use App\Http\Middleware\RequireStatefulSession;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -29,27 +30,37 @@ Route::prefix('v1')->group(function () {
     Route::get('/ingredients', [IngredientController::class, 'index']);
     Route::get('/ingredients/{ingredient}', [IngredientController::class, 'show']);
 
-    Route::post('/admin/auth/login', [AdminAuthController::class, 'login']);
-    Route::middleware('auth:sanctum')->group(function () {
-        Route::post('/admin/auth/logout', [AdminAuthController::class, 'logout']);
+    // Pending-MFA authentication flow: session-based, NOT auth.
+    Route::middleware([StartSession::class])->group(function () {
+        Route::post('/admin/auth/login', [AdminAuthController::class, 'login']);
+        Route::post('/admin/mfa/verify', [AdminAuthController::class, 'mfaVerify']);
         Route::post('/admin/mfa/enrol', [AdminAuthController::class, 'mfaEnrol']);
         Route::post('/admin/mfa/confirm', [AdminAuthController::class, 'mfaConfirm']);
         Route::post('/admin/mfa/recover', [AdminAuthController::class, 'mfaRecover']);
-        Route::post('/admin/mfa/verify', [AdminAuthController::class, 'mfaVerify']);
-        Route::post('/logout', [AuthController::class, 'logout']);
-        Route::post('/auth/logout', [AuthController::class, 'logout']);
-        Route::post('/recipes', [RecipeController::class, 'store']);
-        Route::put('/recipes/{recipe}', [RecipeController::class, 'update']);
-        Route::patch('/recipes/{recipe}', [RecipeController::class, 'update']);
-        Route::delete('/recipes/{recipe}', [RecipeController::class, 'destroy']);
-        Route::post('/ingredients', [IngredientController::class, 'store']);
-        Route::put('/ingredients/{ingredient}', [IngredientController::class, 'update']);
-        Route::patch('/ingredients/{ingredient}', [IngredientController::class, 'update']);
+    });
+
+    // Fully authenticated + MFA-verified session required.
+    Route::middleware([StartSession::class, 'auth', 'mfa.verified'])->group(function () {
+        Route::post('/admin/auth/logout', [AdminAuthController::class, 'logout']);
+        Route::get('/admin/me', [AdminAuthController::class, 'me']);
+
+        Route::post('/recipes', [RecipeController::class, 'store'])->middleware('permission:recipes.create');
+        Route::put('/recipes/{recipe}', [RecipeController::class, 'update'])->middleware('permission:recipes.update');
+        Route::patch('/recipes/{recipe}', [RecipeController::class, 'update'])->middleware('permission:recipes.update');
+        Route::delete('/recipes/{recipe}', [RecipeController::class, 'destroy'])->middleware('permission:recipes.archive');
+        Route::post('/ingredients', [IngredientController::class, 'store'])->middleware('permission:ingredients.create');
+        Route::put('/ingredients/{ingredient}', [IngredientController::class, 'update'])->middleware('permission:ingredients.update');
+        Route::patch('/ingredients/{ingredient}', [IngredientController::class, 'update'])->middleware('permission:ingredients.update');
     });
 
     Route::middleware(['auth:sanctum', EnforceAbsoluteSessionLifetime::class])->group(function () {
         Route::get('/user', [AuthController::class, 'me']);
         Route::get('/me', [AuthController::class, 'me']);
         Route::get('/auth/me', [AuthController::class, 'me']);
+    });
+
+    Route::middleware(['auth:sanctum'])->group(function () {
+        Route::post('/logout', [AuthController::class, 'logout']);
+        Route::post('/auth/logout', [AuthController::class, 'logout']);
     });
 });
