@@ -11,6 +11,8 @@
 
 **Owner direction:** The project owner directed the team to proceed with the existing 47-recipe dataset and collected evidence without waiting for external reviewers. This direction does not create expert validation or approve invented/corrected values. It does not authorize Phase 3, import, schema or application work.
 
+> **Later authorization clarification:** Phase 3 technical planning and the separately scoped M1 auth foundation were authorized after this report. Recipe-domain work, content release, schema, correction batches, and imports remain gated; this historical sentence must not be read as cancelling those later planning/auth decisions or authorizing recipe implementation.
+
 ---
 
 ## 1. Scope and method

@@ -1,7 +1,7 @@
 # Deliverable 5 — Consolidated Decision and Expert-Review Register
 
-**Status:** Open. **No item in this register is approved as released data.** A recommendation is not an approval.
-**Decision update (2026-12-09):** 6 of 17 owner decisions recorded — P2-13 confirmed; P2-02, P2-03, P2-04, P2-05 (Alternative A) and P2-16 approved. The 2026-12-08 rows below are retained as the dated evidence record; current status is tracked in `../PHASE_2_DECISION_REGISTER.md`.
+**Status:** Historical evidence compilation; current status is controlled by `../PHASE_2_DECISION_REGISTER.md`. **No item is approved as released data.** A recommendation is not an approval.
+**Snapshot note:** The 2026-12-08 table below and its original 6-of-17 update are retained as dated evidence, not current disposition counts. The current Phase 2 decision register records owner dispositions through P2-16; expert and nutrition reviews remain 0, and no recipe is approved for release.
 **Date:** 2026-12-08
 **Authoritative source:** `data/recipes/source-copies/Sri_Lankan_Recipes_Master_Final.xlsx` (SHA-256 `8c563c75…d6ff4`)
 **Supersedes nothing:** this consolidates `PHASE_2_DECISION_REGISTER.md` (P2-01…P2-15) with the new 2026-12-08 live-source evidence. The original register remains the controlled source; this document adds evidence references and review routing.

@@ -4,6 +4,8 @@
 **Purpose:** Reconcile the four recipe audit reports against the current master workbook and current project scope.
 **Scope:** Documentation review only. No source reports or workbooks were changed.
 
+> **Current status update (2026-12-09):** The owner approved Phase 2 only for existing-dataset preservation and structural validation. The final package records 47 active recipes/744 ingredient rows, 0 approved for release, 0 expert reviews, 0 nutrition reviews, 36 correction proposals and 0 corrections applied. The Phase 2 decision register is the current disposition source; this audit review remains a lineage guide.
+
 ## 1. Executive summary
 
 `RECIPE_MASTER_DATA_AUDIT_V2.md` is the most current and detailed audit of the active recipe workbook. Its core inventory agrees with the workbook inspected for this review: 47 active recipes, 744 ingredient rows, and the six currently supported main ingredient categories. The workbook is the authority for active recipe records; the reports are audit history and interpretation, not a substitute for it.

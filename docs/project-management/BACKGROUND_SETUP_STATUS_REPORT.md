@@ -1,7 +1,9 @@
 ﻿# RasaLanka 2.0 Background Setup Status
 
-**As of:** 2026-12-08
+**As of:** 2026-12-08 (historical snapshot)
 **Scope:** Read-only project audit and planning reports; no application or recipe source data was changed.
+
+> **Superseded status (2026-12-09):** this 2026-12-08 snapshot is retained as historical evidence. Phase 1, Phase 2 (existing-dataset preservation/structural validation scope) and Phase 3 are now owner-approved. A separate foundation-scoped M1 authorization was granted and implemented on 2026-12-09: repository is private, CI is active with a successful first run, customer auth + `/api/v1` envelope + OpenAPI foundation exist, and framework/Sanctum migrations were applied locally. GitHub Free disabled rulesets on the private repository, so enforced branch protection is deferred. Recipe import, recipe-domain implementation, admin implementation and production deployment remain excluded. See [DECISION_REGISTER.md](DECISION_REGISTER.md), [PHASE_3_TECHNICAL_READINESS_REPORT.md](PHASE_3_TECHNICAL_READINESS_REPORT.md) and [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md).
 
 ## Executive status
 

@@ -1,17 +1,28 @@
 # RasaLanka 2.0 — Phase 3 Technical Readiness Report
 
-**Status:** **PHASE 3 FORMALLY APPROVED 2026-12-09 — SEPARATE DEVELOPMENT AUTHORIZATION REMAINING**
+**Status:** **HISTORICAL READINESS REPORT — CURRENT STATUS IS SUPERSEDED BY BACKGROUND_SETUP_FINAL_REPORT.md**
 **Review date:** 2026-12-09
 **Scope:** architecture, compatibility, customer/admin/frontend structure, Laravel API, PostgreSQL, database/API concepts, security, hosting/operations, Git/GitHub, and development standards
-**Implementation status:** No application development, package installation, database changes, migrations, imports, AI work or Git write occurred.
+**Implementation status:** Original Phase 3 review was read-only. A separate M1 foundation authorization was granted and implemented on 2026-12-09 (customer auth, OpenAPI foundation, local framework migrations, CI setup, repository visibility change); delivery remains pending owner review. See the post-approval update below.
+
+> **Current-state correction (2026-12-09):** The owner supplied four M1 findings in the current conversation; they were mapped to implementation/tests and locally verified. The current M1 tree is still uncommitted and requires owner review. Email verification/password reset and production/admin session configuration remain gaps. The final report and roadmap supersede this document's earlier development-readiness conclusion; do not begin the next milestone without owner review and explicit authorization.
 
 ## 1. Executive determination
 
-The authorized pre-development fixes have been assessed. Laravel APP_KEY and localhost consistency are complete. PostgreSQL role separation and both Laravel connections are verified. GitHub branch-protection verification remains separately blocked because authenticated owner/admin access was unavailable. No application development or database migration was performed.
+The authorized pre-development fixes have been assessed. Laravel APP_KEY and localhost consistency are complete. PostgreSQL role separation and both Laravel connections are verified. GitHub branch-protection verification was initially blocked because authenticated owner/admin access was unavailable; it was later completed and then superseded by the M1 private-visibility/plan limitation recorded below.
 
 The project remains under a separate explicit development authorization gate.
 
 The existing project has a compatible customer PWA and Laravel/Sanctum scaffold, but the customer/admin and API implementation is incomplete. The repository also has pre-existing uncommitted changes that must be preserved.
+
+### Post-approval update — 2026-12-09 (M1 foundation)
+
+- **Authorization:** the owner granted a separate, foundation-scoped M1 authorization and explicitly authorized changing the repository to private.
+- **GitHub:** repository visibility changed from public to private; default branch remains `main`. CI `.github/workflows/ci.yml` is active and its first run (#48251458673) completed successfully for both the Laravel API and customer frontend jobs.
+- **Protection limitation:** the `protect-main` ruleset (id `29084104`, `deletion` + `non_fast_forward`, 0 bypass) was verified active while the repository was public. After the private-visibility change, GitHub Free returns 403 for ruleset APIs and `main` reports `protected=false` (“Upgrade to GitHub Pro or make this repository public to enable this feature”). Enforced force-push/branch-deletion protection is therefore deferred until a plan upgrade or an approved alternative.
+- **Database:** the existing framework/Sanctum foundation migrations were executed locally through `rasalanka_migrator`; `rasalanka_app` runtime DML was verified. No recipe/catalog/pantry domain table exists.
+- **Application:** stateful Sanctum customer auth, the `/api/v1` success/error envelope, pagination convention and an OpenAPI foundation (auth + contract-only catalog reads) were implemented. Recipe import, recipe-domain implementation, admin implementation and production deployment were not performed.
+- **Delivery:** not committed or pushed; owner review is pending.
 
 ## 2. Verified and finalized
 
@@ -21,8 +32,8 @@ The existing project has a compatible customer PWA and Laravel/Sanctum scaffold,
 |---|---|---|
 | PostgreSQL security | **Verified** | `rasalanka_app` is NOSUPERUSER/NOCREATEDB/NOCREATEROLE with public CREATE false. `rasalanka_migrator` is NOINHERIT with public USAGE/CREATE. Default table/sequence privileges are configured for the runtime role. |
 | Laravel APP_KEY | **Verified** | A missing key was generated using Laravel's supported `key:generate --force` command. The value exists only in ignored `api/.env`; no value was copied to reports or Git. |
-| Localhost consistency | **Verified** | Customer `.env.example`, customer README and the Axios fallback now use `http://localhost:8000`; no stale `127.0.0.1:8000` example remains. Frontend lint, 205 tests and build passed. |
-| GitHub branch protection | **Blocked** | GitHub CLI is unavailable and unauthenticated branch-protection API access returned 401. No protection/CI change was performed and no authenticated status could be established. |
+| Localhost consistency | **Verified** | Customer `.env.example`, customer README and the Axios fallback now use `http://localhost:8000`; no stale `127.0.0.1:8000` example remains. Frontend lint, 218 tests and build passed. |
+| GitHub branch protection | **Configured, then plan-limited** | Authenticated verification on 2026-12-09 confirmed the active `protect-main` ruleset and a successful CI run. After the authorized switch to a private repository, GitHub Free disabled ruleset access; `main` now reports `protected=false`. CI remains active. Re-enable protection after a plan upgrade or approved alternative. |
 
 ### Repository and worktree
 
@@ -50,7 +61,7 @@ Laravel 13 officially supports PHP 8.3–8.5 and security fixes through 2028-03-
 - React 19.3.1, Vite 8.3.8, TypeScript 6.0.3, Tailwind 4.3.5 and the PWA integration resolve.
 - `npm run build` succeeded.
 - `npm run lint` passed.
-- `npm test` passed: 39 test files and 205 tests.
+- `npm test` passed: 40 test files and 218 tests.
 - Build warning: the main JavaScript bundle exceeds 500 kB; code-splitting is a post-readiness development quality item, not a blocker for accepting the baseline.
 
 ### Laravel API
@@ -70,7 +81,7 @@ Laravel 13 officially supports PHP 8.3–8.5 and security fixes through 2028-03-
 ### PostgreSQL
 
 - **Verified:** PostgreSQL 18.7 is running on port 5433.
-- **Verified:** database `rasalanka` exists and contains 0 application tables.
+- **Verified:** database `rasalanka` contained 0 tables at the original verification. Under the later M1 authorization, the existing framework/Sanctum foundation migrations were applied; no recipe/catalog/pantry domain table exists.
 - **Verified:** Laravel `pgsql` connection to `127.0.0.1:5433` succeeds through `rasalanka_app`.
 - **Verified:** `php artisan db:show` reports PostgreSQL 18.7, database `rasalanka`, host `127.0.0.1`, port `5433`, username `rasalanka_app`, and 0 tables.
 - **Verified:** read-only role checks show login is allowed, database CONNECT is allowed, public-schema USAGE is allowed, and `rasalanka_app` is not a superuser and cannot create databases or roles.
@@ -127,7 +138,7 @@ Preserved owner directions:
 6. **Schema:** conceptual one-main-category design is suitable, but quantity text/ranges require a nullable numeric-plus-source-text quantity model rather than mandatory numeric `amount`.
 7. **Media:** public catalog media and private customer uploads must use separate storage/publication lifecycles.
 8. **Operations:** separate local, test/CI, staging and production environments; reviewed migrations and a timed restore test before release.
-9. **Git:** owner-approved workflow recorded 2026-12-09 (P3-13): private single-developer project; direct commits and pushes to `main` allowed; PRs not required; mandatory reviewer approval not required; automated CI checks must run on pushes to `main`; force pushes and branch deletion must be blocked. GitHub settings/CI configuration remain separate implementation actions; no force-push or history rewriting.
+9. **Git:** owner-approved workflow recorded 2026-12-09 (P3-13): private single-developer project; direct commits and pushes to `main` allowed; PRs not required; mandatory reviewer approval not required; automated CI checks must run on pushes to `main`; force pushes and branch deletion must be blocked. Implemented under M1: private visibility and active CI. GitHub Free disables rulesets on private repositories, so enforced protection is deferred; no force-push or history rewriting regardless.
 
 ## 4. Resolved technical decisions
 
@@ -197,7 +208,7 @@ Preserved owner directions:
 | PostgreSQL test isolation not separately verified | Medium | The current suite uses SQLite memory. Mitigation: create and verify a separate PostgreSQL test database/role only if integration tests require PostgreSQL-specific behavior. |
 | Contract/schema gap | High | API and database designs are proposed, not frozen; quantity text cannot fit mandatory numeric-only fields. Mitigation: approve quantity-safe contract first. |
 | Admin implementation absent | High | Admin has README only; no RBAC roles, MFA or UI exists. Mitigation: no admin development until role/session/media decisions are set. |
-| GitHub protection status blocked | Medium | GitHub CLI is unavailable and unauthenticated protection API access returned 401. No authenticated branch/protection/CI verification or configuration was performed. |
+| GitHub Free disables rulesets on private repositories | Medium | The repository is now private, but ruleset access returns 403 and `main` is `protected=false`. CI remains active. Mitigation: upgrade the GitHub plan or use an approved alternative before relying on enforced force-push/branch-deletion protection. |
 | Customer bundle size | Medium | Production build succeeded but main bundle is 807 kB / 249 kB gzip and triggers a Vite warning. Mitigation: route-level code splitting/lazy loading during frontend implementation. |
 | Hosting cost/operations | Medium | Provider, region, budget and RPO/RTO are not approved. Mitigation: compare cost and recovery before infrastructure. |
 | Origin/CSRF mismatch resolved | Low | Customer example, README and API fallback now use `localhost`; API/CORS/Sanctum already use `localhost`. Browser CSRF/session verification remains a later implementation check. |
@@ -205,7 +216,7 @@ Preserved owner directions:
 
 ## 7. Development readiness conclusion
 
-**Genuinely ready to begin development:** **Phase 3 is approved, subject to the separate development authorization and the remaining independent delivery setup.** PostgreSQL role separation and the Laravel migrator connection are complete/configured. GitHub protection/CI setup and production provider details remain outside this approval and require implementation-stage work.
+**Current conclusion (supersedes the historical conclusion above):** Phase 3 planning decisions are recorded as approved, and the M1 foundation scope was authorized. The owner supplied M1 findings M1–M4 in the current conversation; their corrections are mapped to code/tests and verified locally. The next development milestone remains **not ready to begin**: the current tree is uncommitted and has not run on remote CI, customer email verification/password reset and admin session controls remain incomplete, and production controls require hosting decisions. Recipe content/import, recipe-domain implementation, admin implementation and production deployment remain gated.
 
 The project is technically prepared at the review/documentation level, and the existing customer frontend passes build, lint and tests. The remaining setup items are:
 

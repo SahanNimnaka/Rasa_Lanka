@@ -1,8 +1,8 @@
 # RasaLanka 2.0 — Proposed Database Design
 
-**Status:** Conceptual domain design only. Laravel framework/Sanctum baseline migrations exist, but no RasaLanka recipe/catalog/pantry domain schema or migrations have been created. Finalize after the relevant workbook audit and product decisions.
+**Status:** Conceptual design only. P3-10/P3-12 approve the quantity-safe and API/database design principles; no recipe/catalog/pantry domain schema or migrations have been created. The M1 customer-role migration is the only RasaLanka-specific migration. Detailed schema and import remain separately gated by Phase 2 evidence and owner authorization.
 
-> **DATA-11 owner decision recorded:** Preserve exact original quantity wording, original units and source references; create parsed numeric values only when supported by evidence; do not invent missing quantities, automatically select quantity-range endpoints, or perform unsupported unit conversions. Final database/API quantity schema design is deferred until Phase 2 review. The required numeric `recipe_ingredients.amount` below remains an unapproved proposal; this document does not approve a schema, import, transformation, or application development.
+> **Approved quantity baseline (DATA-11/P3-10):** Preserve exact original quantity wording, original units and source references; create nullable parsed values only where evidence supports them; preserve ranges and qualitative values; never invent amounts, select range endpoints automatically, or convert unsupported units. The field-level mapping in [RECIPE_DATA_DICTIONARY_AND_MAPPING.md](RECIPE_DATA_DICTIONARY_AND_MAPPING.md) is a proposal, not an import authorization or migration specification.
 
 ## Design principles
 
@@ -25,7 +25,7 @@
 | `categories` | Exactly six owner-approved customer-facing categories: Brinjal, Chicken, Jackfruit, Parippu, Potato, Pumpkin. Jack and Polos recipes belong under Jackfruit while retaining their recipe identity/source lineage. Do not add Rice or Fish categories absent a new requirement. Admins may edit display order/descriptive display details only; canonical names cannot be changed. |
 | `recipes` | Recipe identity and content: title, description, source/origin family, exactly one main category by owner decision, base servings, preparation/cook duration if supplied, status/published timestamps, audit timestamps. Store Jack/Polos origin separately while both are categorized under Jackfruit. Future schema shape remains unapproved. |
 | `recipe_categories` | Many-to-many alternative is superseded by the owner's one-main-category-per-recipe decision. Do not implement this pivot for the approved category rule; a future direct category reference is a conceptual option, not a frozen schema. |
-| `recipe_ingredients` | Recipe-to-ingredient join with required base amount (`NUMERIC`), optional unit FK, optional preparation notes, and ordering. Unique recipe/ingredient where duplicate lines are not semantically valid; confirm with source data. |
+| `recipe_ingredients` | Recipe-to-source-ingredient-line relation with original quantity/unit text, quantity kind, optional nullable parsed numeric bounds/unit, evidence reference, preparation, optionality, and source order. Never require a numeric amount for qualitative, unspecified, range, size, or length text. Canonical ingredient linkage remains unresolved where the evidence does not establish equivalence. |
 | `recipe_instructions` | Ordered instruction rows: recipe FK, step number, instruction text, optional duration/media note. Unique `(recipe_id, step_number)`. |
 | `recipe_videos` | One recipe to many video records. Fields: recipe FK, title, description, thumbnail storage key, video storage key or approved external URL, MIME type, size, duration if known, `sort_order`, publish status/timestamps, and created/updated metadata. Multiple videos per recipe are explicitly supported. |
 | `user_ingredients` | Customer pantry rows: user FK, ingredient FK, optional numeric amount/unit, optional note, created/updated. Unique `(user_id, ingredient_id)` if only one aggregate row per ingredient; alternative multiple lots requires a product decision. |
@@ -60,14 +60,14 @@ For a recipe ingredient amount `a` defined for `b` base servings and customer-se
 
 Customer pantry quantities are separate from recipe ingredient requirements. Recommendation matching should compare ingredients canonically; quantity sufficiency can only be claimed when units/dimensions are compatible. Otherwise show ingredient presence without asserting sufficient quantity.
 
-## Phase 3 quantity-safe implementation position
+## Approved quantity-safe design position
 
 - Preserve `original_quantity_text`, `original_unit_text`, source reference and quantity kind for every recipe ingredient.
-- Use nullable parsed numeric/unit fields only for supported evidence.
+- Use nullable parsed numeric/unit fields only for supported evidence; retain lower and upper range values only when both are source-supported.
 - Never reduce ranges to a midpoint or invent missing amounts.
 - Keep qualitative and unspecified values nonnumeric.
 - Do not approve age/portion factors for customer-facing use.
-- Final table/column constraints and migrations remain subject to P3-12/P2-14/P2-15-style approval and must not be created during Phase 3.
+- Exact table/column constraints and migrations remain subject to a separate schema and import authorization after the open Phase 2 evidence gates; do not create them as part of this background setup.
 
 ## Constraints and indexes
 

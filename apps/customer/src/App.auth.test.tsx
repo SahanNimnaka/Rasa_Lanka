@@ -122,6 +122,26 @@ describe('frontend auth integration', () => {
     expect(registerSpy).not.toHaveBeenCalled()
   })
 
+  it('shows a retryable network error when registration cannot reach the API', async () => {
+    const user = userEvent.setup()
+    mockUnauthenticated()
+    vi.spyOn(authService, 'register').mockRejectedValueOnce(
+      new Error('Network Error'),
+    )
+
+    renderApp('/register')
+
+    await fillRegisterForm(user)
+    await user.click(screen.getByRole('button', { name: 'Sign up' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'The request could not be completed. Please try again.',
+    )
+    expect(
+      screen.queryByRole('heading', { name: 'Welcome, Sahan' }),
+    ).not.toBeInTheDocument()
+  })
+
   it('logs in with valid credentials and navigates home', async () => {
     const user = userEvent.setup()
     mockUnauthenticated()
@@ -148,6 +168,26 @@ describe('frontend auth integration', () => {
 
     expect(await screen.findByRole('status')).toHaveTextContent(
       'The provided credentials are incorrect.',
+    )
+    expect(
+      screen.queryByRole('heading', { name: 'Welcome, Sahan' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('shows a retryable network error when login cannot reach the API', async () => {
+    const user = userEvent.setup()
+    mockUnauthenticated()
+    vi.spyOn(authService, 'login').mockRejectedValueOnce(
+      new Error('Network Error'),
+    )
+
+    renderApp('/login')
+
+    await fillLoginForm(user)
+    await user.click(screen.getByRole('button', { name: 'Login' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'The request could not be completed. Please try again.',
     )
     expect(
       screen.queryByRole('heading', { name: 'Welcome, Sahan' }),
@@ -202,6 +242,52 @@ describe('frontend auth integration', () => {
     expect(
       screen.queryByRole('heading', { name: 'Profile' }),
     ).not.toBeInTheDocument()
+  })
+
+  it('keeps the local session when logout fails for a non-401 reason', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(authService, 'logout').mockRejectedValueOnce(
+      new Error('Network Error'),
+    )
+
+    renderApp('/profile', true)
+
+    expect(
+      await screen.findByRole('heading', { name: 'Profile' }),
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+
+    expect(
+      await screen.findByText('Could not sign out. Please try again.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Profile' })).toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'Welcome Back' }),
+    ).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Open profile' }))
+
+    expect(
+      await screen.findByRole('heading', { name: 'Profile' }),
+    ).toBeInTheDocument()
+  })
+
+  it('clears auth state when an authenticated request returns 401 during logout', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(authService, 'logout').mockResolvedValueOnce(undefined)
+
+    renderApp('/profile')
+
+    expect(
+      await screen.findByRole('heading', { name: 'Profile' }),
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+
+    expect(
+      await screen.findByRole('heading', { name: 'Welcome Back' }),
+    ).toBeInTheDocument()
   })
 
   it('clears auth state when an authenticated request expires with 401', async () => {

@@ -15,8 +15,10 @@ class ApiAuthenticationTest extends TestCase
         $response
             ->assertUnauthorized()
             ->assertHeader('Content-Type', 'application/json')
-            ->assertJsonPath('message', 'Unauthenticated.')
-            ->assertJsonPath('code', 'unauthenticated');
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('error.code', 'unauthenticated')
+            ->assertJsonPath('error.message', 'Unauthenticated.')
+            ->assertJsonPath('meta.api_version', 'v1');
 
         $this->assertRequestIdIsUuidAndMatchesHeader($response);
     }
@@ -28,8 +30,10 @@ class ApiAuthenticationTest extends TestCase
         $response
             ->assertUnauthorized()
             ->assertHeader('Content-Type', 'application/json')
-            ->assertJsonPath('message', 'Unauthenticated.')
-            ->assertJsonPath('code', 'unauthenticated');
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('error.code', 'unauthenticated')
+            ->assertJsonPath('error.message', 'Unauthenticated.')
+            ->assertJsonPath('meta.api_version', 'v1');
 
         $this->assertRequestIdIsUuidAndMatchesHeader($response);
     }
@@ -50,8 +54,11 @@ class ApiAuthenticationTest extends TestCase
         $response
             ->assertServerError()
             ->assertHeader('Content-Type', 'application/json')
-            ->assertJsonPath('message', 'An unexpected error occurred.')
-            ->assertJsonPath('code', 'internal_server_error')
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('error.code', 'internal_server_error')
+            ->assertJsonPath('error.message', 'An unexpected error occurred.')
+            ->assertJsonPath('meta.api_version', 'v1')
+            ->assertJsonMissingPath('error.details')
             ->assertJsonMissingPath('trace')
             ->assertJsonMissingPath('exception')
             ->assertJsonMissingPath('file')

@@ -1,0 +1,676 @@
+openapi: 3.1.0
+info:
+  title: RasaLanka Customer API
+  version: 0.1.0-m1
+  summary: Versioned customer authentication and catalog read contract
+  description: |
+    Foundation contract for the RasaLanka customer API (Milestone M1).
+
+    Implemented in M1: customer registration, login, logout and current-user
+    retrieval using first-party Sanctum SPA cookie sessions.
+
+    Contract only in M1: catalog read surfaces. Recipe/catalog domain routes,
+    tables and data are **not implemented**, and recipe content is not approved
+    for release. Quantity and serving fields are intentionally left unfinalized
+    until the Phase 2 data review and P2-15 schema approval are complete.
+
+    The frontend-facing paths are `/api/v1/auth/*`. The equivalent
+    `/api/v1/register`, `/api/v1/login`, `/api/v1/logout`, `/api/v1/me` and
+    `/api/v1/user` aliases are also implemented and behave identically.
+servers:
+  - url: http://localhost:8000
+    description: Local development API
+tags:
+  - name: Auth
+    description: First-party SPA cookie/session authentication
+  - name: Catalog
+    description: Public catalog read contract (documentation only in M1)
+security:
+  - sanctumSession: []
+paths:
+  /sanctum/csrf-cookie:
+    get:
+      tags: [Auth]
+      summary: Initialize the CSRF cookie
+      description: |
+        Sets the `XSRF-TOKEN` cookie. The SPA must call this before any
+        stateful POST/PATCH/DELETE and send the token back in `X-XSRF-TOKEN`.
+      operationId: bootstrapCsrfCookie
+      security: []
+      responses:
+        '204':
+          description: CSRF cookie issued
+  /api/v1/auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a customer
+      description: |
+        Creates a customer account, logs the customer in, and rotates the
+        session. The role is always assigned server-side as `customer`; any
+        client-supplied role or privilege field is ignored.
+      operationId: registerCustomer
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Customer registered and authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserItemResponse'
+        '400':
+          $ref: '#/components/responses/StatefulSessionRequired'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in a customer
+      operationId: loginCustomer
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Authenticated customer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserItemResponse'
+        '400':
+          $ref: '#/components/responses/StatefulSessionRequired'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Log out the current customer
+      description: Invalidates the server-side session and rotates the CSRF token.
+      operationId: logoutCustomer
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      responses:
+        '200':
+          description: Session invalidated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NullItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      summary: Get the current customer
+      operationId: getCurrentCustomer
+      responses:
+        '200':
+          description: Current customer profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /api/v1/me:
+    get:
+      tags: [Auth]
+      summary: Get the current customer (alias)
+      operationId: getCurrentCustomerAlias
+      responses:
+        '200':
+          description: Current customer profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /api/v1/register:
+    post:
+      tags: [Auth]
+      summary: Register a customer (alias)
+      operationId: registerCustomerAlias
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Customer registered and authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserItemResponse'
+        '400':
+          $ref: '#/components/responses/StatefulSessionRequired'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/login:
+    post:
+      tags: [Auth]
+      summary: Log in a customer (alias)
+      operationId: loginCustomerAlias
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Authenticated customer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserItemResponse'
+        '400':
+          $ref: '#/components/responses/StatefulSessionRequired'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/logout:
+    post:
+      tags: [Auth]
+      summary: Log out the current customer (alias)
+      operationId: logoutCustomerAlias
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      responses:
+        '200':
+          description: Session invalidated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NullItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+  /api/v1/user:
+    get:
+      tags: [Auth]
+      summary: Get the current customer (alias)
+      operationId: getCurrentCustomerUserAlias
+      responses:
+        '200':
+          description: Current customer profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /api/v1/categories:
+    get:
+      tags: [Catalog]
+      summary: List public categories
+      x-contract-status: contract-only
+      description: |
+        Contract only; not implemented in M1. Returns the approved fixed
+        six-category taxonomy in configured display order. No category
+        create/delete/rename is authorized.
+      operationId: listCategories
+      security: []
+      responses:
+        '200':
+          description: Ordered categories
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryCollectionResponse'
+  /api/v1/recipes:
+    get:
+      tags: [Catalog]
+      summary: List published recipes
+      x-contract-status: contract-only
+      description: |
+        Contract only; not implemented in M1 and no recipe content is approved
+        for release. Pagination follows the shared envelope convention.
+      operationId: listRecipes
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - name: category
+          in: query
+          description: Approved category slug filter
+          schema:
+            type: string
+        - name: q
+          in: query
+          description: Case-insensitive recipe name search
+          schema:
+            type: string
+            maxLength: 100
+        - name: sort
+          in: query
+          description: Stable sort order; allowed values are finalized with the implementation
+          schema:
+            type: string
+            enum: [name, newest]
+            default: name
+      responses:
+        '200':
+          description: Paginated recipe summaries
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipeListResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/recipes/{recipe}:
+    get:
+      tags: [Catalog]
+      summary: Get a published recipe
+      x-contract-status: contract-only
+      description: |
+        Contract only; not implemented in M1. Ingredient quantity fields are
+        intentionally omitted until Phase 2 quantity review and P2-15 schema
+        approval, so the response preserves source wording without freezing a
+        numeric schema.
+      operationId: getRecipe
+      security: []
+      parameters:
+        - name: recipe
+          in: path
+          required: true
+          description: Stable recipe identifier or approved public slug
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Published recipe detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipeItemResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    sanctumSession:
+      type: apiKey
+      in: cookie
+      name: rasalanka-api-session
+      description: |
+        First-party Sanctum session cookie, derived from `APP_NAME` as
+        `Str::slug(config('app.name')).'-session'`. It is HttpOnly and
+        SameSite=Lax. Obtain it through the login/register endpoints after
+        calling `/sanctum/csrf-cookie`. Mutating requests must also send the
+        `X-XSRF-TOKEN` header copied from the JavaScript-readable `XSRF-TOKEN`
+        cookie. Protected customer endpoints are session-only: bearer tokens
+        and localStorage authentication are not supported.
+  parameters:
+    Page:
+      name: page
+      in: query
+      description: Page number, starting at 1
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PerPage:
+      name: per_page
+      in: query
+      description: Items per page
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 15
+    XsrfToken:
+      name: X-XSRF-TOKEN
+      in: header
+      required: true
+      description: |
+        CSRF token copied from the JavaScript-readable `XSRF-TOKEN` cookie. The
+        session cookie itself remains HttpOnly.
+      schema:
+        type: string
+  responses:
+    StatefulSessionRequired:
+      description: |
+        The request did not arrive through the Sanctum stateful frontend
+        middleware (missing matching Origin/Referer), so no browser session was
+        started.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthenticated:
+      description: Missing or expired session
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    CsrfMismatch:
+      description: Missing or mismatched CSRF token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ValidationError:
+      description: Server-side validation failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    RateLimited:
+      description: Too many attempts
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Resource not found or not published
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  schemas:
+    Meta:
+      type: object
+      required: [api_version]
+      properties:
+        api_version:
+          type: string
+          const: v1
+        pagination:
+          $ref: '#/components/schemas/PaginationMeta'
+    PaginationMeta:
+      type: object
+      required: [current_page, per_page, total, last_page, from, to]
+      properties:
+        current_page:
+          type: integer
+          minimum: 1
+        per_page:
+          type: integer
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+        last_page:
+          type: integer
+          minimum: 1
+        from:
+          type: [integer, 'null']
+        to:
+          type: [integer, 'null']
+    PaginationLinks:
+      type: object
+      required: [first, last, prev, next]
+      properties:
+        first:
+          type: [string, 'null']
+          format: uri
+        last:
+          type: [string, 'null']
+          format: uri
+        prev:
+          type: [string, 'null']
+          format: uri
+        next:
+          type: [string, 'null']
+          format: uri
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          examples: [unauthenticated, forbidden, validation_failed, not_found, too_many_requests, csrf_token_mismatch, internal_server_error]
+        message:
+          type: string
+        details:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+    User:
+      type: object
+      required: [id, name, email, role, email_verified_at, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          const: customer
+        email_verified_at:
+          type: [string, 'null']
+          format: date-time
+        created_at:
+          type: [string, 'null']
+          format: date-time
+        updated_at:
+          type: [string, 'null']
+          format: date-time
+    RegisterRequest:
+      type: object
+      additionalProperties: true
+      description: |
+        Unknown fields are ignored, matching Laravel's validated-payload
+        behaviour. Client-supplied role or privilege fields never change the
+        server-assigned `customer` role.
+      required: [name, email, password, password_confirmation]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 80
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        password:
+          type: string
+          minLength: 8
+          description: Must contain at least one letter and one number
+        password_confirmation:
+          type: string
+          minLength: 8
+    LoginRequest:
+      type: object
+      additionalProperties: true
+      description: |
+        Unknown fields are ignored, matching Laravel's validated-payload
+        behaviour.
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+        remember:
+          type: boolean
+          default: false
+    Category:
+      type: object
+      required: [id, name, slug, display_order]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+        display_order:
+          type: integer
+    RecipeSummary:
+      type: object
+      required: [id, name, slug, category]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+        summary:
+          type: [string, 'null']
+        category:
+          $ref: '#/components/schemas/Category'
+        image_url:
+          type: [string, 'null']
+          format: uri
+        prep_minutes:
+          type: [integer, 'null']
+        cook_minutes:
+          type: [integer, 'null']
+        total_minutes:
+          type: [integer, 'null']
+        servings_label:
+          type: [string, 'null']
+          description: Source serving wording; no normalized quantity contract is approved yet
+    RecipeIngredient:
+      type: object
+      required: [name]
+      description: |
+        Contract placeholder. Quantity fields are intentionally not finalized
+        until Phase 2 review and P2-15 schema approval.
+      properties:
+        name:
+          type: string
+        display_text:
+          type: string
+          description: Preserves source wording, including qualitative or range quantities
+      additionalProperties: false
+    RecipeDetail:
+      allOf:
+        - $ref: '#/components/schemas/RecipeSummary'
+        - type: object
+          required: [ingredients, instructions]
+          properties:
+            ingredients:
+              type: array
+              items:
+                $ref: '#/components/schemas/RecipeIngredient'
+            instructions:
+              type: array
+              items:
+                type: string
+    UserItemResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/User'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    NullItemResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: 'null'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    CategoryCollectionResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    RecipeListResponse:
+      type: object
+      required: [success, data, links, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecipeSummary'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    RecipeItemResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/RecipeDetail'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    ErrorResponse:
+      type: object
+      required: [success, error, meta, request_id]
+      properties:
+        success:
+          type: boolean
+          const: false
+        error:
+          $ref: '#/components/schemas/Error'
+        meta:
+          $ref: '#/components/schemas/Meta'
+        request_id:
+          type: string
+          format: uuid

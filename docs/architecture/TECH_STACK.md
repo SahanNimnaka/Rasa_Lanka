@@ -1,7 +1,18 @@
 # RasaLanka 2.0 — Technology and Dependency Assessment
 
-**Version evidence date:** 2026-12-08
-**Owner decision (provisional):** Use the observed stack provisionally: React 19, Vite 8, Laravel 13, PHP 8.5, and PostgreSQL 18.7. The local customer lockfile/installed tree includes React 19.3.1, React Router DOM 7.18.6, Vite 8.3.8, Tailwind 4.3.5 and TypeScript 6.0.3. Node 24.23.0/npm 11.21.3 are installed; `npm ls --depth=0` resolves. API scaffold uses Laravel 13.45.0, PHP 8.5.13 and Composer 2.11.3; platform requirements pass. PostgreSQL service installations report server binaries 18.7 and 19.0, with the API example selecting the 18 installation's port. Recheck compatibility before implementation and deployment. Docker and exact CI configuration are deferred to Phase 3. This provisional decision is not permission to install or change packages.
+**Version evidence date:** 2026-12-09
+**Decision status:** P3-01/P3-03 approved the technical baseline on 2026-12-09. Exact patch releases remain compatibility inputs and must be rechecked before the next implementation milestone and deployment. Do not change packages without separate authorization.
+
+| Area | Approved baseline / observed local state |
+|---|---|
+| Customer/admin frontends | Separate React 19 + TypeScript applications; one shared Laravel API |
+| Customer lockfile | React 19.3.1, React Router DOM 7.18.6, Vite 8.3.8, Tailwind 4.3.5, TypeScript 6.0.3 |
+| Runtime | Node 24.23.0/npm 11.21.3 |
+| API | Laravel 13.45.0, PHP 8.5.13, Composer 2.11.3, Sanctum 4.5.0 |
+| Database | PostgreSQL 18.7 local target; PostgreSQL 19.0 is also installed but not selected |
+| Hosting planning topology | Cloudflare Pages, Render Singapore, Cloudflare R2, Cloudflare Stream |
+
+These are observed versions for the current worktree, not a lock of future deployment images. Keep the existing manifests/lockfiles unchanged unless an approved compatibility check requires a later change. The package-version recommendation tables below are research notes, not an instruction to install newer tags; where they conflict with the approved/current state above, this table and the manifests/lockfiles govern.
 
 ## Compatibility conclusions
 

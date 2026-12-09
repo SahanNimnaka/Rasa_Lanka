@@ -1,6 +1,6 @@
 # Phase 2 Approval Preparation — Source Recapture Plan
 
-**Status:** **AUTHORISED 2026-12-09 (P2-16) — recapture not yet performed.** **No data will change automatically.**
+**Status:** **AUTHORISED 2026-12-09 (P2-16) — recapture PERFORMED 2026-12-09.** Evidence is recorded in [02a_SOURCE_RECAPTURE_EVIDENCE.md](02a_SOURCE_RECAPTURE_EVIDENCE.md) and the 10 tracked files under `research/provenance/recapture_2026-12-09/`. **No data was changed automatically.**
 **Prepared:** 2026-12-08
 **Scope:** the only two active recipes whose sources could not be re-verified live on 2026-12-08.
 **Rule:** recapture is **read-only evidence collection**. It does not authorise any recipe-data edit.
@@ -16,7 +16,7 @@ All 47 active source URLs were requested on 2026-12-08. Forty-four returned usab
 | **DHA-007** | Eat Healthy 365 | https://eathealthy365.com/authentic-sri-lankan-parippu-dal-curry/ | HTTP **403** (Cloudflare) | 2026-12-07 (prior) |
 | **PUM-003** | Wandercooks | https://www.wandercooks.com/sri-lankan-pumpkin-curry/ | HTTP **403** (Cloudflare) | 2026-12-07 (prior) |
 
-Their master values are therefore **not independently re-verified today**. They must not be presented as verified until recaptured.
+Their master values were therefore **not independently re-verified on 2026-12-08**. **Update 2026-12-09:** the authorized read-only recapture was performed. DHA-007 was captured through a reader proxy (direct origin remains Cloudflare-blocked); PUM-003 was recaptured live with Wayback corroboration. The evidence comparison found matching yield, time and quantities with no discrepancies. These are evidence records, not a data change or release approval.
 
 ---
 

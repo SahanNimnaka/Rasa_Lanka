@@ -1,8 +1,8 @@
 # RasaLanka 2.0 — Repository Structure
 
-**Status (verified 2026-12-08):** Customer PWA source is present; Laravel 13/Sanctum scaffold is present; admin application and recipe-domain API remain unimplemented.
+**Status (verified 2026-12-09):** Customer PWA lint, tests and build pass. The local Laravel API has an M1 customer-auth foundation (stateful Sanctum sessions, CSRF, role-safe registration, `/api/v1` envelope). Email verification/password reset, admin application, and recipe-domain API remain unimplemented. CI is active; its only remote run passed on the committed baseline, not the current uncommitted worktree.
 
-The tree below is a simplified target/current map. The customer app has source, tests, assets, PWA configuration, manifests, lockfile, and installed dependencies. The API has a Laravel scaffold, Composer lock/vendor, Sanctum, framework/Sanctum baseline migrations, and one authenticated `/api/v1/user` route; recipe/catalog/pantry domain routes and migrations are absent. Admin contains a pending-status README only.
+The tree below is a simplified target/current map. The customer app has source, tests, assets, PWA configuration, manifests, lockfile, and installed dependencies. The API has a Laravel scaffold, Composer lock/vendor, Sanctum, framework/Sanctum baseline migrations, customer auth routes, and an OpenAPI foundation for auth plus contract-only catalog reads; recipe/catalog/pantry domain routes and tables are absent. Admin contains a pending-status README only.
 
 ```text
 Rasa_Lanka/
@@ -14,7 +14,7 @@ Rasa_Lanka/
 │   │   ├── package.json
 │   │   └── package-lock.json
 │   └── admin/README.md              # Pending; no admin app implemented
-├── api/                             # Laravel scaffold; recipe-domain API pending
+├── api/                             # Laravel API; auth foundation present; recipe domain pending
 ├── data/recipes/
 │   ├── reports/                     # Reconciliation and workbook audit reports
 │   └── source-copies/               # Preserved source workbook copies
@@ -30,7 +30,7 @@ Rasa_Lanka/
 │   ├── provenance/
 │   ├── reports/working-analysis/
 │   └── scripts/
-├── .github/workflows/.gitkeep       # CI workflows pending
+├── .github/workflows/ci.yml         # Active API + customer CI
 ├── .gitignore
 └── README.md
 ```
@@ -59,7 +59,7 @@ Avoid creating a generic repository layer for every Eloquent model unless it pro
 
 ## Repository/package management
 
-Recommendation: npm workspaces for the two frontends and shared TypeScript packages, with separate `package.json`/lock coordination as decided; Laravel Composer project under `api/` with its own `composer.lock`. Keep frontend and PHP toolchains independently reproducible. Choose exact workspace/lockfile policy before scaffolding.
+Keep independent frontend and PHP manifests/lockfiles; do not force Laravel into an npm workspace. A shared frontend workspace/package is optional and should be introduced only when needed. The current repository does not use npm workspaces.
 
 Generated artifacts, `.env`, secrets, uploaded media, database dumps, and production data must not be committed. Include example configuration without credentials only after implementation begins.
 
@@ -68,7 +68,7 @@ Generated artifacts, `.env`, secrets, uploaded media, database dumps, and produc
 - Frontend unit/component tests alongside feature/components or in `__tests__`, consistently.
 - Playwright critical journeys under a dedicated E2E directory.
 - Laravel unit/feature suites under standard `api/tests`.
-- CI should build/lint/type-check both apps and run backend/frontend tests; separate integration/E2E runs against disposable services or controlled staging.
+- CI currently runs on pushes to `main` and on manual dispatch: Laravel API tests on SQLite in-memory plus customer lint, tests and production build. Integration/E2E runs against disposable services or controlled staging remain deferred.
 
 ## Deferred source-data ingestion
 
@@ -98,7 +98,7 @@ This is a naming option, not a requirement to create a domain-driven architectur
 ### Git and repository workflow recommendation
 
 - Preserve the existing Git worktree, `main` branch, and configured `origin`; review changes before any commit or push.
-- Owner deferred exact branch, pull-request, review, and CI settings to Phase 3. Regardless of that future workflow, force-push and history rewriting remain prohibited. Do not change GitHub settings during this documentation task.
+- Owner decision recorded 2026-12-09 (P1-14/P3-13): direct commits/pushes to `main`; no PR or mandatory reviewer; automated CI on pushes to `main`; force pushes and branch deletion must be blocked. The repository was made private on 2026-12-09 and CI is active. GitHub Free disables repository rulesets on private repositories, so `main` is currently `protected=false`; this limitation is recorded in the decision register and Phase 3 reports. Force-push and history rewriting remain prohibited regardless.
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`) are a useful optional convention, not a GitHub requirement. Include concise scope and issue reference when available.
 - Commit each validated milestone as the brief requests, but do not claim a push before the remote confirms it. Use tags/releases for approved milestone snapshots if desired.
 - Keep documentation in the established `docs/` sections. Link to the authoritative API/architecture decision records rather than duplicating content.

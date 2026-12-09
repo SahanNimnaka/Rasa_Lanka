@@ -1,6 +1,6 @@
 # RasaLanka 2.0 — Security Requirements
 
-**Status:** Baseline requirements and recommendations; detailed threat model and compliance review remain necessary before launch.
+**Status:** P3-06 through P3-15 security and operations directions are owner-approved planning requirements. Implementation is incomplete; customer email verification/password reset are not implemented. Customer idle/absolute session targets are configured/enforced locally on current-user routes, but browser/production behavior, admin session policy, and password-change revocation remain unverified or unimplemented. Threat-model and privacy/legal review remain release gates.
 
 ## Identity and authentication
 
@@ -22,6 +22,23 @@
 - Restrict customer management, catalog mutation, publication, upload replacement/deletion, settings, role assignment, and audit access to explicit permissions.
 - Test unauthorized, cross-user, privilege-escalation, and unpublished-resource cases as negative tests.
 - Audit high-risk admin actions without logging secrets or excessive PII.
+
+### Approved roles and proposed permission matrix
+
+P3-07 approves the named roles **Super Admin**, **Content Admin**, and **Support Admin**, with mandatory MFA for every admin. The table below is a least-privilege implementation proposal, not an approved action-by-action grant matrix; confirm exact permissions before admin implementation.
+
+| Permission area | Super Admin | Content Admin | Support Admin |
+|---|---|---|---|
+| Admin account/role and MFA administration | Proposed: manage; all changes audited | No | No |
+| Customer profile/support lookup | Proposed: authorized access | No by default | Proposed: minimum support view |
+| Suspend/reactivate/export customer | Proposed: only with an explicit permission and audit | No | Proposed: only if owner assigns it |
+| Recipe/ingredient content CRUD | Proposed: manage | Proposed: manage | No |
+| Publish/unpublish recipe or media | Proposed: manage | Proposed: only after owner confirms separation from editing | No |
+| Fixed category display order/descriptive fields | Proposed: manage display fields only; never rename/create/delete | Proposed: edit approved display fields only | No |
+| Global settings/secrets | No UI access to raw secrets; configuration through deployment controls | No | No |
+| Audit records | Proposed: restricted read | No | No by default |
+
+Default-deny applies. No role may change canonical category names, create categories, or bypass resource-level authorization. Support and Content Admin access to customer data, publication rights, emergency access, and recovery approver identity require owner confirmation before implementation.
 
 ## Input validation and API
 
@@ -73,10 +90,20 @@
 - Validate/authorize image inputs even for mock behavior. Treat future recognition results as untrusted suggestions requiring user confirmation.
 - A later provider integration requires separate approval, privacy/data-transfer assessment, retention policy, provider authentication, timeout/rate limits, schema validation, cost controls, and security testing.
 
+## Approved authentication, lifecycle and recovery targets
+
+- **P3-06 session targets:** customer idle expiry 30 minutes and absolute expiry 8 hours; admin idle expiry 15 minutes and absolute expiry 8 hours. The M1 foundation now sets the Laravel default/example to 30 minutes and invalidates customer sessions after 8 hours on current-user requests. Admin expiry, password-change revocation, production configuration, and browser behavior remain unimplemented/unverified. Logout invalidates the current session.
+- **MFA/recovery:** P3-07 requires MFA on every admin account, supports TOTP/passkey-capable MFA with recovery codes, and requires one responsible recovery approver plus auditable recovery/role changes. The individual approver, provider, proofing procedure, enrollment/removal permissions, and emergency access process remain to be assigned and documented.
+- **Customer lifecycle:** P3-08 requires email verification/password reset, allows suspension/reactivation and export only to owner-approved admin roles, and sets a 30-day account-deletion grace period with related media cleanup and retention controls. The email delivery provider is not selected. M1 registration currently logs in immediately without verification; do not treat it as meeting C-01.
+- **Privacy:** customer ingredient images are private, owner-scoped, excluded from shared caches, and expire after 24 hours under P3-11. Approved recipe media is public only after content/media approval. Legal/privacy notice, consent wording, backup retention, deletion behavior, and responsible data-protection contact remain release gates.
+- **Database/backup:** runtime DB credentials are non-superuser and migrations use a separate migrator. P3-15 targets encrypted provider backups/PITR where available, daily logical backups, RPO 24 hours, RTO 4 hours, monthly restore tests, and quarterly media/orphan review. The selected provider's exact capabilities and cost are not yet verified.
+- **Git/CI:** P3-13 requires CI on pushes to `main` and blocks force pushes and branch deletion. The workflow is active, but the private-repository plan limitation means enforced branch rules are currently unavailable; no alternative enforcement has been approved.
+
 ## Review checklist — additional decisions before launch
 
 - [ ] Production customer/admin/API domains are selected after hosting; Sanctum stateful domains, CSRF, trusted origins, cookie scope, `Secure`, `HttpOnly`, and `SameSite` settings are documented and browser-tested. Local browser/API development uses `localhost` consistently.
-- [ ] Session fixation protection, session renewal after login/privilege change, logout invalidation, idle/absolute expiry, password-change revocation, and concurrent admin sessions are defined.
+- [x] Customer login/registration renew the session; logout invalidates it; customer idle expiry is configured to 30 minutes and current-user routes enforce the 8-hour absolute limit.
+- [ ] Admin idle/absolute expiry, password-change revocation, production/browser expiry behavior, and concurrent-admin session policy remain unimplemented or unverified.
 - [ ] Mandatory MFA for all admin accounts is implemented with approved enrollment, recovery/removal permissions, and incident/emergency process; exact session expiry/recovery/revocation rules are finalized before implementation.
 - [ ] RBAC role matrix maps each admin persona to customer, catalog, media, role assignment, settings, dashboard, and audit actions. Role names alone do not replace per-resource policies.
 - [ ] Customer account suspension/deletion/export and admin customer actions have authorization, audit, retention, and recovery rules.
@@ -91,7 +118,7 @@
 
 ## Phase 3 security baseline
 
-The technology and hosting planning baseline is P3-01/P3-02. Implementation-specific controls remain:
+The technology and hosting planning baseline is P3-01/P3-02. Approved security targets are P3-06 through P3-15; they are not evidence of implementation. Remaining implementation-specific controls include:
 
 - Sanctum stateful browser sessions with exact CORS, CSRF, Secure/HttpOnly and SameSite settings.
 - Least-privilege application database role and least-privilege provider credentials.
@@ -99,10 +126,10 @@ The technology and hosting planning baseline is P3-01/P3-02. Implementation-spec
 - Customer verification/reset/suspension/export/deletion controls.
 - Separate public recipe media and private temporary customer uploads.
 - Encrypted backups, least-privilege restore access and a documented restore test.
-- Protected `main`, pull-request review and required CI checks before implementation milestones are promoted.
+- CI checks on `main`; the owner did not require pull requests or reviewer approval. Enforced force-push/branch-deletion blocking remains unavailable on the current GitHub plan.
 
 No security configuration, credential, provider service or user account is created during Phase 3.
 
-### Security design gaps identified in document review
+### Remaining security design and verification gaps
 
-The owner has decided on a small named least-privilege role set, mandatory MFA for all admins, required customer email verification/password reset, and temporary private customer uploads separated from public recipe media. Exact role/actions, session expiry/recovery/revocation, media access/retention, customer suspension/deletion/export, WAF/edge request limits, callback/webhook validation (if a provider uses callbacks), and numerical backup/recovery targets remain gated as stated above. The owner is final accountable approver; technical and recipe-data reviewers provide evidence-based advice without overall approval authority. Do not add packages or start implementation through this documentation update.
+The role names, mandatory MFA, customer lifecycle, session targets, 24-hour temporary-image retention, and backup/recovery targets are recorded as owner-approved directions. Exact action grants, MFA recovery operators, mail provider, production origins, edge request quotas, callback/webhook validation, legal obligations, provider cost/capability evidence, and enforcement of GitHub branch rules remain open. The owner is final accountable approver; technical and recipe-data reviewers provide evidence-based advice without overall approval authority.

@@ -1,100 +1,92 @@
 # RasaLanka 2.0 — Development Roadmap
 
-**Status:** Proposed sequence; estimates, staffing, milestones, and release dates are not inferred.
+**Status:** Three-phase roadmap reconciled to current repository evidence and owner-approved decisions. No estimates or dates are inferred.
+**Last verified:** 2026-12-09
 
-> **Current-scope correction (2026-12-08):** Exactly six customer-facing categories are approved: Brinjal, Chicken, Jackfruit, Parippu, Potato, Pumpkin. Jack and Polos belong under Jackfruit. Older eight-category statements below are superseded. Repository/environment implementation status is tracked in [BACKGROUND_SETUP_STATUS_REPORT.md](BACKGROUND_SETUP_STATUS_REPORT.md); older empty-repository statements are historical.
+> **Current gate:** M1 foundation code and documentation are present locally and uncommitted. The owner supplied findings M1–M4 in the current conversation; the logout, missing Origin/Referer, bearer-token and OpenAPI-contract findings have been mapped to code/tests and verified locally. Owner review and explicit authorization are still required before delivery or the next milestone.
 
-## Gate 0 — Inputs and decisions
+## Phase 1 — Project foundation and requirements
 
-- The ten available workbooks have been inspected; resolve the master/category source-of-truth choice and row-level identity mapping.
-- Obtain owner approval for source authorization, publication rights, quantity/yield corrections, and the import exception report. The fixed six-category taxonomy, one-main-category-per-recipe rule, and admin display-edit limits are recorded.
-- Apply recorded owner directions: provisional stack and two frontends/one API; local `localhost`; mandatory admin MFA; email verification/password reset; and temporary private customer uploads separate from approved public recipe media. Exact production domains, hosting, session policies, media access/retention, and backup targets remain deferred to their stated gates.
-- Approve the technology matrix and exact stable versions at implementation time.
+**Status: Owner-approved complete for its recorded scope (2026-12-09).**
 
-P3-01 and P3-02 are owner-approved planning decisions. The exact runtime patch set, provider compatibility, production origins, database credentials, release workflow and infrastructure remain pre-implementation approvals. No implementation may begin until the consolidated owner decision sheet is resolved and a separate development authorization is given.
-- Repository exists: local `main` and public GitHub default `main` point to commit `0d035151b8801c86a6f255c3395b15823f547614`; local worktree has preserved dirty/untracked changes. Git workflow owner decision recorded 2026-12-09 (P1-14/P3-13): private single-developer project; direct commits/pushes to `main` allowed; PRs not required; mandatory reviewer approval not required; automated CI checks must run on pushes to `main`; force pushes and branch deletion must be blocked. GitHub currently reports `main` unprotected (no required checks) and settings are not changed by this record.
+Completed deliverables:
 
-**Exit:** signed-off requirements, source-data mapping, architecture decisions, populated Git remote/local clone, and a testable development environment plan.
+- Project scope, actors, customer/admin requirements, and six-category taxonomy documented.
+- Owner decision records P1-01 through P1-16 reconciled; DATA-11 preserves original quantity/unit wording and source references.
+- Separate customer/admin frontends sharing one Laravel API recorded as the approved architecture direction.
+- Product and technical questions are classified by their implementation/release gate rather than treated as implied approval.
 
-## Gate 1 — Foundations
+Acceptance evidence: [Phase 1 completion report](PHASE_1_COMPLETION_REPORT.md), [decision register](DECISION_REGISTER.md), and [functional requirements](../requirements/FUNCTIONAL_REQUIREMENTS.md).
 
-- Review the existing customer app, Laravel scaffold, documentation and repository layout against the approved architecture before adding or changing implementation.
-- Configure runtime/toolchain and reproducible lockfiles; add CI for formatting, lint, type-check, tests, and builds.
-- Define `/api/v1` error/pagination contract, auth/session origins, roles/permissions, baseline logging and secrets handling.
-- Build initial schema design and migration review only after approval; configure PostgreSQL and isolated test setup.
-- Add health checks, environments, migration/release procedure, backup/restore proof.
+## Phase 2 — Recipe data preparation
 
-**Exit:** empty vertical slice deploys to staging; CI passes; auth and API contracts tested.
+**Status: Bounded existing-dataset preservation and structural-validation scope approved (2026-12-09); recipe content is not release-, expert-, nutrition-, schema-, or import-ready.**
 
-## Gate 2 — Content foundation and admin
+Completed within the approved bounded scope:
 
-- Implement RBAC and secure admin login; seed only approved roles/permissions/categories/reference units.
-- Build dashboard with agreed metric definitions.
-- Implement customer management under approved actions/permissions.
-- Implement recipe, ingredient, category CRUD and publication lifecycle.
-- Implement multiple video records per recipe; metadata/order/publish/unpublish/replace/delete; safe media storage and playback.
-- Import workbook content only after source mapping approval; produce row-level import validation/error report.
+- Preserved the authoritative workbook unchanged at SHA-256 `8c563c75cf6ad11d06607405f7689d3863ae12631d5133b5f34538cc131d6ff4`.
+- Re-verified the 47 active recipes and 744 ingredient rows; preserved the separate v4 review workbook.
+- Completed the Phase 2 evidence, owner-disposition, source-recapture, structural-validation, issue and correction registers.
+- Recorded that 0 of 47 recipes are approved, no correction was applied, and the 11 CHI-004 v3 values remain separate from the authoritative master.
+- Prepared a quantity-safe data dictionary and source-to-database mapping proposal; this is not schema approval or import authorization.
 
-**Exit:** authorized admins manage a validated catalog; multiple videos per recipe persist, order, publish, and play; public endpoints expose only published content.
+Remaining gates before any recipe release or import:
 
-## Gate 3 — Customer API and PWA
+1. A named Sri Lankan recipe expert answers R-1…R-11 and R-13 (R-12 is not required); a named qualified nutrition reviewer answers N-1…N-3.
+2. The owner reviews the expert evidence and explicitly authorizes any correction batches; changes, if authorized, go only into a new versioned workbook followed by validation.
+3. The owner resolves content rights/attribution, the Dhal-to-Parippu display mapping after R-13, CHI-004 handling, source identity crosswalks, and remaining issue dispositions.
+4. The owner separately authorizes quantity/schema and import design after evidence gates close. No recipe import, recipe-domain migration, seed, or application work is included in this roadmap's background phase.
 
-- Implement registration/login/logout/profile and account recovery if approved.
-- Build pantry add/edit/remove and quantities.
-- Implement mock/manual recognition endpoint and UI behind a stable future provider boundary; accept no AI model dependency.
-- Implement catalog, search/categories, recipe detail, recommendations, missing ingredients, serving selection/scaling, and cooking steps.
-- Add PWA install behavior, mobile camera/file fallback, conservative caching and offline messaging.
+Acceptance evidence: [Phase 2 final completion report](../../data/recipes/reports/PHASE_2_FINAL_COMPLETION_REPORT.md), [final validation report](../../data/recipes/reports/FINAL_RECIPE_DATA_VALIDATION_REPORT.md), [recipe validation inventory](../../data/recipes/reports/APPROVED_RECIPE_INVENTORY.md), and [data dictionary/mapping proposal](../database/RECIPE_DATA_DICTIONARY_AND_MAPPING.md).
 
-**Exit:** customer journeys work end-to-end on supported mobile/desktop browsers; private data and admin APIs are protected.
+## Phase 3 — Technical finalization, M1 foundation, and authorized development
 
-## Gate 4 — Quality and acceptance
+**Status: Technical planning decisions P3-01 through P3-15 are recorded as owner-approved; M1 delivery/review remains open; work beyond M1 is not authorized by this report.**
 
-- Frontend unit/component and Laravel unit/feature tests for validation, access control, ownership, calculations, catalog lifecycle, and uploads.
-- End-to-end tests for registration/login/logout, pantry edits, recommendation/missing ingredient display, serving scaling, admin CRUD/RBAC, multiple video management, and playback.
-- Negative tests: customer cannot use admin APIs; users cannot read/update another user's pantry/profile; unpublished content is absent; invalid/oversized media rejected; forged roles ignored.
-- Accessibility, mobile viewport/browser, security headers, dependency audit, upload abuse, and performance checks.
-- Verify database backup restore and media orphan cleanup; run UAT against the approved workbook-derived dataset.
+### Approved planning baseline
 
-**Exit:** acceptance criteria and agreed performance/security gates pass; defects triaged; release approved.
+- **Stack:** React 19/TypeScript/Vite 8/Tailwind 4; Laravel 13/PHP 8.5/Sanctum; PostgreSQL 18; Node 24.
+- **Topology:** Cloudflare Pages for customer/admin frontends; Render Singapore for Laravel and managed PostgreSQL; Cloudflare R2 for image/object storage; Cloudflare Stream for video.
+- **Application shape:** separate customer/admin frontends over one Laravel API, PostgreSQL as structured-data source of truth.
+- **Auth and security direction:** Sanctum stateful sessions and CSRF; 30-minute customer and 15-minute admin idle limits, 8-hour absolute limits; admin MFA and named least-privilege roles; customer email verification/reset.
+- **Customer/media direction:** authenticated MVP recommendations, quantity-safe source preservation, public approved recipe media, private temporary customer images with 24-hour expiry.
+- **Operations/testing targets:** WCAG 2.2 AA, approved browser/device acceptance matrix, RPO 24 hours, RTO 4 hours, daily logical/encrypted provider backups where available, monthly restore tests, and quarterly media/orphan review.
+- **Repository workflow:** direct commits/pushes to `main` are allowed; PR/reviewer approval is not required; CI runs on pushes; force-push and branch deletion should be blocked. Current GitHub plan/repository visibility prevents enforced repository rulesets; no alternative has been authorized.
 
-## Gate 5 — Production deployment and operation
+Exact provider compatibility, spend limits, DNS names, secrets, email/MFA services, and deploy-time configuration remain implementation gates. No production service or infrastructure has been provisioned.
 
-- Provision approved hosting, private DB, object storage/CDN, TLS/domains, secrets, monitoring, and backup policies.
-- Deploy via reviewed CI/CD with environment separation, migrations, health checks, rollback/forward-fix plan, and restricted access.
-- Verify live login/roles, uploads, video playback/range requests, PWA install, monitoring, alerting, backup restore, and incident contacts.
-- Document operating procedures and support ownership.
+### M1 — Authorized foundation slice
 
-**Exit:** production readiness checklist signed and production smoke tests pass.
+**Scope:** API envelope and OpenAPI foundation; customer registration/login/logout/current-user with first-party Sanctum sessions; framework/Sanctum baseline migrations plus customer role; customer auth client integration; CI setup. No recipe-domain implementation, admin app, AI provider/model, import, or production infrastructure.
 
-## Milestone validation and Git discipline
+**Current evidence:** local Laravel suite 30 tests/176 assertions; Pint and Composer validation passed. Customer lint passed, 40 test files/218 tests passed, and production build passed with a pre-existing ~808 kB main-chunk warning. OpenAPI YAML parsed; all 73 internal references resolve; all 13 operations have unique IDs and responses; 9 implemented versioned API routes match, with the CSRF route separate and 3 catalog paths contract-only. GitHub Actions has one successful run on committed baseline `1c27c271cb57823b2663c94998aa4e83007af3a5`; it has not run on the current uncommitted tree.
 
-The brief requires each completed validated milestone to be committed and pushed. The repository is already initialized; local and remote `main` currently match. Git workflow owner decision recorded 2026-12-09 (P1-14/P3-13): direct commits/pushes to `main` allowed for this private single-developer project; no PR/reviewer requirement; automated CI checks must run on pushes to `main`; force pushes and branch deletion must be blocked. No commit or push is part of the current background setup, and no milestone should be claimed pushed unless later confirmed on GitHub.
+**Outstanding M1 acceptance criteria:**
 
-## Explicitly out of scope now
+1. Owner reviews the M1 finding-to-fix mapping and local working tree.
+2. The four M1 findings are addressed and locally verified; maintain regression coverage and run remote CI on the reviewed tree only after owner authorizes delivery.
+3. Resolve remaining auth conformance gaps before public release: email verification/password reset are not implemented and registration currently authenticates before verification. Customer idle expiry is configured to 30 minutes and the 8-hour absolute limit is enforced on current-user routes; production/browser behavior still requires verification.
+4. Owner explicitly authorizes M1 delivery and any next milestone. No commit/push is authorized by this roadmap.
 
-- Ingredient-recognition model training, dataset generation, model deployment, or live model-provider integration.
-- Superseded taxonomy statement: the current approved categories are exactly Brinjal, Chicken, Jackfruit, Parippu, Potato, Pumpkin. Jack and Polos belong under Jackfruit; Rice/Fish are not categories absent a new requirement. Recipe import still requires source reconciliation and row-level mapping approval.
-- Unprovided or invented recipes.
+### Remaining Phase 3 work after M1 is closed and separately authorized
 
-## Review additions — approval gates and scope consistency
+The following work is ordered by dependency, not approved for start:
 
-The roadmap's sequence is reasonable, but its exits are not yet measurable enough to substantiate “100% complete.” Before implementation approval:
+| Workstream | Dependencies | Deliverables | Acceptance evidence / approval gate |
+|---|---|---|---|
+| Customer account lifecycle | Select email provider; implement approved session limits and verification/reset; privacy/account policies | Verified registration, reset, revocation, suspension/deletion/export flows | Negative auth/security tests, email delivery checks, owner approval before release |
+| API/database contract | Phase 2 expert and owner data gates; quantity-safe design and P3-12 principles | Reviewed OpenAPI schemas, domain schema/migrations/rollback plan | Contract and schema review; no recipe import until separate authorization |
+| Admin security and application | Exact action/permission matrix; MFA/recovery operator and process | Admin app/auth, roles/policies, audited customer/content operations | MFA, RBAC, cross-role denial, recovery and audit tests; owner authorization |
+| Recipe catalog and content operations | Approved source mapping, correction scope, publication rights, schema/import authorization | Admin-managed recipes/ingredients/categories/media lifecycle and reviewed import | Row-level reconciliation, approved inventory, import exception report, no unapproved rows |
+| Customer product journeys | Approved source values, pantry/recommendation/access policies | Pantry, catalog, mock/manual recognition, recommendations, serving presentation, cooking flow | Unit-aware quantity behavior, ownership/negative tests, customer UAT |
+| Media, notifications, and privacy | Email/media provider compatibility, consent, format/size limits, retention/deletion rules | Provider-backed email/media lifecycle and cleanup | Upload abuse/security tests, 24-hour customer-image deletion, published-media access checks |
+| Hosting, CI/CD, and recovery | Owner confirms budget, service compatibility, domain ownership, GitHub protection alternative | Separate local/test/staging/prod configuration, reviewed deploy/migration/rollback, monitoring/backups | Provider-cost approval, secrets review, restore test meeting P3-15, controlled deployment approval |
+| Release quality and acceptance | Browser/device matrix and operational/legal owner assignments | Accessibility, security, performance, E2E and UAT evidence | WCAG 2.2 AA and approved P3-14 targets; owner sign-off before production |
 
-- Adopt a requirements traceability checklist mapping each confirmed customer/admin requirement to UI flow, API operation, persistence, authorization rule, automated test, and acceptance evidence.
-- Preserve the recorded one-main-category-per-recipe rule; decide any still-open recipe-image scope before schema design. Map every workbook row and unresolved source value before import.
-- Treat user ingredient images and recipe catalog images as separate media types with separate privacy/retention/access rules.
-- Split media delivery from application compute in the deployment plan. Test upload finalization, signed/public playback, byte/range behavior, replacement, delete cleanup, and mobile-network behavior.
-- Define actual release acceptance thresholds for accessibility, browser matrix, API/error behavior, performance, backup recovery, storage quotas, and budget. Do not use a feature-count or code-coverage percentage as the only release criterion.
-- The customer recipe browsing and pantry-dependent recommendation access model, admin user actions, and dashboard metric definitions must be agreed before their endpoint/UI milestones.
-- Add admin recipe-image handling if recipe images are confirmed; add admin user status actions only when explicitly permitted. Do not silently expand customer-facing features such as favorites, saved progress, or multilingual UI.
-- AI remains mock/manual in the present baseline. If “integrate at the final stage” means a real provider, that needs a distinct owner-approved scope, privacy/security review, provider choice, acceptance criteria, budget, and new roadmap milestone. It is not part of this current background review.
+No phase or milestone may be considered complete from documentation alone. Actual implementation, tests, operational evidence, and owner acceptance are required.
 
-### Recommended order of milestone approvals
+## Scope exclusions and stop rule
 
-1. **Inputs/decisions:** workbook audit completed; authoritative sources, category taxonomy, source mappings, content rights, requirements, and architecture choices approved.
-2. **Foundation design:** repo, runtime, hosting, auth origins, RBAC roles, storage contracts, API schema, DB design approved.
-3. **Admin/catalog:** validated catalog and media lifecycle; public visibility rules tested.
-4. **Customer:** account/profile, pantry, mock/manual flow, recommendation policy, serving calculation, cooking UI.
-5. **Hardening/release:** measurable tests, accessibility/security/performance, backups/restore, production cost and operations approval.
-
-No phase starts solely because the preceding phase's documentation exists; wait for explicit implementation approval as requested.
+- Do not begin work beyond the authorized M1 scope before the owner reviews this report and explicitly authorizes the next milestone.
+- Do not modify the authoritative recipe workbook, create recipe-domain tables, write import code/data, build the admin application, train/integrate AI, provision production services, stage, commit, or push.
+- Keep estimates and delivery dates unset until staffing, budget, approvals, and dependencies are known.

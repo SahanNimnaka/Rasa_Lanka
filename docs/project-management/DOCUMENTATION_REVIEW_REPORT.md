@@ -3,6 +3,8 @@
 **Review date:** 2026-12-08
 **Purpose:** Identify outdated, contradictory, duplicated, and incomplete RasaLanka background documentation before development readiness is claimed.
 
+> **Historical review:** This recommendation-only report predates the 2026-12-09 Phase 1/2/3 decisions, M1 implementation and subsequent documentation reconciliation. Its findings describe the state on 2026-12-08; the [final background report](BACKGROUND_SETUP_FINAL_REPORT.md), current decision register and roadmap control current status.
+
 ## Review scope
 
 All Markdown files were inventoried. The ten core project documents, root and application/API READMEs, current recipe quantity review, and relevant recipe audit/reconciliation/portion reports were reviewed against the actual worktree, workbook and installed environment. Existing reports were preserved. This report recommends changes only; no existing document was edited.

@@ -6,6 +6,8 @@
 **Originals modified:** None (verified by SHA256 before and after)
 **Development, imports, merges, renames and deletions:** None performed
 
+> **Historical snapshot:** This 2026-12-08 reconciliation describes the earlier 59-recipe normalized workbook and is not the current active inventory or a current owner-decision register. The Phase 2 source and status are controlled by the 2026-12-09 final validation and decision register (47 active recipes, 744 ingredient rows, zero released recipes, no corrections applied). Historical identity evidence remains useful only as evidence; it does not authorize merges, additions, imports, or publication.
+
 ---
 
 ## 1. Executive summary

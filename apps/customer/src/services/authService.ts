@@ -1,4 +1,4 @@
-import { apiClient, bootstrapCsrf } from './api'
+import { apiClient, bootstrapCsrf, toApiError } from './api'
 import type {
   AuthEnvelope,
   AuthUser,
@@ -29,7 +29,32 @@ export const authService = {
 
   async logout(): Promise<void> {
     await bootstrapCsrf()
-    await apiClient.post('/auth/logout')
+
+    try {
+      await apiClient.post('/auth/logout')
+    } catch (error) {
+      const status = toApiError(error).status
+
+      if (status === 401) {
+        return
+      }
+
+      if (status !== 419) {
+        throw error
+      }
+
+      await bootstrapCsrf()
+
+      try {
+        await apiClient.post('/auth/logout')
+      } catch (retryError) {
+        if (toApiError(retryError).status === 401) {
+          return
+        }
+
+        throw retryError
+      }
+    }
   },
 
   async getCurrentUser(): Promise<AuthUser> {

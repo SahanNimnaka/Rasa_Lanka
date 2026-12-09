@@ -1,6 +1,6 @@
 # RasaLanka 2.0 — System Architecture
 
-**Status:** Proposed target architecture reconciled with owner directions recorded 2026-12-08. Partial customer frontend and Laravel/Sanctum scaffold exist; domain behavior remains unimplemented. No architecture note authorizes development.
+**Status:** Planning baseline approved in P3-01 through P3-15 on 2026-12-09; implementation details and production provisioning remain gated. Customer PWA and M1 Laravel/Sanctum auth foundation exist locally; admin and recipe-domain behavior remain unimplemented.
 
 ## Context and components
 
@@ -15,7 +15,7 @@ Admin browser ──────────┘                            ├�
 
 ### Frontends
 
-- Owner decision: maintain separate customer and admin frontend applications using one shared Laravel API. Both use typed API contracts/client conventions, but do not share role assumptions or expose privileged operations as a security shortcut.
+- Owner decision P1-02: maintain separate customer and admin frontend applications using one shared Laravel API. Both use typed API contracts/client conventions, but do not share role assumptions or expose privileged operations as a security shortcut.
 - Customer app is mobile-first and installable where supported. Camera capture is progressive enhancement with file input fallback.
 - Admin app has its own route tree, shell, login UX, and permission-aware UI. Its controls are usability hints; server authorization remains mandatory.
 - Avoid sharing too much UI: share only stable API types/client and truly common low-level primitives.
@@ -32,7 +32,7 @@ Admin browser ──────────┘                            ├�
 
 - PostgreSQL is the source of truth for identities, permissions, catalog, pantry, media metadata, and audit records.
 - Store media bytes in non-public object storage or a protected disk; retain opaque storage keys and metadata in PostgreSQL. Do not store large video binaries in PostgreSQL.
-- Owner direction: keep approved recipe media public and separate from private customer uploads; customer uploads are temporary. Exact access/retention details remain TBD and must be set before upload implementation. Published recipe delivery and private upload handling must remain distinct.
+- Owner direction: keep approved recipe media public and separate from private customer uploads. P3-11 sets temporary customer ingredient-image retention to 24 hours; access, deletion, and cleanup implementation must still be verified before upload implementation.
 - Object storage, CDN, queue, and cache providers are deployment decisions, not assumed vendors.
 
 ## Frontend deployment choice
@@ -45,11 +45,11 @@ Alternative: one React app with distinct `/` and `/admin` route shells. It reduc
 
 Separate apps are selected by the owner. Use `localhost` consistently for local browser/API development. Exact production origins remain deferred until a hosting provider is selected. Before production auth implementation, decide cookie scope, CSRF, CORS allow-list, and session separation; cross-site deployments may require a different auth model.
 
-## Phase 3 approved planning baseline
+## Approved planning baseline
 
 - P3-01 is approved: React 19/TypeScript/Vite 8/Tailwind 4; Laravel 13/PHP 8.5/Sanctum; PostgreSQL 18/Node 24; separate customer and admin frontends sharing one Laravel API.
 - P3-02 is approved: Cloudflare Pages for customer/admin frontends; Render Singapore for Laravel and PostgreSQL; Cloudflare R2 for image/object storage; Cloudflare Stream for video delivery.
-- These approvals select planning targets only. Provider compatibility, exact origins, regional/cost parameters and credentialed infrastructure remain unapproved until separate implementation authorization.
+- P3-02 approves this topology as the planning target, not as provisioned infrastructure. Provider compatibility, exact origins, regional/cost parameters, account credentials, and actual deployment remain gated by a separate implementation authorization.
 
 ## Authentication and authorization
 
@@ -57,9 +57,9 @@ Separate apps are selected by the owner. Use `localhost` consistently for local 
 - Do not put first-party session credentials in browser local storage. Use a separate bearer-token path only if a real non-browser/mobile client requires it.
 - One user identity model may hold customer/admin roles; admin login can have a dedicated endpoint/UX while authorization is based on server-side roles and fine-grained permissions.
 - Apply least privilege, route middleware, policies, and resource-level checks. Never trust a submitted user ID or frontend role.
-- Owner decision: require MFA for all admin accounts. Finalize enrollment/recovery, session expiry, and revocation policies before implementation.
-- Owner decision: require customer email verification and password reset. Define customer suspension, deletion, and data-export behavior before public release.
-- Owner direction: use a small set of named admin roles with least-privilege permissions. Define exact role names and action matrix before admin implementation.
+- P3-07 requires MFA for every admin account and records Super Admin, Content Admin, and Support Admin as the named role baseline. Enrollment, recovery, action-level grants, and emergency-access process remain implementation gates.
+- P3-08 requires customer email verification and password reset, permits suspension/reactivation/export only for owner-approved admin roles, and sets a 30-day account-deletion grace period. Email delivery and the exact admin action matrix remain open.
+- P3-06 sets customer idle/absolute session limits at 30 minutes/8 hours and admin limits at 15 minutes/8 hours. M1 now enforces the customer absolute limit on current-user requests; the admin policy remains unimplemented.
 - Rate limit login, password reset, recognition mock/upload, and expensive search/recommendation endpoints.
 
 ## Recognition integration boundary (deferred)
@@ -103,11 +103,11 @@ The API/service boundary should permit a later remote provider without changing 
 
 ## Deployment environments
 
-Recommended separation: local development, CI/test, staging, production. Keep environment configuration outside source, use TLS end-to-end where supported, apply migrations through reviewed release steps, and schedule encrypted backups with restore tests. Owner deferred provider, region, budget, and numeric RPO/RTO targets to Phase 3 after requirements/usage and hosting are assessed. A successful restore test is required before release. Exact CI settings are also deferred to Phase 3.
+Required separation: local development, CI/test, staging, production. Keep environment configuration outside source, use TLS end-to-end where supported, apply migrations through reviewed release steps, and schedule encrypted backups with restore tests. P3-02 selects the planning topology; final cost, service configuration, secrets, monitoring, and recovery procedures remain deployment gates. P3-15 sets a 24-hour RPO, 4-hour RTO, encrypted provider-native/PITR backups where available, daily logical backups, monthly restore tests, and quarterly media/orphan review as targets; verify the selected services can meet them before production. A successful restore test is required before release.
 
-## Hosting comparison and proposed deployment (unapproved)
+## Hosting comparison and selected planning topology
 
-Prices/limits below were checked against provider pages on 2026-12-08. They are indicative snapshots, not a quote; calculator totals vary with region, compute, database size, bandwidth, usage, tax, and plan changes.
+P3-02 selects Cloudflare Pages + Render Singapore + R2 + Stream as the planning topology. The alternatives below remain comparison material, not selected providers. Prices/limits were checked on 2026-12-08 and are indicative snapshots, not a quote; recalculate costs and verify compatibility before provisioning.
 
 | Option | Suitable use | Strengths | Limitations / cost notes |
 |---|---|---|---|
@@ -116,7 +116,7 @@ Prices/limits below were checked against provider pages on 2026-12-08. They are 
 | **AWS Elastic Beanstalk or container services + RDS PostgreSQL + S3/CloudFront** | More production control, security/networking options, and future scale. | S3/RDS mature services; RDS has backups/PITR/high availability options; Elastic Beanstalk itself has no extra fee. | More setup/operations and cost dimensions: compute, load balancer, database, storage, requests, data transfer, backups, networking. AWS Free Tier/RDS benefits depend on eligibility and are time-bounded for new accounts; not a durable free production plan. Requires cost alerts and a region-specific calculator estimate. |
 | **Render for frontends and API** | Simplest single-platform deployment alternative. | Static sites are globally CDN-backed; one provider for static frontend, web service, and PostgreSQL. | Free services/database have the production limitations above. Workspace paid plan/bandwidth may be a factor. A single platform reduces integration work but media still needs durable external storage or paid persistent storage. |
 
-### Recommended topology if approved
+### Approved topology (planning only)
 
 ```text
 app.example.com ── Cloudflare Pages (customer PWA) ──┐
@@ -131,7 +131,7 @@ Use one owned registrable domain so the browser apps and API can be configured a
 
 ### Media storage plan
 
-- **Customer ingredient images:** private, owner-scoped, temporary, non-cacheable; set expiry/deletion rules before collecting real images.
+- **Customer ingredient images:** private, owner-scoped, temporary, non-cacheable, and deleted after 24 hours under P3-11; implementation must verify expiry/deletion.
 - **Recipe/catalog images and thumbnails:** object storage (R2/S3-compatible) with generated keys and metadata in PostgreSQL. Keep uploaded originals private/quarantined; publish only approved assets, delivered via controlled CDN or scoped signed URLs. Image resizing/transform service is optional, not a launch dependency.
 - **Recipe videos:** Cloudflare Stream is recommended over serving large originals from a Laravel web server: it accepts secure one-time direct uploads, handles encoding, adaptive bitrate playback and signed access, and bills by storage/delivery minutes. Keep video UID, title/description, thumbnail, duration, display order, publish state, and lifecycle metadata in `recipe_videos`. Do not expose the Stream API token to browsers.
 - **Alternative:** R2/S3 can store source video files, but then the team owns browser-compatible encoding, range delivery/CDN, format/size policy, and potentially egress charges. Prefer this only if videos are small/few and provider-managed playback is not approved.

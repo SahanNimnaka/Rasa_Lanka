@@ -1,6 +1,6 @@
 # RasaLanka 2.0 — Phase 3 Completion Checklist
 
-**Status:** **PHASE 3 APPROVED 2026-12-09 — SEPARATE DEVELOPMENT AUTHORIZATION PENDING**
+**Status:** **PHASE 3 PLANNING DECISIONS APPROVED 2026-12-09 — M1 IMPLEMENTED LOCALLY; OWNER REVIEW AND DELIVERY PENDING**
 **Date:** 2026-12-09
 **Primary report:** [`PHASE_3_TECHNICAL_READINESS_REPORT.md`](PHASE_3_TECHNICAL_READINESS_REPORT.md)
 
@@ -34,19 +34,17 @@
 - [x] Existing customer dependency tree resolved.
 - [x] Production build passed.
 - [x] ESLint passed.
-- [x] 39 test files / 205 tests passed.
+- [x] 40 test files / 218 tests passed.
 - [x] Bundle-size warning recorded for later code-splitting.
-- [ ] Supported browser/device matrix approved.
-- [ ] Accessibility acceptance target approved.
+- [x] Supported browser/device matrix and accessibility target recorded under P3-14 (UAT execution remains pending).
 
 ## Laravel API
 
 - [x] Laravel route inventory reviewed.
-- [x] `/api/v1/user` Sanctum route verified.
+- [x] Versioned customer authentication route inventory verified.
 - [x] Baseline framework/Sanctum migrations inventory verified.
 - [ ] RasaLanka domain migrations/schema approved.
-- [ ] API request/response/error/pagination contract approved.
-- [ ] OpenAPI or equivalent contract approved.
+- [x] API response/error/pagination principles and OpenAPI foundation recorded; detailed domain schemas remain proposed.
 - [ ] Contract and authorization tests approved for implementation.
 
 ## Authentication and authorization
@@ -55,10 +53,9 @@
 - [x] Server-side policies/RBAC direction recorded.
 - [x] Customer email verification/password reset requirement preserved.
 - [x] Mandatory admin MFA direction preserved.
-- [ ] Production origins, cookie scope and CORS/CSRF arrangement approved.
+- [x] Localhost and stateful Sanctum/CSRF direction approved; production origins remain deferred until deployment-domain selection.
 - [ ] Admin named roles and action matrix approved.
-- [ ] Session expiry, renewal, logout, recovery and revocation approved.
-- [ ] Customer suspension/deletion/export policy approved.
+- [x] P3-06 customer/admin idle/absolute session targets and P3-08 lifecycle policy approved; admin session/recovery and customer lifecycle implementation remain pending.
 
 ## Database and data handling
 
@@ -78,7 +75,7 @@
 - [ ] Recipe-image scope and metadata approved.
 - [ ] Video source, formats, limits, subtitles, thumbnail and delivery policy approved.
 - [ ] Upload workflow and direct/resumable/bounded strategy approved.
-- [ ] Customer image consent, retention and deletion policy approved.
+- [x] P3-11 private temporary customer images with 24-hour expiry approved; consent and deletion implementation remain pending.
 
 ## Security and operations
 
@@ -96,38 +93,37 @@
 - [x] Existing worktree state preserved.
 - [x] No commit, push or staged change occurred.
 - [x] Current `main` and `origin` state reviewed.
-- [ ] Authenticated GitHub protection status verified (blocked in this environment).
-- [ ] GitHub protection/ruleset configured to match the approved workflow only after separate implementation authorization and authenticated access.
-- [ ] CI workflow configured so required checks run on pushes to `main` (after separate implementation authorization).
-- [ ] Milestone commit/push procedure approved.
+- [x] Authenticated GitHub protection status verified on 2026-12-09 (ruleset `protect-main`, id `29084104`, active with `deletion,non_fast_forward`, 0 bypass while public).
+- [x] Repository changed to private under the M1 authorization; GitHub Free then disabled ruleset access and `main` now reports `protected=false`. Enforced protection is deferred until a plan upgrade or approved alternative.
+- [x] CI workflow configured at `.github/workflows/ci.yml`; first run #48251458673 passed for both API and customer jobs.
+- [x] Supplied M1 findings M1–M4 mapped to code/tests and locally verified; owner review/delivery remains pending.
+- [x] M1 foundation implemented locally and local checks pass; no commit/push performed.
 - [ ] Deployment environment separation approved.
 
 ## Development readiness decision
 
 | Gate | Status |
 |---|---|
-| Technical documentation complete | **Passed** |
+| Technical planning documentation | **Approved in principle; implementation decisions and release evidence remain** |
 | Existing customer frontend compatible | **Passed** |
 | Laravel scaffold compatible | **Passed** |
 | PostgreSQL installation verified | **Passed** |
 | PostgreSQL application database/role verified | **Passed**; runtime/migrator separation complete |
 | Laravel test isolation | **Passed with SQLite memory**; PostgreSQL integration test database not required yet |
-| API/database contract approved | **Passed for P3-12 contract principles** |
+| API/database contract approved | **P3-12 principles approved; detailed domain schemas/import remain gated** |
 | Hosting/security/operations approved | **Partially passed**; provider cost/DNS/operations details remain |
-| Git/CI workflow approved | **Owner decision recorded 2026-12-09 (P3-13):** direct commits/pushes to `main` allowed for solo private project; no PR/reviewer requirement; CI checks required on pushes to `main`; force pushes and branch deletion must be blocked. Authenticated GitHub protection verification is blocked. |
-| Separate owner development authorization | **Pending** |
+| Git/CI workflow approved | **Owner decision recorded 2026-12-09 (P3-13):** direct commits/pushes to `main` allowed for solo private project; no PR/reviewer requirement; CI checks required on pushes to `main`; force pushes and branch deletion must be blocked. Repository is private and CI is active with a successful first run. GitHub Free disables rulesets on private repositories, so enforced protection is deferred. |
+| Separate owner development authorization | **Granted for M1 foundation scope only.** The four supplied M1 findings are addressed and locally verified; owner review/delivery remains pending. Recipe/domain/admin/production work remains unauthorized. |
 
 ## Final owner approval required
 
-The remaining permission is a **separate explicit development authorization**. It must not be inferred from Phase 3 completion or PostgreSQL verification.
+M1 delivery and any next development milestone require the owner's review and separate explicit authorization. This checklist does not authorize implementation.
 
 Before implementation work, the approved setup should include:
 
-1. Private `APP_KEY` generation.
-2. Private migrator credential and final migration verification.
-3. Local customer/API origin alignment.
-4. Authenticated GitHub protection verification and CI setup.
-5. Final production DNS/hosting/email/MFA/provider configuration when implementation reaches those gates.
+1. Review the supplied M1 finding-to-fix mapping and corrected local tree before authorizing delivery.
+2. Select an affordable GitHub protection alternative or plan upgrade if enforced force-push/branch-deletion controls are required.
+3. Before later milestones, approve the remaining permission matrix and assign email/MFA/recovery services, production domains/budget, privacy/legal responsibility, and any Phase 2 expert/correction/import approvals at their stated gates.
 
 ## Consolidated Phase 3 decision status
 

@@ -92,7 +92,7 @@ export const mockApiAdapter: AxiosAdapter = async (config) => {
     if (!apiMockState.authenticated) {
       return errorFromApiError(
         config,
-        new ApiError('Unauthenticated.', 401, 'UNAUTHENTICATED'),
+        new ApiError('Unauthenticated.', 401, 'unauthenticated'),
       )
     }
 
@@ -151,7 +151,7 @@ export const mockApiAdapter: AxiosAdapter = async (config) => {
   if (!apiMockState.authenticated) {
     return errorFromApiError(
       config,
-      new ApiError('Unauthenticated.', 401, 'UNAUTHENTICATED'),
+      new ApiError('Unauthenticated.', 401, 'unauthenticated'),
     )
   }
 

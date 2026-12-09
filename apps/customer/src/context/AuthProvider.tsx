@@ -103,11 +103,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
   )
 
   const logout = useCallback(async () => {
-    try {
-      await authService.logout()
-    } finally {
-      clearUser()
-    }
+    await authService.logout()
+    clearUser()
   }, [clearUser])
 
   const value = useMemo<AuthContextValue>(

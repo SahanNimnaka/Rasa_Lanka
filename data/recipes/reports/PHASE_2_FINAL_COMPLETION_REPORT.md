@@ -12,6 +12,8 @@
 **Final workbook SHA-256:** `8BEC448322776145AFE342E06D62BA574C56DF1F5866C2B2494ED5187F0A98B8`
 
 > This report is a readiness assessment, not a completion certificate. It deliberately records the work that is prepared and the gates that are still open. No recommendation in this report is an approval.
+>
+> **Later authorization clarification:** Phase 3 technical planning and the separately scoped M1 auth foundation were authorized after this report's Phase 2 decision record. That does not change the recipe-data gate: expert/nutrition validation, content release, schema, correction batches, and imports remain unapproved.
 
 ---
 

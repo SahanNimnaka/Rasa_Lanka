@@ -1,6 +1,8 @@
 # RasaLanka 2.0 — Functional Requirements
 
-**Status:** Requirements baseline derived from the project brief; details requiring product decisions are marked TBD.
+**Status:** Approved product and technical directions are recorded in the decision register; unresolved behavior is explicitly marked as a gate. M1 currently implements only a subset of customer authentication.
+
+**Implementation gap:** C-01 requires verified customer email and password reset. The M1 API does neither yet and currently authenticates immediately after registration. Do not describe the customer account lifecycle as complete or release it until the approved verification/reset flows and email delivery are implemented and tested.
 
 ## Actors and access
 

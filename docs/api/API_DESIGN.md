@@ -1,41 +1,47 @@
 # RasaLanka 2.0 — API Design
 
-**Status:** Proposed contract outline. Endpoints, payload schemas, and examples must be reviewed before implementation.
+**Status:** M1 auth envelope/routes are implemented locally and described in [openapi.yaml](openapi.yaml). The four supplied M1 findings were mapped to tests and verified locally. Remaining customer/admin/catalog routes are proposed only; no recipe-domain functionality is implemented.
 
 > **Quantity dependency:** DATA-11 preservation principles are owner-approved; final recipe quantity payload/schema fields are deferred until Phase 2 review. The current numeric-only amount in the proposed database design is not an approved API contract. This does not authorize imports, transformations, or application development.
 
 ## Conventions
 
+**M1 status (2026-12-09):** the envelope, pagination and authentication conventions below are implemented for customer authentication. Catalog paths appear in the OpenAPI foundation as **contract only**; no recipe-domain route, table or data is implemented.
+
 - Base path: `/api/v1`; HTTPS only outside local development.
 - JSON request/response bodies; UTF-8; ISO-8601 timestamps; stable opaque resource IDs.
-- Paginate collection endpoints (`page`, `per_page`, bounded maximum); return stable sort order.
+- **Success envelope:** `{ "success": true, "data": <item|array>, "meta": { "api_version": "v1" } }`. Collections add a top-level `links` object (`first`, `last`, `prev`, `next`).
+- **Pagination convention:** `page` (default 1, minimum 1) and `per_page` (default 15, minimum 1, maximum 100), stable sort order. Paginated responses add `meta.pagination` with `current_page`, `per_page`, `total`, `last_page`, `from` and `to`.
+- **Error envelope:** `{ "success": false, "error": { "code": <stable_code>, "message": <safe_message>, "details"?: <field_errors> }, "meta": { "api_version": "v1" }, "request_id": <uuid> }`. The same request ID is returned in the `X-Request-ID` header. Server errors never expose exception details.
+- **Error codes:** `bad_request`, `unauthenticated`, `forbidden`, `not_found`, `method_not_allowed`, `conflict`, `payload_too_large`, `unsupported_media_type`, `csrf_token_mismatch`, `validation_failed`, `too_many_requests`, `request_failed`, `internal_server_error`.
 - Validate all client input on the server. Use Laravel request validation and authorization policies.
-- Keep a consistent response envelope (exact final format TBD), for example `data` plus pagination metadata on success; errors include stable `code`, safe `message`, optional `fields`, and `request_id`.
 - Never return stack traces, SQL, private storage paths, secrets, or cross-customer data.
 - Authentication, authorization, error mapping, and API versioning are server responsibilities.
 
+The machine-readable foundation is [openapi.yaml](openapi.yaml). It documents customer authentication and the catalog read contract; it does not authorize catalog implementation or recipe content release.
+
 ## Phase 3 approved contract position
 
-P3-01/P3-02 establish the implementation platform and provider topology only. The API remains `/api/v1` JSON REST with stable success/error envelopes, pagination, request IDs and server-side validation/authorization.
+P3-01/P3-02 establish the approved implementation platform and planning topology. P3-12 approves `/api/v1` JSON REST principles, stable success/error envelopes, pagination, request IDs and server-side validation/authorization; detailed resource schemas remain proposals until reviewed.
 
-No payload field is final until P3-12 is approved and the quantity-safe database contract is reviewed. No endpoint implementation or recipe import is authorized. Origin names, CSRF/CORS configuration and Sanctum cookie scopes remain deferred to the approved domain/session decisions.
+No recipe-domain payload/schema is frozen by those principles. The M1 auth paths and envelopes are implemented locally; catalog routes remain contract-only. No recipe import is authorized. Production origin names and cookie/CORS/Sanctum configuration remain deferred until deployment-domain selection.
 
 ## Authentication model
 
-Owner decisions: use separate customer/admin frontends over one shared Laravel API; use `localhost` consistently in local browser/API development; require customer email verification/password reset; use a small least-privilege named admin role set and require MFA for every admin. Production domains are deferred until hosting is selected. Continue the proposed Sanctum stateful SPA session with CSRF and secure HttpOnly cookies; finalize session expiry/recovery/revocation before implementation. These directions do not freeze endpoint names or payload schemas.
+Owner decisions: use separate customer/admin frontends over one shared Laravel API; use `localhost` consistently in local browser/API development; require customer email verification/password reset; require MFA for every admin and use the P3-07 role baseline. P3-06 sets customer session limits at 30-minute idle/8-hour absolute and admin limits at 15-minute idle/8-hour absolute. M1 now applies the customer limits; admin limits, password-change revocation, production domains, recovery details, and mail delivery remain implementation gates. These directions do not freeze remaining endpoint names or payload schemas.
 
-Potential routes (final names are TBD):
+**M1 implementation status:** customer registration, login, logout and current-user retrieval are implemented with stateful Sanctum cookie sessions and CSRF. The canonical frontend paths are `/api/v1/auth/register`, `/api/v1/auth/login`, `/api/v1/auth/logout` and `/api/v1/auth/me`; aliases `/api/v1/register`, `/api/v1/login`, `/api/v1/logout`, `/api/v1/me` and `/api/v1/user` are also implemented. Roles are assigned server-side and client-supplied role/verification fields are ignored. Customer idle expiry is configured to 30 minutes and current-user routes enforce an 8-hour absolute lifetime. Email verification, password reset, admin login/session enforcement, and profile mutation are not implemented. Registration currently establishes a session before email verification and therefore does not meet the full C-01 account-lifecycle requirement.
 
 | Method/path | Access | Purpose |
 |---|---|---|
-| `GET /sanctum/csrf-cookie` | Public/session setup | Initialize CSRF cookie for stateful SPA auth. |
-| `POST /api/v1/auth/register` | Public, throttled | Register a customer; reject privileged role assignment from request data. |
-| `POST /api/v1/auth/login` | Public, throttled | Customer login. |
-| `POST /api/v1/admin/auth/login` | Public, stricter throttle | Admin login; reject accounts without admin permission. |
-| `POST /api/v1/auth/logout` | Authenticated | Invalidate the current session. |
-| `GET /api/v1/me` | Authenticated | Return caller's safe profile and relevant capability summary. |
-| `PATCH /api/v1/me` | Authenticated | Update caller's allowed profile fields. |
-| `POST /api/v1/auth/password/forgot` and `/reset` | Public, throttled | Required by owner decision; choose delivery provider and exact flow before implementation. |
+| `GET /sanctum/csrf-cookie` | Public/session setup | Initialize CSRF cookie for stateful SPA auth (**implemented in M1**). |
+| `POST /api/v1/auth/register` (alias `POST /api/v1/register`) | Public, throttled | Register a customer; reject privileged role assignment from request data (**implemented in M1**). |
+| `POST /api/v1/auth/login` (alias `POST /api/v1/login`) | Public, throttled | Customer login (**implemented in M1**). |
+| `POST /api/v1/admin/auth/login` | Public, stricter throttle | Admin login; reject accounts without admin permission (**not implemented in M1**). |
+| `POST /api/v1/auth/logout` (alias `POST /api/v1/logout`) | Authenticated | Invalidate the current session (**implemented in M1**). |
+| `GET /api/v1/auth/me` (aliases `GET /api/v1/me`, `GET /api/v1/user`) | Authenticated | Return caller's safe profile and relevant capability summary (**implemented in M1**). |
+| `PATCH /api/v1/me` | Authenticated | Update caller's allowed profile fields (**not implemented in M1**). |
+| `POST /api/v1/auth/email/verification-notification`, `GET /api/v1/auth/email/verify/{id}/{hash}`, `POST /api/v1/auth/password/forgot`, `POST /api/v1/auth/password/reset` | Public/authenticated as appropriate, throttled/signed | Proposed lifecycle endpoints; exact Laravel-compatible routes, payloads, expiry and mail provider must be reviewed before implementation. None is implemented in M1. |
 
 ## Customer/catalog routes
 

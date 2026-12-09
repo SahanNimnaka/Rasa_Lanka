@@ -1,10 +1,10 @@
 # RasaLanka 2.0 — Project Overview
 
-**Status:** Architecture and requirements analysis only
-**Analysis date:** 2026-12-08
-**Current implementation status (verified 2026-12-08):** Customer PWA source and Laravel/Sanctum scaffold exist; admin app and recipe-domain API are not implemented. Baseline framework/Sanctum migrations and recipe workbooks/reports exist. See [BACKGROUND_SETUP_STATUS_REPORT.md](BACKGROUND_SETUP_STATUS_REPORT.md) for the current inventory and approval boundary.
+**Status:** Background setup reviewed; M1 foundation is present locally, uncommitted, and not closed pending review.
+**Last verified:** 2026-12-09
+**Current implementation status:** Customer PWA lint, 218 tests, and production build pass; Laravel has customer stateful Sanctum auth, a versioned response envelope, OpenAPI foundation, and locally applied framework/Sanctum/role migrations (30 tests/176 assertions pass). The four supplied M1 findings have local code/test coverage and the OpenAPI contract has been parsed and route/reference-checked. Email verification/password reset, admin app, recipe-domain routes/tables, and recipe import remain unimplemented. CI is active; its only remote run passed on the committed baseline, not the current uncommitted tree. See [BACKGROUND_SETUP_FINAL_REPORT.md](BACKGROUND_SETUP_FINAL_REPORT.md).
 
-> **Current-scope correction (2026-12-08):** Exactly six customer-facing categories are approved: Brinjal, Chicken, Jackfruit, Parippu, Potato, and Pumpkin. Jack and Polos belong under Jackfruit while retaining their distinct recipe identities. Older eight-category statements in this document are superseded. The repository, implementation, environment, and candidate-data status below are historical snapshot text and are not the current verified status; see [BACKGROUND_SETUP_STATUS_REPORT.md](BACKGROUND_SETUP_STATUS_REPORT.md).
+> **Current-scope correction (2026-12-08):** Exactly six customer-facing categories are approved: Brinjal, Chicken, Jackfruit, Parippu, Potato, and Pumpkin. Jack and Polos belong under Jackfruit while retaining their distinct recipe identities. Older eight-category statements are superseded. Historical snapshot sections are identified below; the [final background report](BACKGROUND_SETUP_FINAL_REPORT.md), [decision register](DECISION_REGISTER.md), and [roadmap](DEVELOPMENT_ROADMAP.md) control current status.
 
 ## Purpose
 
@@ -17,17 +17,17 @@ RasaLanka 2.0 is a Sri Lankan cuisine recipe discovery and cooking-assistance pl
 - Recipe browsing/search, categories, details, ordered instructions, and multiple videos per recipe.
 - Admin authentication and role-based authorization; dashboard; customer, recipe, ingredient, category, video, profile, and relevant settings management.
 - Approved customer-facing categories (confirmed 2026-12-08): exactly Brinjal, Chicken, Jackfruit, Parippu, Potato, Pumpkin. Jack and Polos belong under Jackfruit while retaining their recipe identities. Rice and Fish are not approved categories absent a new requirement.
-- The original brief lists seven expected Excel workbooks. Ten workbooks (eight category-specific and two consolidated) have now been found outside the project folder and audited; they conflict in taxonomy and recipe identity. Do not fabricate or import recipes. See [RECIPE_WORKBOOK_AUDIT_REPORT.md](../../data/recipes/reports/RECIPE_WORKBOOK_AUDIT_REPORT.md).
+- The original brief lists seven expected Excel workbooks. A historical 2026-12-08 audit examined ten externally located workbooks, whose taxonomy and identity conflict; these are not the current Phase 2 release dataset. The controlled Phase 2 source is the preserved 47-recipe/744-row source-copy workbook; no recipe is approved for release. See the [Phase 2 final report](../../data/recipes/reports/PHASE_2_FINAL_COMPLETION_REPORT.md).
 - Design, implementation, testing, and deployment milestones are expected to be validated; the brief requests commits and pushes for completed milestones.
 
 ## Confirmed project inputs and gaps
 
 | Item | Finding |
 |---|---|
-| Local folder `D:\Rasa_Lanka` | At the first inspection it had no files; it now contains the ten requested Markdown analysis documents only. No application source or Excel workbooks are present. |
-| GitHub `SahanNimnaka/Rasa_Lanka` | GitHub reports the repository is empty (no default branch/reference). |
+| Local folder `D:\Rasa_Lanka` | Historical first-inspection note. The folder now contains the customer PWA, Laravel API, admin placeholder, docs, data and research trees. |
+| GitHub `SahanNimnaka/Rasa_Lanka` | Historical note. The repository is now private with default branch `main` at `1c27c271cb57823b2663c94998aa4e83007af3a5`; CI is active. |
 | Workbook names | Ten actual workbooks were found under `C:\Users\User\Documents\FYP\Recipe - 3` and its parent. All 44 worksheets were inspected read-only; see the audit report. |
-| Existing implementation/dependencies | None available to inspect or validate. |
+| Existing implementation/dependencies | Customer PWA and Laravel/Sanctum dependencies are installed and validated; the current local M1 tree is uncommitted and review closure is pending. |
 | Previous stack | React 19, TypeScript, Vite 7, Tailwind CSS 4, React Router, Axios, Lucide React, PWA; Laravel 12, PHP 8.3, REST API; PostgreSQL 18.4. This is a stated previous proposal, not verified deployed software. |
 
 ## Proposed high-level architecture
@@ -55,16 +55,15 @@ Owner direction: maintain separate customer and admin frontend applications usin
 ## Owner decisions and remaining gates
 
 - **Provisional stack:** React 19, Vite 8, Laravel 13, PHP 8.5, PostgreSQL 18.7; recheck compatibility before implementation/deployment.
-- **Provisional runtime targets:** Node 24, PHP 8.5, PostgreSQL 18. Docker and exact CI setup are deferred to Phase 3.
-- **Recorded application layout:** separate customer/admin frontends with one shared Laravel API.
-- **Recorded local/auth direction:** use `localhost` locally; require admin MFA for all admin accounts, customer email verification/password reset, and least-privilege named roles. Finalize session expiry/recovery/revocation before implementation. Production domains are deferred until hosting selection.
-- **Recorded media boundary:** public approved recipe media is separate from private temporary customer uploads. Define access/retention before upload implementation.
-- **Deferred operations:** hosting provider/region/budget and numerical RPO/RTO are deferred to Phase 3; a successful restore test is required before release.
-- **Phase 2 data gate:** approve authoritative source set and row-level reconciliation before recipe ingestion; candidate v3 is not production-approved by this overview.
+- **Approved planning baseline (P3-01–P3-15):** React 19/TypeScript/Vite 8/Tailwind 4; Laravel 13/PHP 8.5/Sanctum; PostgreSQL 18; Node 24. Cloudflare Pages, Render Singapore, R2 and Stream form the approved planning topology; exact plans, budget, domain and production configuration remain gates.
+- **Recorded local/auth direction:** use `localhost`; customer sessions target 30-minute idle/8-hour absolute limits; admin sessions target 15-minute idle/8-hour absolute limits; all admins require MFA and named least-privilege roles. Customer email verification/password reset is required but unimplemented; exact admin permissions/recovery operations remain to be implemented.
+- **Recorded media boundary:** approved public recipe media is separate from private customer images, which have a 24-hour deletion target; enforcement remains unimplemented.
+- **Operations:** P3-15 records RPO 24 hours/RTO 4 hours, encrypted daily/provider backups where available, and monthly restore tests. Provider capability, cost and actual restore evidence remain pending.
+- **Phase 2 data gate:** the preserved source-copy workbook has 47 active recipes/744 ingredient rows, with 0 approved for release and no corrections applied. The separate v4 review workbook is not an import authorization.
 
 ## Current limitation
 
-The local Git worktree and GitHub repository are initialized and their `main` heads match. The existing worktree contains uncommitted changes that must be preserved. Owner decision recorded 2026-12-09 (P1-14/P3-13): private single-developer project; direct commits and pushes to `main` are allowed; PRs not required; mandatory reviewer approval not required; automated CI checks must run on pushes to `main`; force pushes and branch deletion must be blocked. GitHub settings/CI not changed by this record; no commit or push was performed in this review.
+The local `main` branch tracks `origin/main` at `1c27c271cb57823b2663c94998aa4e83007af3a5`; M1 source and documentation changes are uncommitted. The active GitHub Actions workflow has one successful run on that committed baseline; it has not run on the current worktree. Owner decision P1-14/P3-13 permits direct commits/pushes to `main`, requires CI on pushes, and prohibits force-push and branch deletion. The repository is private, but GitHub Free currently leaves `main` unprotected; no GitHub settings were changed during this reconciliation. M1 delivery remains pending owner review, and no commit or push was performed.
 
 ## Documentation and workbook review — 2026-12-08
 
@@ -104,6 +103,6 @@ Proposed low-operations architecture: Cloudflare Pages for customer/admin static
 
 1. Resolve workbook source-of-truth and approve row-level recipe mappings before any import; candidate v3 remains unapproved for production.
 2. Resolve recipe-image scope and guest recommendation behavior at their Phase 3 gates; recognition remains mock/manual unless a separate AI milestone is approved.
-3. Apply the provisional stack and architecture only after explicit development approval; exact hosting/production domains and CI/GitHub settings remain deferred.
+3. Apply the provisional stack and architecture only after explicit development approval; hosting/production domains and branch-protection enforcement remain deferred. The CI workflow itself is active under the M1 authorization.
 
 No application code, package installation, database change, data import, repository initialization, commit, push, or deployment was performed.

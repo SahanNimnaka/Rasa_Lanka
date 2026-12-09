@@ -4,6 +4,8 @@
 **Working directory:** `D:\Rasa_Lanka`
 **Requested repository:** `SahanNimnaka/Rasa_Lanka`
 
+> **Superseded repository state (2026-12-09):** the repository is now **private**, `main` = `1c27c271cb57823b2663c94998aa4e83007af3a5`, the worktree was committed clean at that commit, CI `.github/workflows/ci.yml` is active (first run passed), and the `protect-main` ruleset became unavailable after the private switch under GitHub Free. The 2026-12-08 details below are the audit baseline only.
+
 ## Repository state
 
 - Git worktree on `main`, tracking `origin/main`.
@@ -15,7 +17,7 @@
 
 ## Relocation check
 
-Every old root-level deleted document/workbook name was found under the new directory structure. Examples: `API_DESIGN.md` under `docs/api/`, `DATABASE_DESIGN.md` under `docs/database/`, `PROJECT_OVERVIEW.md` under `docs/project-management/`, and recipe reconciliation/audit files under `data/recipes/`. The current commit retains the old paths; the working tree shows old paths deleted and new paths untracked. This is consistent with the stated migration. Do not discard either side to ìfixî status.
+Every old root-level deleted document/workbook name was found under the new directory structure. Examples: `API_DESIGN.md` under `docs/api/`, `DATABASE_DESIGN.md` under `docs/database/`, `PROJECT_OVERVIEW.md` under `docs/project-management/`, and recipe reconciliation/audit files under `data/recipes/`. The current commit retains the old paths; the working tree shows old paths deleted and new paths untracked. This is consistent with the stated migration. Do not discard either side to ‚Äúfix‚Äù status.
 
 ## Structure and implementation inventory
 

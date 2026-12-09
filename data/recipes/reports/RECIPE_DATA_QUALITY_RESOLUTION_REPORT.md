@@ -5,6 +5,8 @@
 **Authoritative workbook:** `D:\Rasa_Lanka\data\recipes\source-copies\Sri_Lankan_Recipes_Master_Final.xlsx`
 SHA-256 `8c563c75cf6ad11d06607405f7689d3863ae12631d5133b5f34538cc131d6ff4`, 201,658 bytes, unchanged after this task (same size and modified time).
 
+> **Disposition update (2026-12-09):** The report's proposals were not applied. The owner later approved preservation/structural validation only; the current Phase 2 decision register governs dispositions. In particular, P2-04 keeps CHI-004 v3 separate from the authoritative master. The report's “fixable” language is evidence for review, not authorization.
+
 **Companion files (same folder):**
 - `RECIPE_DATA_ISSUE_REGISTER.xlsx`: every issue with original value, proposed value, evidence, confidence, approval need and status (211 rows), plus a 744-row ingredient accounting sheet
 - `RECIPE_SOURCE_VERIFICATION.xlsx`: ID, name, category and source comparisons across all available workbooks

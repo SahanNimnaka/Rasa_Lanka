@@ -66,7 +66,7 @@ This sign-off does not claim independent recipe-expert validation or nutrition a
 | **P2-03** | Approved the recommendation: keep all 12 removed records; correct the rice-note IDs to `CHI-003`, `PUM-003`, `PUM-004`, `PUM-007` in a separately approved provenance update | Workbook edit not authorised; rationales still to be verified; no rice recipe reactivated | `BATCH_1_DECISION_REPORT.md` §5; `CHG-DOC-001` |
 | **P2-04** | Approved the recommendation: keep the CHI-004 master and v3 separate; do not merge | The 11 source quantities and the method-only onion remain separate decisions | `BATCH_1_DECISION_REPORT.md` §6 |
 | **P2-05** | Approved **Alternative A**: current Cook Up edition is authoritative; keep the combined salt and black pepper `to taste` row | No source edit; no quantity split; R-12 not required | `BATCH_1_DECISION_REPORT.md` §7 |
-| **P2-16** | Approved the recommendation: authorise read-only manual recapture of DHA-007 and PUM-003 | Evidence collection only; recapture not yet performed; no data change follows | `02_SOURCE_RECAPTURE_PLAN.md` |
+| **P2-16** | Approved the recommendation: authorise read-only manual recapture of DHA-007 and PUM-003 | Evidence collection only; recapture performed 2026-12-09 (DHA-007 via reader proxy, PUM-003 live + Wayback); no data change follows | `02_SOURCE_RECAPTURE_PLAN.md`; `02a_SOURCE_RECAPTURE_EVIDENCE.md` |
 
 **Result:** all P2 owner dispositions are recorded in the owner tracker. No recipe approval, correction approval or specialist review completion is implied.
 

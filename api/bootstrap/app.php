@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Responses\ApiResponse;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -19,15 +20,15 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(
             fn (Request $request): ?string => $request->is('api', 'api/*') || $request->expectsJson()
                 ? null
-                : route('login'),
+                : '/login',
         );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request, \Throwable $exception): bool => $request->is('api', 'api/*') || $request->expectsJson(),
+            fn (Request $request, Throwable $exception): bool => $request->is('api', 'api/*') || $request->expectsJson(),
         );
 
-        $exceptions->respond(function ($response, \Throwable $exception, Request $request) {
+        $exceptions->respond(function ($response, Throwable $exception, Request $request) {
             if (! $request->is('api', 'api/*') || ! $response instanceof JsonResponse || $response->getStatusCode() < 400) {
                 return $response;
             }
@@ -38,9 +39,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 401 => 'unauthenticated',
                 403 => 'forbidden',
                 404 => 'not_found',
+                405 => 'method_not_allowed',
                 409 => 'conflict',
                 413 => 'payload_too_large',
                 415 => 'unsupported_media_type',
+                419 => 'csrf_token_mismatch',
                 422 => 'validation_failed',
                 429 => 'too_many_requests',
                 default => $status >= 500 ? 'internal_server_error' : 'request_failed',
@@ -57,11 +60,26 @@ return Application::configure(basePath: dirname(__DIR__))
                 $data = ['message' => 'Request failed.'];
             }
 
-            unset($data['exception'], $data['file'], $data['line'], $data['trace']);
-            $data['code'] = $code;
-            $data['request_id'] = $requestId;
+            $details = $data['errors'] ?? null;
+            $message = is_string($data['message'] ?? null)
+                ? $data['message']
+                : 'Request failed.';
 
-            $response->setData($data);
+            $error = [
+                'code' => $code,
+                'message' => $message,
+            ];
+
+            if (is_array($details) && $details !== []) {
+                $error['details'] = $details;
+            }
+
+            $response->setData([
+                'success' => false,
+                'error' => $error,
+                'meta' => ['api_version' => ApiResponse::API_VERSION],
+                'request_id' => $requestId,
+            ]);
             $response->headers->set('X-Request-ID', $requestId);
 
             return $response;

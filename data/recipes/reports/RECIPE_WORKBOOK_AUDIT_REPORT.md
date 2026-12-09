@@ -4,6 +4,8 @@
 **Audit date:** 2026-12-08
 **Method:** Inspected workbook package/XML content and cached spreadsheet values. No packages were installed. Source URLs were not independently checked online, and formulas were not recalculated in Excel during this audit.
 
+> **Historical snapshot:** This report covers the earlier set of ten workbooks and the 59-recipe normalized master. Its source inventory and taxonomy statements are not current. The controlled Phase 2 source is the 47-recipe/744-row source-copy workbook; see `PHASE_2_FINAL_COMPLETION_REPORT.md`, `FINAL_RECIPE_DATA_VALIDATION_REPORT.md`, and `PHASE_2_DECISION_REGISTER.md`. The approved customer taxonomy is Brinjal, Chicken, Jackfruit, Parippu, Potato, Pumpkin. No content is approved for release or import.
+
 ## Executive summary
 
 Ten workbooks were found and inspected: eight category-specific workbooks, one normalized master workbook, and one flattened all-ingredients workbook. They contain 44 worksheets in total.

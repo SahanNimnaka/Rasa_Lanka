@@ -5,6 +5,8 @@
 **Formal approval scope:** Phase 1 foundation, recorded P1-01–P1-16 decisions, the 47-item crosswalk and DATA-11 preservation principles. This approval does not authorize development.
 **Authorization boundary:** This review changes planning documents only. It does not authorize development, package installation, migrations, imports, service changes, or Git history changes.
 
+> **Later status update:** A separate M1 authorization was subsequently granted on 2026-12-09. Under that authorization the repository was made private and CI was enabled; GitHub Free then left `main` unprotected. This report's row 14 records the decision/documentation state at Phase 1 review time. See [BACKGROUND_SETUP_FINAL_REPORT.md](BACKGROUND_SETUP_FINAL_REPORT.md) for current repository state.
+
 ## Executive result
 
 The six-category scope is confirmed and supersedes the older eight-category statements. PostgreSQL installation/service versions can be established locally without credentials: Windows service metadata points to separate PostgreSQL 18 and 19 installations/data directories, and the corresponding `postgres.exe --version` binaries report 18.7 and 19.0. SQL confirmation of the active application connection and provisioning of the RasaLanka database/role remain separate integration checks. A numbering discrepancy is recorded: register P1-11 is media; the earlier decision sheet's item 11 is quantity representation. Neither identifier is renumbered or merged.
