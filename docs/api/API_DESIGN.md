@@ -151,3 +151,30 @@ The outline covers the principal customer flows but leaves several confirmed or 
 - Add `Cache-Control` policy: public immutable catalogue assets may be cacheable; `/me`, admin, upload, recognition and signed media responses are private/no-store unless a carefully scoped policy is approved.
 - Include rate-limit headers/retry behavior and correlation IDs. Use pagination limits and safe allow-listed sort fields; never pass user sort strings directly into SQL.
 - Keep error bodies stable across Laravel validation, auth, policy, storage-provider and unexpected errors; distinguish 401/403/404/409/413/415/422/429/5xx without leaking internals.
+
+## Step 3.1 implemented Recipe Management endpoints (2026-12-09)
+
+Implemented read endpoints are public; write endpoints require Sanctum authentication and admin role (`is_admin = true`). Public recipe reads return published recipes only.
+
+### Categories (read-only)
+- GET /api/v1/categories — list canonical categories in sort order.
+- GET /api/v1/categories/{category} — show one canonical category.
+
+### Recipes
+- GET /api/v1/recipes — paginated list; query params: page, per_page (1-100), category (slug), search, published_only (default true).
+- GET /api/v1/recipes/{recipe} — published recipe detail with sources, ingredients, instructions, media, validation reviews. Draft/unpublished returns 403.
+- POST /api/v1/recipes — create (admin). Required: source_title, source_category_label, category_id. Optional display fields, base_servings, yield_basis, validation_status, publication_status.
+- PUT/PATCH /api/v1/recipes/{recipe} — update (admin).
+- DELETE /api/v1/recipes/{recipe} — archive (sets publication_status=archived); hard delete only if already archived.
+
+### Ingredients
+- GET /api/v1/ingredients — paginated list; query: search, page, per_page.
+- GET /api/v1/ingredients/{ingredient} — show.
+- POST /api/v1/ingredients — create (admin); normalized_name unique.
+- PUT/PATCH /api/v1/ingredients/{ingredient} — update (admin).
+
+### Authentication
+Sanctum cookie session; CSRF required for stateful requests. Unauthenticated writes return 401; non-admin authenticated writes return 403.
+
+### Limitations
+Permission matrix and media upload lifecycle remain unresolved and are deny-by-default / not implemented.

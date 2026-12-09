@@ -674,3 +674,5 @@ components:
         request_id:
           type: string
           format: uuid
+
+# Step 3.1: full OpenAPI path expansion deferred; implemented routes are enumerated in API_DESIGN.md and STEP_3 report.
