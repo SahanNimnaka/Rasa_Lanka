@@ -1,0 +1,154 @@
+﻿================ cat:Fish:FIS-001 ================
+ID: FIS-001 | Title: Maalu Kirata - White Fish Curry with Coconut Milk
+Main ingredient: Fish | type: White coconut milk fish curry | variation: Low-heat simmer in thin and thick coconut milk | region: Sri Lankan
+Times: prep 15 | cook 10 | total 25 | yield 3.5
+Description: Small fish or other fish for 3-4 people simmered with onion, green chilli, goraka, curry leaves and spices in thin coconut milk, then finished with thick coconut milk.
+Source: FIS-001 | Sri Lankan Fish Curry / Malu Kirata - Food Corner | https://foodcnr.com/sri-lankan-fish-curry-malu-kirata/
+Quality: Main-ingredient per-person quantity calculated from source quantity and stated yield; adult portion validation pending; Expert-approved serving baseline pending; ESTIMATED: missing recipe time completed with a reasonable estimate; verify.; Expert-approved quantity remains pending; no expert approval was fabricated. | dish group:
+INGREDIENTS:
+  FIS-001-ING-001. Fish | 8-10 small fish | pp 2.29-2.86 small fish | prep: Cleaned | Required | notes: Source says enough for 3-4 people
+  FIS-001-ING-002. Onion | 1/2 medium | pp 0.14 medium | prep: Sliced | Required | notes: No additional note stated in source.
+  FIS-001-ING-003. Green chillies | 2-3 whole | pp 0.57-0.86 whole | prep: Sliced | Required | notes: No additional note stated in source.
+  FIS-001-ING-004. Black peppercorns | 1 tsp | pp 0.28571 tsp | prep: Whole | Required | notes: No additional note stated in source.
+  FIS-001-ING-005. Goraka | 1 piece | pp 0.28571 piece | prep: - | Required | notes: No additional note stated in source.
+  FIS-001-ING-006. Curry leaves | 1 sprig | pp 0.28571 sprig | prep: Fresh | Required | notes: No additional note stated in source.
+  FIS-001-ING-007. Pandan | 1 piece | pp 0.28571 piece | prep: Fresh | Required | notes: No additional note stated in source.
+  FIS-001-ING-008. Turmeric powder | 1/4 tsp | pp 0.07 tsp | prep: Ground | Required | notes: No additional note stated in source.
+  FIS-001-ING-009. Fenugreek seeds | 1/2 tsp | pp 0.14 tsp | prep: Whole | Required | notes: No additional note stated in source.
+  FIS-001-ING-010. Cinnamon | 1 inch piece | pp 0.29 piece | prep: Whole | Required | notes: No additional note stated in source.
+  FIS-001-ING-011. Salt | to taste - | pp To taste - | prep: - | Required | notes: No additional note stated in source.
+  FIS-001-ING-012. Thick coconut milk | 1/2 cup | pp 0.14 cup | prep: Thick | Required | notes: No additional note stated in source.
+  FIS-001-ING-013. Thin coconut milk | 1 cup | pp 0.28571 cup | prep: Thin | Required | notes: No additional note stated in source.
+  FIS-001-ING-014. Lime juice | 1-2 tsp | pp 0.29-0.57 tsp | prep: Fresh | Optional | notes: Source says optional finishing
+STEPS: 1. Wash and clean fish. 2. Place fish, onion, green chilli, pepper, goraka, curry leaves, pandan, turmeric, fenugreek, cinnamon and salt in pan. 3. Add thin coconut milk and cook low for about 10 minutes until fish is cooked. 4. Add thick coconut milk; stir continuously over very low heat until it begins to boil. 5. Adjust salt, turn off heat and stir while cooling. 6. Add lime juice if desired.
+
+================ cat:Fish:FIS-002 ================
+ID: FIS-002 | Title: Ambul Thiyal - Sour Fish Curry
+Main ingredient: Fish | type: Sour dry-style fish curry | variation: Goraka and black pepper; no coconut milk in traditional version | region: Southern Sri Lankan style
+Times: prep 10 | cook 20 | total 80 | yield 4
+Description: Firm tuna or similar fish is marinated with vinegar or lime, goraka, salt and pepper, then simmered with aromatics and spices. Source includes coconut milk in its listed version; note this is not universal to traditional ambul thiyal.
+Source: FIS-002 | Ambul Thiyal - Sri Lankan Sour Fish Curry | https://www1.medicalofficeonline.com/ambul-thiyal-sour-fish-curry/
+Quality: Calculated by dividing source quantity by stated yield; adult portion validation pending; Expert-approved serving baseline pending; Expert-approved quantity remains pending; no expert approval was fabricated. | dish group:
+INGREDIENTS:
+  FIS-002-ING-001. Tuna | 600 g | pp 150 g | prep: Chunks, 20-30 g each | Required | notes: Source calls for tuna
+  FIS-002-ING-002. Vinegar or lime juice | 4 tbsp | pp 1 tbsp | prep: For marinade | Required | notes: Alternative options in source
+  FIS-002-ING-003. Garcinia / goraka paste | 1 tbsp | pp 0.25 tbsp | prep: Paste | Required | notes: No additional note stated in source.
+  FIS-002-ING-004. Salt | 1 tsp | pp 0.25 tsp | prep: - | Required | notes: No additional note stated in source.
+  FIS-002-ING-005. White pepper | 1 tsp | pp 0.25 tsp | prep: Ground | Required | notes: No additional note stated in source.
+  FIS-002-ING-006. Coconut milk | 2 cups | pp 0.5 cups | prep: - | Listed in this source version | notes: Traditional dry ambul thiyal often omits coconut milk
+  FIS-002-ING-007. Garlic | 2 cloves | pp 0.5 cloves | prep: Smashed | Required | notes: No additional note stated in source.
+  FIS-002-ING-008. Onion | 2 whole | pp 0.5 whole | prep: Chopped | Required | notes: No additional note stated in source.
+  FIS-002-ING-009. Tomato | 2 whole | pp 0.5 whole | prep: Chopped | Required | notes: No additional note stated in source.
+  FIS-002-ING-010. Curry leaves | 20 leaves | pp 5 leaves | prep: Fresh | Required | notes: No additional note stated in source.
+  FIS-002-ING-011. Pandan | 1 leaf | pp 0.25 leaf | prep: Torn | Required | notes: No additional note stated in source.
+  FIS-002-ING-012. Curry powder | 1 tbsp | pp 0.25 tbsp | prep: Homemade blend noted by source | Required | notes: No additional note stated in source.
+  FIS-002-ING-013. Mustard seed | 1 tbsp | pp 0.25 tbsp | prep: Whole | Required | notes: No additional note stated in source.
+  FIS-002-ING-014. Cooking oil | 2 tbsp | pp 0.5 tbsp | prep: For pot | Required | notes: Method amount; ingredient list states 1 tbsp
+STEPS: 1. Cut tuna into chunks and rinse. 2. Marinate with vinegar/lime, goraka paste, salt and pepper for 1 hour. 3. Heat oil with curry leaves, mustard seeds, garlic and pandan. 4. Add coconut milk, tomato and curry powder; bring to boil. 5. Add fish gently, cover and cook about 10 minutes or until done. 6. Serve with rice and coconut sambal.
+
+================ cat:Fish:FIS-003 ================
+ID: FIS-003 | Title: Kiri Malu Curry - Sailfish Coconut Milk Curry
+Main ingredient: Fish | type: Coconut milk fish curry | variation: Mild creamy curry with lime and whole spices | region: Sri Lankan
+Times: prep 15 | cook 15 | total 30 | yield 4
+Description: Sailfish cooked in coconut milk with onion, garlic, ginger, green chilli, curry leaves, pandan and a broad spice mix. The video description gives ingredient quantities and a cooking time but no serving yield.
+Source: FIS-003 | Kiri Malu Curry - Ceylon Kitchen video | https://www.youtube.com/watch?v=Dtf8pTLwygI
+Quality: Source yield not stated; one-person quantity not calculated; Expert-approved serving baseline pending; ESTIMATED/DERIVED: Calculated from source quantity divided by serving yield.; ESTIMATED: serving yield assumed as 4 people; verify.; ESTIMATED: missing recipe time completed with a reasonable estimate; verify.; Expert-approved quantity remains pending; no expert approval was fabricated. | dish group:
+INGREDIENTS:
+  FIS-003-ING-001. Sailfish | 500 g | pp 125 g | prep: Cut into portions | Required | notes: No additional note stated in source.
+  FIS-003-ING-002. Coconut milk | 1 1/2 cups | pp 0.38 cups | prep: Coconut milk | Required | notes: No additional note stated in source.
+  FIS-003-ING-003. Onion | 1/2 whole | pp 0.12 whole | prep: Chopped | Required | notes: No additional note stated in source.
+  FIS-003-ING-004. Green chilli | 2 pods | pp 0.5 pods | prep: Cut lengthwise | Required | notes: No additional note stated in source.
+  FIS-003-ING-005. Ginger | 1 tsp | pp 0.25 tsp | prep: Chopped | Required | notes: No additional note stated in source.
+  FIS-003-ING-006. Garlic | 6 cloves | pp 1.5 cloves | prep: Chopped | Required | notes: No additional note stated in source.
+  FIS-003-ING-007. Curry leaves | a little - | pp Not quantified in source - | prep: Fresh | Required | notes: Not quantified
+  FIS-003-ING-008. Pandan | a little - | pp Not quantified in source - | prep: Fresh | Required | notes: Not quantified
+  FIS-003-ING-009. Fenugreek seeds | 1 tsp | pp 0.25 tsp | prep: Whole | Required | notes: No additional note stated in source.
+  FIS-003-ING-010. Mustard seeds | 1/2 tsp | pp 0.12 tsp | prep: Whole | Required | notes: No additional note stated in source.
+  FIS-003-ING-011. Cumin seeds | 1/2 tsp | pp 0.12 tsp | prep: Whole | Required | notes: No additional note stated in source.
+  FIS-003-ING-012. Cinnamon | a little - | pp Not quantified in source - | prep: Whole | Required | notes: Not quantified
+  FIS-003-ING-013. Lime juice | 1 tbsp | pp 0.25 tbsp | prep: Fresh | Required | notes: No additional note stated in source.
+  FIS-003-ING-014. Chilli powder | 1 tsp | pp 0.25 tsp | prep: Ground | Required | notes: No additional note stated in source.
+  FIS-003-ING-015. Curry powder | 1 tsp | pp 0.25 tsp | prep: Ground | Required | notes: Source ingredient list says 1 tbsp in text; video transcript snippet says 1 tsp. Verify against original video
+  FIS-003-ING-016. Turmeric powder | 1 tsp | pp 0.25 tsp | prep: Ground | Required | notes: No additional note stated in source.
+  FIS-003-ING-017. Black pepper powder | 1/2 tsp | pp 0.12 tsp | prep: Ground | Required | notes: No additional note stated in source.
+  FIS-003-ING-018. Salt | 2 tsp | pp 0.5 tsp | prep: - | Required | notes: No additional note stated in source.
+  FIS-003-ING-019. Oil | 1 tbsp | pp 0.25 tbsp | prep: For tempering | Required | notes: No additional note stated in source.
+STEPS: 1. Prepare fish and slice aromatics. 2. Heat oil and add onion, garlic, ginger, curry leaves, pandan, fenugreek, mustard, cumin and cinnamon. 3. Add chilli powder, curry powder, turmeric and pepper. 4. Add coconut milk and salt. 5. Add fish carefully and cook until done. 6. Finish with lime juice; serve.
+
+================ cat:Parippu:PAR-001 ================
+ID: PAR-001 | Title: Sri Lankan Parippu Curry - Coconut Milk and Tempering
+Main ingredient: Parippu | type: Dhal curry | variation: Cooked lentils with separate temper | region: Sri Lankan
+Times: prep 10 | cook 25 | total 35 | yield 4
+Description: Red lentils are simmered with turmeric, pandan and curry leaves, then finished with thin and thick coconut milk and a separate onion-mustard temper.
+Source: PAR-001 | Sri Lankan Dhal Curry (Parippu) Recipe - CeylonCooking | https://ceyloncooking.com/recipes/sri-lankan-dhal-curry
+Quality: Calculated by dividing source quantity by stated yield; adult portion validation pending; Expert-approved serving baseline pending; ESTIMATED: missing recipe time completed with a reasonable estimate; verify.; Expert-approved quantity remains pending; no expert approval was fabricated. | dish group:
+INGREDIENTS:
+  PAR-001-ING-001. Red lentils (masoor dhal) | 1 cup | pp 0.25 cup | prep: Washed | Required | notes: No additional note stated in source.
+  PAR-001-ING-002. Water | 2 cups | pp 0.5 cups | prep: For cooking lentils | Required | notes: No additional note stated in source.
+  PAR-001-ING-003. Turmeric | 1/2 tsp | pp 0.12 tsp | prep: Ground | Required | notes: No additional note stated in source.
+  PAR-001-ING-004. Pandan (rampe) | 5 cm piece | pp 1.25 piece | prep: Fresh | Optional | notes: No additional note stated in source.
+  PAR-001-ING-005. Curry leaves | 1 sprig | pp 0.25 sprig | prep: Fresh | Required | notes: No additional note stated in source.
+  PAR-001-ING-006. Thin coconut milk | 1 cup | pp 0.25 cup | prep: Thin | Required | notes: No additional note stated in source.
+  PAR-001-ING-007. Thick coconut milk | 1/2 cup | pp 0.12 cup | prep: Thick | Required | notes: No additional note stated in source.
+  PAR-001-ING-008. Salt | 1 tsp | pp 0.25 tsp | prep: - | Required | notes: No additional note stated in source.
+  PAR-001-ING-009. Lime | 1/2 whole | pp 0.12 whole | prep: Juice | Optional | notes: At the end
+  PAR-001-ING-010. Coconut oil | 2 tbsp | pp 0.5 tbsp | prep: For tempering | Required | notes: No additional note stated in source.
+  PAR-001-ING-011. Onion | 1/2 whole | pp 0.12 whole | prep: Finely sliced | Required | notes: No additional note stated in source.
+  PAR-001-ING-012. Garlic | 2 cloves | pp 0.5 cloves | prep: Sliced | Required | notes: No additional note stated in source.
+  PAR-001-ING-013. Mustard seeds | 1/2 tsp | pp 0.12 tsp | prep: Whole | Required | notes: No additional note stated in source.
+  PAR-001-ING-014. Dried red chillies | 2 whole | pp 0.5 whole | prep: Broken | Required | notes: No additional note stated in source.
+  PAR-001-ING-015. Chilli powder | 1/4 tsp | pp 0.06 tsp | prep: Ground | Optional | notes: For colour/heat
+STEPS: 1. Wash lentils until water runs clear. 2. Simmer lentils with water, turmeric, pandan, curry leaves and salt until soft. 3. Add thin coconut milk and simmer gently. 4. Add thick coconut milk and warm gently. 5. Heat coconut oil; splutter mustard seeds. 6. Add onion, garlic, curry leaves, dried chillies and optional chilli powder; cook until fragrant. 7. Pour temper over dhal and finish with optional lime.
+
+================ cat:Parippu:PAR-002 ================
+ID: PAR-002 | Title: Parippu Curry - Tempered Coconut Dhal
+Main ingredient: Parippu | type: Dhal curry | variation: Separate cumin-mustard temper; creamy finish | region: Sri Lankan
+Times: prep 10 | cook 25 | total 35 | yield 4
+Description: A multi-stage dhal preparation with a separate temper. The source gives ingredient quantities and steps but no explicit serving yield.
+Source: PAR-002 | Parippu Curry Recipe - Rasa Padhama | https://rasapadhama.lk/parippu-curry/
+Quality: Source yield not stated; one-person quantity not calculated; Expert-approved serving baseline pending; ESTIMATED/DERIVED: Calculated from source quantity divided by serving yield.; ESTIMATED: serving yield assumed as 4 people; verify.; ESTIMATED: missing recipe time completed with a reasonable estimate; verify.; Expert-approved quantity remains pending; no expert approval was fabricated. | dish group:
+INGREDIENTS:
+  PAR-002-ING-001. Red lentils (parippu) | 1 cup | pp 0.25 cup | prep: Washed | Required | notes: No additional note stated in source.
+  PAR-002-ING-002. Water | 2 1/2 cups | pp 0.62 cups | prep: For cooking | Required | notes: No additional note stated in source.
+  PAR-002-ING-003. Fenugreek seeds | 1/4 tsp | pp 0.06 tsp | prep: Whole | Required | notes: No additional note stated in source.
+  PAR-002-ING-004. Small onion for dhal | 1 whole | pp 0.25 whole | prep: Sliced | Required | notes: No additional note stated in source.
+  PAR-002-ING-005. Green chillies | 2 whole | pp 0.5 whole | prep: Slit | Required | notes: No additional note stated in source.
+  PAR-002-ING-006. Curry leaves for dhal | 8-10 leaves | pp 2-2.5 leaves | prep: Fresh | Required | notes: No additional note stated in source.
+  PAR-002-ING-007. Pandan leaf | 1 small piece | pp 0.25 piece | prep: Fresh | Required | notes: No additional note stated in source.
+  PAR-002-ING-008. Salt | to taste - | pp To taste - | prep: - | Required | notes: No additional note stated in source.
+  PAR-002-ING-009. Thin coconut milk | 1 cup | pp 0.25 cup | prep: Thin | Required | notes: No additional note stated in source.
+  PAR-002-ING-010. Thick coconut milk | 1/2 cup | pp 0.12 cup | prep: Thick | Required | notes: No additional note stated in source.
+  PAR-002-ING-011. Turmeric powder | 1/2 tsp | pp 0.12 tsp | prep: Ground | Required | notes: No additional note stated in source.
+  PAR-002-ING-012. Coconut oil | 2 tbsp | pp 0.5 tbsp | prep: For tempering | Required | notes: No additional note stated in source.
+  PAR-002-ING-013. Mustard seeds | 1 tsp | pp 0.25 tsp | prep: Whole | Required | notes: No additional note stated in source.
+  PAR-002-ING-014. Cumin seeds | 1/2 tsp | pp 0.12 tsp | prep: Whole | Required | notes: No additional note stated in source.
+  PAR-002-ING-015. Dried red chillies | 2 whole | pp 0.5 whole | prep: Broken | Required | notes: No additional note stated in source.
+  PAR-002-ING-016. Small onion for temper | 1 whole | pp 0.25 whole | prep: Sliced | Required | notes: No additional note stated in source.
+  PAR-002-ING-017. Curry leaves for temper | 8-10 leaves | pp 2-2.5 leaves | prep: Fresh | Required | notes: No additional note stated in source.
+  PAR-002-ING-018. Chilli flakes | not stated - | pp Not quantified in source - | prep: - | Optional | notes: Mentioned in method; no quantity shown
+STEPS: 1. Add lentils, water, fenugreek, turmeric, onion, green chillies, curry leaves, pandan and salt to pot. 2. Cook medium heat 12-15 minutes until soft. 3. Mash lightly. 4. Add thin coconut milk; simmer 3-4 minutes. 5. Add thick coconut milk; low heat 2-3 minutes; do not boil. 6. Heat coconut oil; splutter mustard seeds. 7. Add cumin, dried chillies and chilli flakes. 8. Add curry leaves and onion; sauté until lightly golden. 9. Pour temper over dhal, cover 30-60 seconds, mix gently.
+
+================ cat:Polos:POL-001 ================
+ID: POL-001 | Title: Polos Curry - Young Jackfruit Curry
+Main ingredient: Polos | type: Slow-cooked coconut curry | variation: Roasted curry powder and goraka/tamarind | region: Kandyan / Hill Country (source description)
+Times: prep 20 | cook 70 | total 90 | yield 4
+Description: Young green jackfruit is simmered slowly with roasted Sri Lankan curry powder, coconut milk and souring agent until tender and dark. Source gives four servings and approximately 45-60 minutes simmering before final reduction.
+Source: POL-001 | Polos Curry (Young Jackfruit Curry) - GoSriLankan | https://gosrilankan.com/recipes/polos-curry/
+Quality: Calculated by dividing source quantity by stated yield; adult portion validation pending; Expert-approved serving baseline pending; Expert-approved quantity remains pending; no expert approval was fabricated. | dish group:
+INGREDIENTS:
+  POL-001-ING-001. Young green jackfruit (polos) | 500 g | pp 125 g | prep: Cut into chunks; fresh or canned in brine | Required | notes: No additional note stated in source.
+  POL-001-ING-002. Roasted Sri Lankan curry powder | 3 tbsp | pp 0.75 tbsp | prep: Roasted | Required | notes: No additional note stated in source.
+  POL-001-ING-003. Chilli powder | 1 tsp | pp 0.25 tsp | prep: Ground | Required | notes: No additional note stated in source.
+  POL-001-ING-004. Turmeric | 1/2 tsp | pp 0.12 tsp | prep: Ground | Required | notes: No additional note stated in source.
+  POL-001-ING-005. Onion | 1 whole | pp 0.25 whole | prep: Sliced | Required | notes: No additional note stated in source.
+  POL-001-ING-006. Garlic | 3 cloves | pp 0.75 cloves | prep: Crushed | Required | notes: No additional note stated in source.
+  POL-001-ING-007. Curry leaves | 1 sprig | pp 0.25 sprig | prep: Fresh | Required | notes: No additional note stated in source.
+  POL-001-ING-008. Pandan | 1 leaf | pp 0.25 leaf | prep: Fresh | Required | notes: No additional note stated in source.
+  POL-001-ING-009. Cinnamon | 1 stick | pp 0.25 stick | prep: Whole | Required | notes: No additional note stated in source.
+  POL-001-ING-010. Cardamom | 3 pods | pp 0.75 pods | prep: Whole | Required | notes: No additional note stated in source.
+  POL-001-ING-011. Tamarind paste | 1 tbsp | pp 0.25 tbsp | prep: Paste | Required | notes: Source uses tamarind; another version may use goraka
+  POL-001-ING-012. Coconut milk | 400 ml | pp 100 ml | prep: Coconut milk | Required | notes: No additional note stated in source.
+  POL-001-ING-013. Coconut oil | 2 tbsp | pp 0.5 tbsp | prep: For tempering | Required | notes: No additional note stated in source.
+  POL-001-ING-014. Salt | to taste - | pp To taste - | prep: - | Required | notes: No additional note stated in source.
+  POL-001-ING-015. Water for parboiling | not stated - | pp As needed - | prep: For boiling | Required | notes: No additional note stated in source.
+STEPS: 1. Oil hands and knife if cutting fresh jackfruit; cut into chunks. 2. Boil chunks in turmeric water for 15 minutes; drain. 3. Fry onion, garlic, curry leaves, pandan, cinnamon and cardamom in coconut oil. 4. Add curry powder, chilli powder and turmeric; fry briefly. 5. Add jackfruit, tamarind, salt and half the coconut milk. 6. Cover and simmer low for 45-60 minutes until tender. 7. Add remaining coconut milk and reduce uncovered until thick.

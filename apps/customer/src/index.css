@@ -1,0 +1,416 @@
+@import 'tailwindcss';
+
+/*
+ * RasaLanka editorial mobile design system.
+ * Palette sampled from the 23 approved 390x844 reference screens.
+ */
+@theme {
+  --color-forest-green: #315b48;
+  --color-fresh-green: #b9442b;
+  --color-spice-orange: #b9442b;
+  --color-warm-cream: #fbf7ef;
+  --color-chilli-red: #a83b2a;
+  --color-ink: #30332d;
+  --color-muted: #85847b;
+  --color-progress-track: #e5ebdd;
+
+  --color-terracotta: #b9442b;
+  --color-terracotta-dark: #8f3523;
+  --color-sage: #e5ebdd;
+  --color-sage-dark: #315b48;
+  --color-light-border: #eae5da;
+  --color-dark-text: #30332d;
+  --color-secondary-text: #85847b;
+
+  --font-sans:
+    'Segoe UI', 'Helvetica Neue', Arial, ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia,
+    'Times New Roman', serif;
+
+  --text-display: clamp(2.25rem, 8vw, 3.5rem);
+  --text-heading-1: clamp(1.75rem, 6vw, 2.75rem);
+  --text-heading-2: clamp(1.35rem, 4vw, 1.9rem);
+  --text-heading-3: 1.15rem;
+
+  --spacing-page: clamp(1rem, 4vw, 1.5rem);
+  --spacing-section: clamp(1.5rem, 6vw, 3rem);
+
+  --radius-control: 0.65rem;
+  --radius-card: 0.9rem;
+  --radius-sheet: 1.25rem;
+
+  --shadow-card: 0 2px 10px rgb(48 51 45 / 5%);
+  --shadow-elevated: 0 10px 28px rgb(48 51 45 / 10%);
+}
+
+:root {
+  font-family: var(--font-sans);
+  color: var(--color-dark-text);
+  background: var(--color-warm-cream);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--color-warm-cream);
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--color-dark-text);
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+h1 {
+  font-size: var(--text-heading-1);
+}
+
+h2 {
+  font-size: var(--text-heading-2);
+}
+
+h3 {
+  font-size: var(--text-heading-3);
+}
+
+p {
+  line-height: 1.55;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-terracotta);
+  outline-offset: 2px;
+}
+
+/* ---------- Shared surfaces ---------- */
+.mobile-screen {
+  background: var(--color-warm-cream);
+}
+
+.mobile-screen::before {
+  display: none;
+}
+
+.hero-card {
+  border: 1px solid var(--color-light-border);
+  background: #fffdf9;
+  box-shadow: var(--shadow-card);
+  color: var(--color-dark-text);
+}
+
+.hero-card::before,
+.hero-card::after {
+  display: none;
+}
+
+.glass-panel,
+.paper-panel {
+  border: 1px solid var(--color-light-border);
+  background: #ffffff;
+  box-shadow: var(--shadow-card);
+  backdrop-filter: none;
+}
+
+.eyebrow-label {
+  color: var(--color-terracotta);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.section-title {
+  position: relative;
+  padding-left: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.section-title::before {
+  display: none;
+}
+
+.logo-glow::before {
+  display: none;
+}
+
+/* ---------- Buttons ---------- */
+.btn-variant-primary {
+  background: var(--color-terracotta);
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.btn-variant-primary:hover {
+  background: var(--color-terracotta-dark);
+  box-shadow: none;
+  transform: none;
+}
+
+.btn-variant-secondary {
+  border-color: var(--color-light-border);
+  background: #ffffff;
+  box-shadow: none;
+  color: var(--color-dark-text);
+}
+
+.btn-variant-secondary:hover {
+  border-color: var(--color-sage-dark);
+  background: var(--color-sage);
+  transform: none;
+}
+
+.btn-variant-ghost {
+  background: transparent;
+  color: var(--color-dark-text);
+}
+
+.btn-variant-ghost:hover {
+  background: rgb(48 51 45 / 5%);
+}
+
+.btn-variant-danger {
+  background: var(--color-chilli-red);
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.btn-variant-danger:hover {
+  transform: none;
+}
+
+.btn-variant-ink {
+  background: var(--color-forest-green);
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.btn-variant-ink:hover {
+  box-shadow: none;
+  transform: none;
+}
+
+.btn-variant-primary:active,
+.btn-variant-secondary:active,
+.btn-variant-danger:active,
+.btn-variant-ink:active {
+  transform: scale(0.99);
+}
+
+/* ---------- Selected controls ---------- */
+.choice-chip {
+  min-height: 2.35rem;
+  width: 100%;
+  border: 1px solid var(--color-light-border);
+  border-radius: var(--radius-control);
+  background: #ffffff;
+  box-shadow: none;
+  color: var(--color-dark-text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: center;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease;
+}
+
+.choice-chip:hover {
+  border-color: var(--color-sage-dark);
+  transform: none;
+}
+
+.choice-chip[aria-pressed='true'],
+.choice-chip[data-selected='true'] {
+  border-color: var(--color-sage);
+  background: var(--color-sage);
+  box-shadow: none;
+  color: var(--color-forest-green);
+}
+
+/* ---------- Navigation ---------- */
+.bottom-nav {
+  border-top: 1px solid var(--color-light-border);
+  border-radius: 0;
+  background: #ffffff;
+  box-shadow: 0 -2px 12px rgb(48 51 45 / 5%);
+  backdrop-filter: none;
+}
+
+.bottom-nav-link {
+  border-radius: 0.4rem;
+  color: var(--color-secondary-text);
+  transition: color 160ms ease;
+}
+
+.bottom-nav-link:hover {
+  color: var(--color-dark-text);
+}
+
+.bottom-nav-link[aria-current='page'] {
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-terracotta);
+}
+
+.desktop-nav {
+  background: #fffdf9;
+  backdrop-filter: none;
+}
+
+.desktop-nav-link {
+  color: var(--color-secondary-text);
+}
+
+.desktop-nav-link:hover {
+  background: var(--color-sage);
+  color: var(--color-dark-text);
+}
+
+.desktop-nav-link[aria-current='page'] {
+  background: var(--color-sage);
+  box-shadow: none;
+  color: var(--color-forest-green);
+}
+
+.progress-fill {
+  background: var(--color-terracotta);
+  box-shadow: none;
+}
+
+/* ---------- Splash ---------- */
+.splash-screen {
+  background: #315b48;
+  color: #fffaf2;
+}
+
+.splash-screen h1 {
+  color: #fffaf2;
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 600;
+}
+
+.splash-logo-shell {
+  border: 1px solid rgb(255 255 255 / 20%);
+  background: rgb(255 255 255 / 8%);
+}
+
+.splash-food-bg {
+  border-radius: 50% 50% 0 0 / 32% 32% 0 0;
+  background: #244537;
+}
+
+.splash-loading > div > div:first-child {
+  background: rgb(255 250 242 / 18%);
+}
+
+.splash-loading p {
+  color: rgb(255 250 242 / 70%) !important;
+}
+
+/* ---------- Serving count ---------- */
+.serving-count {
+  color: var(--color-terracotta);
+  font-family: var(--font-display);
+}
+
+/* ---------- Motion preference ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- Dark theme (persisted setting) ---------- */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-warm-cream: #1c211d;
+  --color-ink: #f3efe6;
+  --color-dark-text: #f3efe6;
+  --color-muted: #a9aea5;
+  --color-secondary-text: #a9aea5;
+  --color-light-border: #39423a;
+  --color-sage: #2c3c32;
+  --color-sage-dark: #9db7a4;
+  --shadow-card: 0 2px 10px rgb(0 0 0 / 30%);
+  --shadow-elevated: 0 10px 28px rgb(0 0 0 / 45%);
+}
+
+[data-theme='dark'] body {
+  background: var(--color-warm-cream);
+}
+
+[data-theme='dark'] .mobile-screen {
+  background: var(--color-warm-cream);
+}
+
+[data-theme='dark'] .hero-card,
+[data-theme='dark'] .glass-panel,
+[data-theme='dark'] .paper-panel {
+  background: #232a25;
+  border-color: var(--color-light-border);
+}
+
+[data-theme='dark'] h1,
+[data-theme='dark'] h2,
+[data-theme='dark'] h3 {
+  color: var(--color-dark-text);
+}
+
+[data-theme='dark'] .bottom-nav,
+[data-theme='dark'] .desktop-nav {
+  background: #232a25;
+  border-color: var(--color-light-border);
+}
+
+[data-theme='dark'] .btn-variant-secondary,
+[data-theme='dark'] .choice-chip {
+  background: #232a25;
+  border-color: var(--color-light-border);
+  color: var(--color-dark-text);
+}
+
+[data-theme='dark'] .bg-white,
+[data-theme='dark'] [class*='bg-white/'] {
+  background-color: #232a25 !important;
+}
+
+[data-theme='dark'] .toggle-knob {
+  background-color: #ffffff !important;
+}

@@ -1,0 +1,134 @@
+﻿================ cat:Brinjal:BRI-002 ================
+ID: BRI-002 | Title: Wambatu Curry / Brinjal Stew
+Main ingredient: Brinjal | type: Coconut milk stew | variation: Spiced covered simmer | region: Sri Lankan
+Times: prep 15 | cook 25 | total 40 | yield 2
+Description: A simple brinjal stew with curry powder, whole spices, coconut milk and water; the source specifies two servings.
+Source: BRI-002 | Wambatu Curry/stew (Brinjal Curry/stew) - Food Corner | https://foodcnr.com/wambatu-currystew-brinjal-currystew/
+Quality: Main-ingredient per-person quantity calculated from source quantity and stated yield; adult portion validation pending; Expert-approved serving baseline pending; ESTIMATED: missing recipe time completed with a reasonable estimate; verify.; Expert-approved quantity remains pending; no expert approval was fabricated. | dish group:
+INGREDIENTS:
+  BRI-002-ING-001. Brinjal | 1 large whole | pp 0.5 large | prep: Sliced lengthwise | Required | notes: No additional note stated in source.
+  BRI-002-ING-002. Onion | 1 whole | pp 0.5 whole | prep: Sliced | Required | notes: No additional note stated in source.
+  BRI-002-ING-003. Chilli powder | 1 tsp | pp 0.5 tsp | prep: Ground | Required | notes: No additional note stated in source.
+  BRI-002-ING-004. Curry powder | 1 tbsp | pp 0.5 tbsp | prep: Ground | Required | notes: No additional note stated in source.
+  BRI-002-ING-005. Turmeric powder | 1/4 tsp | pp 0.12 tsp | prep: Ground | Required | notes: No additional note stated in source.
+  BRI-002-ING-006. Mustard seeds | 1 tsp | pp 0.5 tsp | prep: Whole | Required | notes: No additional note stated in source.
+  BRI-002-ING-007. Fenugreek seeds | 1 tsp | pp 0.5 tsp | prep: Whole | Required | notes: No additional note stated in source.
+  BRI-002-ING-008. Cinnamon | 1 piece | pp 0.5 piece | prep: Whole | Required | notes: No additional note stated in source.
+  BRI-002-ING-009. Curry leaves | unspecified - | pp Not quantified in source - | prep: Fresh | Required | notes: Source does not quantify
+  BRI-002-ING-010. Pandan | 1 piece | pp 0.5 piece | prep: Fresh | Optional | notes: No additional note stated in source.
+  BRI-002-ING-011. Cardamom | 1 pod | pp 0.5 pod | prep: Whole | Required | notes: No additional note stated in source.
+  BRI-002-ING-012. Cloves | 2 whole | pp 1 whole | prep: Whole | Required | notes: No additional note stated in source.
+  BRI-002-ING-013. Oil | 1 tbsp | pp 0.5 tbsp | prep: For tempering | Required | notes: No additional note stated in source.
+  BRI-002-ING-014. Thick coconut milk | 1/2 cup | pp 0.25 cup | prep: Thick | Required | notes: No additional note stated in source.
+  BRI-002-ING-015. Salt | to taste - | pp To taste - | prep: - | Required | notes: No additional note stated in source.
+  BRI-002-ING-016. Water | 1/2 cup | pp 0.25 cup | prep: As needed | Required | notes: Method says about 1/4 cup initially
+  BRI-002-ING-017. Ginger-garlic paste | 1 tsp | pp 0.5 tsp | prep: Paste | Required | notes: No additional note stated in source.
+STEPS: 1. Wash and slice brinjal lengthwise. 2. Mix brinjal with chilli powder, curry powder and turmeric. 3. Heat oil; add mustard seeds. 4. Add cardamom, cloves, ginger-garlic paste and fenugreek. 5. Add onion and cook until tender. 6. Add brinjal mixture, curry leaves and pandan; cover briefly. 7. Add water and cook covered until brinjal is tender. 8. Add coconut milk, adjust salt and serve.
+
+================ master:BRI-002 ================
+ID: BRI-002 | Title: Wambatu Curry / Brinjal Stew
+Category: Brinjal / Brinjal curry / Coconut milk stew | JackfruitType: Not applicable | Method: Simmered curry/stew
+Times: prep 15 (Estimated (not stated in source)) | cook 25 (Estimated (not stated in source)) | total 40 | source stated  | check No source total stated
+Yield: 2 people | text '2 servings' | basis Source-stated
+Description: A simple brinjal stew with curry powder, whole spices, coconut milk and water; the source specifies two servings.
+Paragraph basis: Supplied paragraph (sample workbook) | steps 8 | ingredients 17
+Source: BRI-002 | Wambatu Curry/stew (Brinjal Curry/stew) - Food Corner | https://foodcnr.com/wambatu-currystew-brinjal-currystew/
+Source match note: Ingredients and yield match the page re-checked on 2026-12-07.
+Status: Flagged for review | expert: Pending expert validation | open issues: ISS-003
+INGREDIENTS:
+  BRI-002-ING-001. Brinjal | 1 large whole | std 1 whole | type Exact | pp 0.5 whole | role - | prep: Sliced lengthwise | Required | notes: No additional note stated in source.
+  BRI-002-ING-002. Onion | 1 whole | std 1 whole | type Exact | pp 0.5 whole | role - | prep: Sliced | Required | notes: No additional note stated in source.
+  BRI-002-ING-003. Chilli powder | 1 tsp | std 1 tsp | type Exact | pp 0.5 tsp | role - | prep: Ground | Required | notes: No additional note stated in source.
+  BRI-002-ING-004. Curry powder (type not specified) | 1 tbsp | std 1 tbsp | type Exact | pp 0.5 tbsp | role - | prep: Ground | Required | notes: No additional note stated in source.
+  BRI-002-ING-005. Turmeric powder | 1/4 tsp | std 0.25 tsp | type Fraction | pp 0.125 tsp | role - | prep: Ground | Required | notes: No additional note stated in source.
+  BRI-002-ING-006. Mustard seeds | 1 tsp | std 1 tsp | type Exact | pp 0.5 tsp | role - | prep: Whole | Required | notes: No additional note stated in source.
+  BRI-002-ING-007. Fenugreek seeds | 1 tsp | std 1 tsp | type Exact | pp 0.5 tsp | role - | prep: Whole | Required | notes: No additional note stated in source.
+  BRI-002-ING-008. Cinnamon | 1 piece | std 1 pieces | type Exact | pp 0.5 pieces | role - | prep: Whole | Required | notes: No additional note stated in source.
+  BRI-002-ING-009. Curry leaves | unspecified - | std   | type Not quantified in source | pp Not calculated (Not quantified in source)  | role - | prep: Fresh | Required | notes: Source does not quantify
+  BRI-002-ING-010. Pandan leaf (rampe) | 1 piece | std 1 pieces | type Exact | pp 0.5 pieces | role - | prep: Fresh | Optional | notes: No additional note stated in source.
+  BRI-002-ING-011. Cardamom | 1 pod | std 1 pods | type Exact | pp 0.5 pods | role - | prep: Whole | Required | notes: No additional note stated in source.
+  BRI-002-ING-012. Cloves | 2 whole | std 2 whole | type Exact | pp 1 whole | role - | prep: Whole | Required | notes: No additional note stated in source.
+  BRI-002-ING-013. Cooking oil | 1 tbsp | std 1 tbsp | type Exact | pp 0.5 tbsp | role - | prep: For tempering | Required | notes: No additional note stated in source.
+  BRI-002-ING-014. Thick coconut milk | 1/2 cup | std 0.5 cup | type Fraction | pp 0.25 cup | role - | prep: Thick | Required | notes: No additional note stated in source.
+  BRI-002-ING-015. Salt | to taste - | std   | type To taste | pp Not calculated (To taste)  | role - | prep: - | Required | notes: No additional note stated in source.
+  BRI-002-ING-016. Water | 1/2 cup | std 0.5 cup | type Fraction | pp 0.25 cup | role - | prep: As needed | Required | notes: Method says about 1/4 cup initially
+  BRI-002-ING-017. Ginger-garlic paste | 1 tsp | std 1 tsp | type Exact | pp 0.5 tsp | role - | prep: Paste | Required | notes: No additional note stated in source.
+INSTRUCTIONS:
+  Step 1: Wash and slice brinjal lengthwise.
+  Step 2: Mix brinjal with chilli powder, curry powder and turmeric.
+  Step 3: Heat oil; add mustard seeds.
+  Step 4: Add cardamom, cloves, ginger-garlic paste and fenugreek.
+  Step 5: Add onion and cook until tender.
+  Step 6: Add brinjal mixture, curry leaves and pandan; cover briefly.
+  Step 7: Add water and cook covered until brinjal is tender.
+  Step 8: Add coconut milk, adjust salt and serve.
+
+================ cat:Brinjal:BRI-003 ================
+ID: BRI-003 | Title: Batu Moju
+Main ingredient: Brinjal | type: Sweet-sour fried brinjal pickle/relish | variation: Deep-fried and dressed in spiced vinegar-coconut mixture | region: Sri Lankan
+Times: prep 15 | cook 30 | total 30 | yield 4
+Description: A sweet-sour brinjal preparation with separately fried brinjal, onions and green chillies, then mixed with a spiced vinegar and coconut-milk dressing. Included as a distinct brinjal preparation, not labelled as an ordinary curry.
+Source: BRI-003 | Batu Moju - MAGGI Sri Lanka | https://www.maggi.lk/recipes/batu-moju
+Quality: Calculated by dividing source quantity by stated yield; adult portion validation pending; Expert-approved serving baseline pending; ESTIMATED: missing recipe time completed with a reasonable estimate; verify.; Expert-approved quantity remains pending; no expert approval was fabricated. | dish group:
+INGREDIENTS:
+  BRI-003-ING-001. Eggplant / brinjal | 250 g | pp 62.5 g | prep: Cut for frying | Required | notes: No additional note stated in source.
+  BRI-003-ING-002. Onion | 2 medium whole | pp 0.5 whole | prep: Cut | Required | notes: No additional note stated in source.
+  BRI-003-ING-003. Green chillies | 5 medium whole | pp 1.25 whole | prep: Cut | Required | notes: No additional note stated in source.
+  BRI-003-ING-004. Thick coconut milk | 3 tbsp | pp 0.75 tbsp | prep: Thick | Required | notes: No additional note stated in source.
+  BRI-003-ING-005. Water | 225 ml | pp 56.25 ml | prep: - | Required | notes: No additional note stated in source.
+  BRI-003-ING-006. Chilli powder | 1 tbsp | pp 0.25 tbsp | prep: Ground | Required | notes: No additional note stated in source.
+  BRI-003-ING-007. Curry powder | 1 tsp | pp 0.25 tsp | prep: Ground | Required | notes: No additional note stated in source.
+  BRI-003-ING-008. Mustard | 0.5 tsp | pp 0.125 tsp | prep: Ground/powder | Required | notes: No additional note stated in source.
+  BRI-003-ING-009. Salt | 1 pinch | pp 0.25 pinch | prep: - | Required | notes: No additional note stated in source.
+  BRI-003-ING-010. Ginger | 1 tsp | pp 0.25 tsp | prep: Grated | Required | notes: No additional note stated in source.
+  BRI-003-ING-011. Garlic | 1 tsp | pp 0.25 tsp | prep: Crushed | Required | notes: No additional note stated in source.
+  BRI-003-ING-012. Turmeric | 0.25 tsp | pp 0.0625 tsp | prep: Ground | Required | notes: No additional note stated in source.
+  BRI-003-ING-013. Vinegar | 2 tbsp | pp 0.5 tbsp | prep: - | Required | notes: No additional note stated in source.
+  BRI-003-ING-014. Sugar | 1 tbsp | pp 0.25 tbsp | prep: - | Required | notes: No additional note stated in source.
+  BRI-003-ING-015. Pepper | 1 tsp | pp 0.25 tsp | prep: Ground | Required | notes: No additional note stated in source.
+  BRI-003-ING-016. Oil for tempering | 3 tbsp | pp 0.75 tbsp | prep: - | Required | notes: No additional note stated in source.
+  BRI-003-ING-017. Oil for deep frying | 250 ml | pp 62.5 ml | prep: - | Required | notes: No additional note stated in source.
+  BRI-003-ING-018. Pandan leaves | 2 leaves | pp 0.5 leaves | prep: Fresh | Required | notes: No additional note stated in source.
+  BRI-003-ING-019. Curry leaves | 8 leaves | pp 2 leaves | prep: Fresh | Required | notes: No additional note stated in source.
+  BRI-003-ING-020. Cinnamon | 2 pieces | pp 0.5 pieces | prep: Whole | Required | notes: No additional note stated in source.
+STEPS: 1. Heat deep-frying oil. 2. Deep-fry brinjal, onion and green chilli separately; set aside. 3. Heat 3 tbsp oil in another pan. 4. Sauté pandan, curry leaves, cinnamon, ginger and garlic. 5. Add mustard, pepper, turmeric, curry powder, vinegar, sugar, coconut milk and salt. 6. Bring dressing to a boil. 7. Add fried vegetables, mix and serve.
+
+================ master:BRI-003 ================
+ID: BRI-003 | Title: Batu Moju
+Category: Brinjal / Brinjal moju / Sweet-sour fried brinjal pickle/relish | JackfruitType: Not applicable | Method: Fried pickle/relish (moju)
+Times: prep 15 (Estimated (not stated in source)) | cook 30 (Estimated (not stated in source)) | total 45 | source stated 30 | check Differs from source total - see Time_Notes
+Yield: 4 people | text '4 portions' | basis Source-stated
+Description: A sweet-sour brinjal preparation with separately fried brinjal, onions and green chillies, then mixed with a spiced vinegar and coconut-milk dressing. Included as a distinct brinjal preparation, not labelled as an ordinary curry.
+Paragraph basis: Supplied paragraph (sample workbook) | steps 7 | ingredients 20
+Source: BRI-003 | Batu Moju - MAGGI Sri Lanka | https://www.maggi.lk/recipes/batu-moju
+Source match note: Ingredients and yield match; page gives total time 30 minutes only.
+Status: Flagged for review | expert: Pending expert validation | open issues: ISS-001; ISS-003; ISS-018
+INGREDIENTS:
+  BRI-003-ING-001. Brinjal | 250 g | std 250 g | type Exact | pp 62.5 g | role - | prep: Cut for frying | Required | notes: No additional note stated in source.
+  BRI-003-ING-002. Onion | 2 medium whole | std 2 whole | type Exact | pp 0.5 whole | role - | prep: Cut | Required | notes: No additional note stated in source.
+  BRI-003-ING-003. Green chilli | 5 medium whole | std 5 whole | type Exact | pp 1.25 whole | role - | prep: Cut | Required | notes: No additional note stated in source.
+  BRI-003-ING-004. Thick coconut milk | 3 tbsp | std 3 tbsp | type Exact | pp 0.75 tbsp | role - | prep: Thick | Required | notes: No additional note stated in source.
+  BRI-003-ING-005. Water | 225 ml | std 225 ml | type Exact | pp 56.25 ml | role - | prep: - | Required | notes: No additional note stated in source.
+  BRI-003-ING-006. Chilli powder | 1 tbsp | std 1 tbsp | type Exact | pp 0.25 tbsp | role - | prep: Ground | Required | notes: No additional note stated in source.
+  BRI-003-ING-007. Curry powder (type not specified) | 1 tsp | std 1 tsp | type Exact | pp 0.25 tsp | role - | prep: Ground | Required | notes: No additional note stated in source.
+  BRI-003-ING-008. Mustard powder | 0.5 tsp | std 0.5 tsp | type Exact | pp 0.125 tsp | role - | prep: Ground/powder | Required | notes: No additional note stated in source.
+  BRI-003-ING-009. Salt | 1 pinch | std 1 pinch | type Exact | pp 0.25 pinch | role - | prep: - | Required | notes: No additional note stated in source.
+  BRI-003-ING-010. Ginger | 1 tsp | std 1 tsp | type Exact | pp 0.25 tsp | role - | prep: Grated | Required | notes: No additional note stated in source.
+  BRI-003-ING-011. Garlic | 1 tsp | std 1 tsp | type Exact | pp 0.25 tsp | role - | prep: Crushed | Required | notes: No additional note stated in source.
+  BRI-003-ING-012. Turmeric powder | 0.25 tsp | std 0.25 tsp | type Exact | pp 0.063 tsp | role - | prep: Ground | Required | notes: No additional note stated in source.
+  BRI-003-ING-013. Vinegar | 2 tbsp | std 2 tbsp | type Exact | pp 0.5 tbsp | role - | prep: - | Required | notes: No additional note stated in source.
+  BRI-003-ING-014. Sugar | 1 tbsp | std 1 tbsp | type Exact | pp 0.25 tbsp | role - | prep: - | Required | notes: No additional note stated in source.
+  BRI-003-ING-015. Black pepper (ground) | 1 tsp | std 1 tsp | type Exact | pp 0.25 tsp | role - | prep: Ground | Required | notes: No additional note stated in source.
+  BRI-003-ING-016. Cooking oil | 3 tbsp | std 3 tbsp | type Exact | pp 0.75 tbsp | role - | prep: - | Required | notes: No additional note stated in source.
+  BRI-003-ING-017. Oil for deep frying | 250 ml | std 250 ml | type Exact | pp 62.5 ml | role - | prep: - | Required | notes: No additional note stated in source.
+  BRI-003-ING-018. Pandan leaf (rampe) | 2 leaves | std 2 leaves | type Exact | pp 0.5 leaves | role - | prep: Fresh | Required | notes: No additional note stated in source.
+  BRI-003-ING-019. Curry leaves | 8 leaves | std 8 leaves | type Exact | pp 2 leaves | role - | prep: Fresh | Required | notes: No additional note stated in source.
+  BRI-003-ING-020. Cinnamon | 2 pieces | std 2 pieces | type Exact | pp 0.5 pieces | role - | prep: Whole | Required | notes: No additional note stated in source.
+INSTRUCTIONS:
+  Step 1: Heat deep-frying oil.
+  Step 2: Deep-fry brinjal, onion and green chilli separately; set aside.
+  Step 3: Heat 3 tbsp oil in another pan.
+  Step 4: Sauté pandan, curry leaves, cinnamon, ginger and garlic.
+  Step 5: Add mustard, pepper, turmeric, curry powder, vinegar, sugar, coconut milk and salt.
+  Step 6: Bring dressing to a boil.
+  Step 7: Add fried vegetables, mix and serve.

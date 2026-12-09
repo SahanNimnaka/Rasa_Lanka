@@ -1,51 +1,70 @@
-﻿# Environment and secrets
+# Environment and secrets
 .env
 .env.*
 !.env.example
+!**/.env.example
 
 # Dependencies
-node_modules/
-vendor/
+**/node_modules/
+**/vendor/
 .venv/
 venv/
-__pycache__/
 
-# Build outputs
-dist/
-build/
+# Build output and tool caches
+**/dist/
+**/build/
+**/.vite/
+**/coverage/
+**/dev-dist/
+*.tsbuildinfo
 .next/
-coverage/
+htmlcov/
+.nox/
 
-# IDE and OS
+# Python caches
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.py[cod]
+
+# PHP and test caches
+.phpunit.cache/
+
+# Logs and temporary files
+*.log
+*.tmp
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# IDE and operating system
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
 
-# Logs and temporary files
-*.log
-*.tmp
+# Machine-specific provenance includes absolute workstation paths
+research/provenance/originals_metadata.json
+research/provenance/originals_sha256_before.txt
 
-# Python cache
-.pytest_cache/
-.mypy_cache/
+# Private local-only data
+data/private/
+research/private/
 
-# Model weights and large generated files
+# Local database backups and dumps
+*.sql
+*.dump
+*.backup
+*.sql.gz
+*.dpapi
+
+# Model weights and generated model binaries
 *.pt
 *.pth
 *.h5
 *.keras
 *.onnx
 
-# Python generated files
-*.py[cod]
-.pytest_cache/
-.ruff_cache/
-.mypy_cache/
-
-# Test and coverage outputs
-htmlcov/
-.nox/
-
-# Local environment files
+# Local environment overrides
 .python-version.local

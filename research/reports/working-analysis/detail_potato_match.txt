@@ -1,0 +1,114 @@
+﻿================ cat:Potato:POT-003 ================
+ID: POT-003 | Title: Ala Thel Dala (Sri Lankan Potato Fry)
+Main ingredient: Potato | type: Dry side dish | variation: Boil then temper / stir-fry | region: Sri Lanka
+Times: prep 20 | cook 20 | total 40 | yield 3
+Description: A dry potato side dish made by boiling potatoes until fork-tender, then mixing them with caramelised onion, green chilli, chilli flakes, turmeric, pepper, Maldive fish, curry leaves, pandan and cinnamon.
+Source: S03 | Sri Lankan Potato Fry (Ala Thel Dala) | https://www.hungrylankan.com/recipes/sri-lankan-potato-fry-ala-thel-dala/
+Quality: Per-person quantity calculated from source yield; validation pending; Expert-approved serving baseline pending; Expert-approved quantity remains pending; no expert approval was fabricated. | dish group:
+INGREDIENTS:
+  POT-003-ING-01. Small potatoes | 350 g | pp 116.67 g | prep: Boil, peel and cut | Essential | notes: Source quantity retained; calculated amount is source-yield division only
+  POT-003-ING-02. Onion | 120 g | pp 40 g | prep: Sliced | Essential | notes: Source quantity retained; calculated amount is source-yield division only
+  POT-003-ING-03. Green chillies | 3 whole | pp 1 whole | prep: Slit | Essential | notes: Source quantity retained; calculated amount is source-yield division only
+  POT-003-ING-04. Chilli flakes | 1 tbsp | pp 0.333 tbsp | prep: Dried flakes | Essential | notes: Source quantity retained; calculated amount is source-yield division only
+  POT-003-ING-05. Turmeric powder | 1/4 tsp | pp 0.0833 tsp | prep: Ground | Essential | notes: Source quantity retained; calculated amount is source-yield division only
+  POT-003-ING-06. Black pepper | 1/4 tsp | pp 0.0833 tsp | prep: Ground | Essential | notes: Source quantity retained; calculated amount is source-yield division only
+  POT-003-ING-07. Maldive fish flakes | 1 tbsp | pp 0.333 tbsp | prep: Dried flakes | Optional/omit for vegetarian | notes: Source quantity retained; calculated amount is source-yield division only
+  POT-003-ING-08. Curry leaves | 1 sprig | pp 0.333 sprig | prep: Fresh | Essential | notes: Source quantity retained; calculated amount is source-yield division only
+  POT-003-ING-09. Pandan leaf | 1 leaf | pp 0.333 leaf | prep: Fresh | Essential | notes: Source quantity retained; calculated amount is source-yield division only
+  POT-003-ING-10. Cinnamon | 1 stick | pp 0.333 stick | prep: Whole | Essential | notes: Source quantity retained; calculated amount is source-yield division only
+  POT-003-ING-11. Coconut oil | 1 tbsp | pp 0.333 tbsp | prep: For tempering | Essential | notes: Source quantity retained; calculated amount is source-yield division only
+  POT-003-ING-12. Salt | to taste - | pp To taste - | prep: Source says add salt; no quantity | Essential | notes: Not quantified / source yield missing
+  POT-003-ING-13. Water | as needed - | pp As needed - | prep: For boiling; not quantified | Essential | notes: Not quantified / source yield missing
+STEPS: 1. Boil potatoes: Wash and boil potatoes until fork-tender. Drain and allow them to cool slightly; peel and cut into pieces. [Heat: Boiling; Duration: 15 min; Check: Fork enters potato without resistance; pieces not mushy]
+2. Prepare spice-onion mixture: Combine sliced onions, black pepper, chilli flakes and turmeric. [Heat: No heat; Duration: 2 min; Check: Onion evenly coated]
+3. Temper aromatics: Heat coconut oil. Add pandan, curry leaves and cinnamon and fry briefly. [Heat: Medium; Duration: 1 min; Check: Aromatics fragrant; do not burn]
+4. Cook onion mixture: Add onion-spice mixture, Maldive fish and green chillies. Add salt and cook over low heat until onions caramelise. [Heat: Low; Duration: 8 min; Check: Onions softened and browned]
+5. Combine and finish: Add boiled potatoes and fold carefully. Cover and cook on very low heat for about 10 minutes until pan-contact sides brown. [Heat: Very low; Duration: 10 min; Check: Potatoes coated; some browned surfaces; pieces intact]
+
+================ master:POT-004 ================
+ID: POT-004 | Title: Sri Lankan Potato Fry (Ala Thel Dala)
+Category: Potato / Tempered / devilled potatoes / Tempered potato | JackfruitType: Not applicable | Method: Tempered (thel dala)
+Times: prep 20 (Source-stated) | cook 20 (Source-stated) | total 40 | source stated 40 | check Matches source total
+Yield: 3 people | text '3 servings' | basis Source-stated
+Description: Boiled small potatoes are tossed with onions caramelised with chilli flakes, pepper, turmeric, Maldive fish and green chillies, then browned slowly on low heat. Source yield 3.
+Paragraph basis: Ordered steps joined into a paragraph (not a separate source paragraph) | steps 6 | ingredients 12
+Source: POT-004 | Sri Lankan potato fry (Ala thel dala) - Hungry Lankan | https://hungrylankan.com/recipes/sri-lankan-potato-fry-ala-thel-dala/
+Source match note: Ingredients, yield and times match the retrieved page.
+Status: Source-derived; calculations provisional | expert: Pending expert validation | open issues: None
+INGREDIENTS:
+  POT-004-ING-001. Potato | 350 g | std 350 g | type Exact | pp 116.667 g | role - | prep: Boiled, peeled, cut | Required | notes: No additional note stated in source.
+  POT-004-ING-002. Onion | 120 g | std 120 g | type Exact | pp 40 g | role - | prep: Sliced | Required | notes: No additional note stated in source.
+  POT-004-ING-003. Green chilli | 3 whole | std 3 whole | type Exact | pp 1 whole | role - | prep: Slit | Required | notes: No additional note stated in source.
+  POT-004-ING-004. Chilli flakes | 1 tbsp | std 1 tbsp | type Exact | pp 0.333 tbsp | role - | prep: Crushed | Required | notes: No additional note stated in source.
+  POT-004-ING-005. Turmeric powder | 1/4 tsp | std 0.25 tsp | type Fraction | pp 0.083 tsp | role - | prep: Ground | Required | notes: No additional note stated in source.
+  POT-004-ING-006. Black pepper (ground) | 1/4 tsp | std 0.25 tsp | type Fraction | pp 0.083 tsp | role - | prep: Ground | Required | notes: No additional note stated in source.
+  POT-004-ING-007. Maldive fish | 1 tbsp | std 1 tbsp | type Exact | pp 0.333 tbsp | role - | prep: Dried flakes | Optional | notes: Omit for vegetarian
+  POT-004-ING-008. Curry leaves | 1 sprig | std 1 sprigs | type Exact | pp 0.333 sprigs | role - | prep: Fresh | Required | notes: No additional note stated in source.
+  POT-004-ING-009. Pandan leaf (rampe) | 1 leaf | std 1 leaves | type Exact | pp 0.333 leaves | role - | prep: Fresh | Required | notes: No additional note stated in source.
+  POT-004-ING-010. Cinnamon | 1 stick | std 1 sticks | type Exact | pp 0.333 sticks | role - | prep: Whole | Required | notes: No additional note stated in source.
+  POT-004-ING-011. Coconut oil | 1 tbsp | std 1 tbsp | type Exact | pp 0.333 tbsp | role - | prep: - | Required | notes: No additional note stated in source.
+  POT-004-ING-012. Salt | to taste - | std   | type To taste | pp Not calculated (To taste)  | role - | prep: - | Required | notes: Mentioned in method
+INSTRUCTIONS:
+  Step 1: Boil potatoes until tender, cool, peel and cut into about 2-inch pieces.
+  Step 2: Mix onions with black pepper, chilli flakes and turmeric.
+  Step 3: Heat coconut oil and fry pandan, curry leaves and cinnamon a few seconds.
+  Step 4: Add onion mixture, Maldive fish and green chillies with salt; caramelise on low heat.
+  Step 5: When onions brown, add potatoes and mix gently.
+  Step 6: Cover and cook on very low heat about 10 minutes until the potatoes brown.
+
+================ cat:Potato:POT-004 ================
+ID: POT-004 | Title: Devilled Potatoes (Ala Thel Dala - SBS Version)
+Main ingredient: Potato | type: Dry / devilled side dish | variation: Parboil then high-heat stir-fry | region: Sri Lanka
+Times: prep 15 | cook 25 | total 40 | yield 6
+Description: A devilled Sri Lankan potato preparation using parboiled potato cubes tossed with onion, green chilli, curry leaves, mustard seeds, garlic, Maldive fish, chilli flakes, turmeric and tomato.
+Source: S04 | Devilled potatoes (ala thel dala) | https://www.sbs.com.au/food/recipe/devilled-potatoes-ala-thel-dala/yhkdil7xa
+Quality: Per-person quantity calculated from source yield; validation pending; Expert-approved serving baseline pending; Expert-approved quantity remains pending; no expert approval was fabricated. | dish group:
+INGREDIENTS:
+  POT-004-ING-01. Large potatoes | 1.2 kg | pp 0.2 kg | prep: Peeled; 3 cm cubes | Essential | notes: Source quantity retained; calculated amount is source-yield division only
+  POT-004-ING-02. Vegetable oil | 80 ml | pp 13.333 ml | prep: For frying | Essential | notes: Source quantity retained; calculated amount is source-yield division only
+  POT-004-ING-03. Red onion | 1 whole | pp 0.1667 whole | prep: Thinly sliced | Essential | notes: Source quantity retained; calculated amount is source-yield division only
+  POT-004-ING-04. Long green chilli | 1 whole | pp 0.1667 whole | prep: Thinly sliced | Essential | notes: Source quantity retained; calculated amount is source-yield division only
+  POT-004-ING-05. Curry leaves | 15 leaves | pp 2.5 leaves | prep: Fresh | Essential | notes: Source quantity retained; calculated amount is source-yield division only
+  POT-004-ING-06. Black mustard seeds | 1 tsp | pp 0.1667 tsp | prep: Whole | Essential | notes: Source quantity retained; calculated amount is source-yield division only
+  POT-004-ING-07. Garlic | 1 clove | pp 0.1667 clove | prep: Crushed | Essential | notes: Source quantity retained; calculated amount is source-yield division only
+  POT-004-ING-08. Maldive fish | 1 tbsp | pp 0.1667 tbsp | prep: Dried flakes | Essential in source | notes: Source quantity retained; calculated amount is source-yield division only
+  POT-004-ING-09. Dried chilli flakes | 3 tsp | pp 0.5 tsp | prep: Dried | Essential | notes: Source quantity retained; calculated amount is source-yield division only
+  POT-004-ING-10. Ground turmeric | 1/4 tsp | pp 0.0417 tsp | prep: Ground | Essential | notes: Source quantity retained; calculated amount is source-yield division only
+  POT-004-ING-11. Tomato | 1 whole | pp 0.1667 whole | prep: Finely chopped | Essential | notes: Source quantity retained; calculated amount is source-yield division only
+  POT-004-ING-12. Salt | generously - | pp Not quantified in source - | prep: Unquantified by source | Essential | notes: Not quantified / source yield missing
+  POT-004-ING-13. Water | a little if needed - | pp As needed - | prep: Only if pan becomes too dry | Optional | notes: Not quantified / source yield missing
+STEPS: 1. Cut and parboil potatoes: Peel potatoes and cut into approximately 3 cm cubes. Boil for about 10 minutes until almost cooked, then drain. [Heat: Boiling; Duration: 10 min; Check: Almost cooked but still hold shape]
+2. Start temper: Heat oil in a large heavy-based pan over high heat. Add onion, green chilli, curry leaves and mustard seeds; stir for about 2 minutes. [Heat: High; Duration: 2 min; Check: Onion begins to soften; mustard seeds splutter]
+3. Add flavourings: Reduce to medium heat. Add crushed garlic, Maldive fish, chilli flakes and turmeric; stir to combine. [Heat: Medium; Duration: 1 min; Check: Aromatics evenly mixed; avoid burning garlic]
+4. Add tomato: Add chopped tomato, season generously with salt and cook for about 2 minutes until tomato starts breaking down. [Heat: Medium; Duration: 2 min; Check: Tomato softens and releases moisture]
+5. Finish potatoes: Increase heat, add potatoes and stir-fry for about 10 minutes until cooked and coated. Add a little water if too dry. [Heat: High; Duration: 10 min; Check: Potatoes cooked through and spice-coated]
+
+================ master:POT-006 ================
+ID: POT-006 | Title: Devilled Potatoes (Ala Thel Dala) with Maldive Fish
+Category: Potato / Tempered / devilled potatoes / Tempered potato | JackfruitType: Not applicable | Method: Tempered (thel dala)
+Times: prep 15 (Source-stated) | cook 25 (Source-stated) | total 40 | source stated  | check No source total stated
+Yield: 6 people | text '6 people' | basis Source-stated
+Description: Nearly-cooked potato cubes are fried on high heat with onion, green chilli, curry leaves, mustard, garlic, Maldive fish, chilli flakes, turmeric and tomato. Source yield 6.
+Paragraph basis: Ordered steps joined into a paragraph (not a separate source paragraph) | steps 5 | ingredients 12
+Source: POT-006 | Devilled potatoes (ala thel dala) - SBS Food | https://www.sbs.com.au/food/recipe/devilled-potatoes-ala-thel-dala/yhkdil7xa
+Source match note: Ingredients, yield and times match the retrieved page.
+Status: Source-derived; calculations provisional | expert: Pending expert validation | open issues: None
+INGREDIENTS:
+  POT-006-ING-001. Potato | 1.2 kg | std 1200 g | type Exact | pp 200 g | role - | prep: Peeled, 3 cm cubes | Required | notes: 6 potatoes
+  POT-006-ING-002. Cooking oil | 80 ml | std 80 ml | type Exact | pp 13.333 ml | role - | prep: - | Required | notes: No additional note stated in source.
+  POT-006-ING-003. Red onion | 1 whole | std 1 whole | type Exact | pp 0.167 whole | role - | prep: Thinly sliced | Required | notes: No additional note stated in source.
+  POT-006-ING-004. Green chilli | 1 whole | std 1 whole | type Exact | pp 0.167 whole | role - | prep: Thinly sliced | Required | notes: No additional note stated in source.
+  POT-006-ING-005. Curry leaves | 15 leaves | std 15 leaves | type Exact | pp 2.5 leaves | role - | prep: Fresh | Required | notes: No additional note stated in source.
+  POT-006-ING-006. Mustard seeds | 1 tsp | std 1 tsp | type Exact | pp 0.167 tsp | role - | prep: Whole | Required | notes: No additional note stated in source.
+  POT-006-ING-007. Garlic | 1 clove | std 1 cloves | type Exact | pp 0.167 cloves | role - | prep: Crushed | Required | notes: No additional note stated in source.
+  POT-006-ING-008. Maldive fish | 1 tbsp | std 1 tbsp | type Exact | pp 0.167 tbsp | role - | prep: Ground | Optional | notes: Omit for vegetarian
+  POT-006-ING-009. Chilli flakes | 3 tsp | std 3 tsp | type Exact | pp 0.5 tsp | role - | prep: Crushed | Required | notes: No additional note stated in source.
+  POT-006-ING-010. Turmeric powder | 1/4 tsp | std 0.25 tsp | type Fraction | pp 0.042 tsp | role - | prep: Ground | Required | notes: No additional note stated in source.
+  POT-006-ING-011. Tomato | 1 whole | std 1 whole | type Exact | pp 0.167 whole | role - | prep: Finely chopped | Required | notes: No additional note stated in source.
+  POT-006-ING-012. Salt | to taste - | std   | type To taste | pp Not calculated (To taste)  | role - | prep: - | Required | notes: Season well
+INSTRUCTIONS:
+  Step 1: Boil potato cubes about 10 minutes until nearly cooked; drain.
+  Step 2: Heat oil on high; add onion, chilli, curry leaves and mustard seeds for about 2 minutes.
+  Step 3: Lower to medium; add garlic, Maldive fish, chilli flakes and turmeric.
+  Step 4: Add tomato, season with salt and cook about 2 minutes.
+  Step 5: Turn heat up, add potatoes and cook about 10 minutes, adding water if too dry.

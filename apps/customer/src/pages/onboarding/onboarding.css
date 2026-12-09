@@ -1,0 +1,112 @@
+.onboarding-screen {
+  padding-top: max(3.5rem, calc(env(safe-area-inset-top) + 0.75rem));
+  background: var(--color-warm-cream);
+}
+
+.onboarding-header {
+  height: 2rem;
+}
+
+.onboarding-content {
+  margin-top: 3.25rem;
+}
+
+.onboarding-artwork {
+  aspect-ratio: 4 / 3;
+  border-radius: 1rem;
+  border: 1px solid var(--color-light-border);
+  box-shadow: var(--shadow-card);
+  background: #ffffff;
+  object-fit: cover;
+  padding: 0;
+}
+
+.onboarding-copy {
+  margin-top: 3rem;
+}
+
+.onboarding-title-slot {
+  min-height: 3.5rem;
+}
+
+.onboarding-step-title {
+  color: var(--color-dark-text);
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.onboarding-description {
+  margin-top: 1.9rem;
+  color: var(--color-secondary-text);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.onboarding-footer {
+  bottom: max(4.75rem, calc(env(safe-area-inset-bottom) + 3.25rem));
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  gap: 0;
+}
+
+@media (min-width: 768px) {
+  .onboarding-footer {
+    left: 50%;
+    right: auto;
+    width: calc(100% - 4rem);
+    max-width: 44rem;
+    transform: translateX(-50%);
+  }
+
+  .onboarding-step-title,
+  .onboarding-description {
+    text-align: left;
+  }
+}
+
+@media (max-height: 700px) {
+  .onboarding-screen {
+    padding-top: max(1.75rem, calc(env(safe-area-inset-top) + 0.5rem));
+  }
+
+  .onboarding-content {
+    margin-top: 0.75rem;
+  }
+
+  .onboarding-artwork {
+    max-height: 12rem;
+  }
+
+  .onboarding-copy {
+    margin-top: 1rem;
+  }
+
+  .onboarding-title-slot {
+    min-height: 3rem;
+  }
+
+  .onboarding-step-title {
+    font-size: 1.4rem;
+  }
+
+  .onboarding-description {
+    font-size: 0.85rem;
+  }
+
+  .onboarding-footer {
+    bottom: max(0.75rem, calc(env(safe-area-inset-bottom) + 0.5rem));
+  }
+}
+
+[data-theme='dark'] .onboarding-screen {
+  background: var(--color-warm-cream);
+}
+
+[data-theme='dark'] .onboarding-artwork {
+  border-color: var(--color-light-border);
+}
