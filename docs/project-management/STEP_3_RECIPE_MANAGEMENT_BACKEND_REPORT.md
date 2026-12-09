@@ -30,9 +30,9 @@ None. Used existing Step 2 schema.
 
 PHPUnit: 56 tests, 241 assertions PASS. Pint PASS. Composer validation PASS. git diff --check: only LF/CRLF warnings, no whitespace errors.
 
-## OpenAPI
+## API documentation
 
-OpenAPI sync deferred to owner review; routes documented in API_DESIGN partially. Media upload lifecycle documented as deferred.
+`docs/api/API_DESIGN.md` and `docs/api/openapi.yaml` were NOT updated in this delivery. The implemented Step 3 routes are inventoried in this report and in the controller/route files, but the OpenAPI contract and API design document remain as their prior (M1/catalog-contract-only) versions. This is a known documentation gap to be closed in a follow-up documentation pass before customer/admin clients are built. No endpoint documentation should be assumed complete beyond this report and the source code.
 
 ## Remaining limitations
 
