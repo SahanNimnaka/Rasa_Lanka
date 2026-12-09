@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin\AdminAuthController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\IngredientController;
@@ -28,7 +29,10 @@ Route::prefix('v1')->group(function () {
     Route::get('/ingredients', [IngredientController::class, 'index']);
     Route::get('/ingredients/{ingredient}', [IngredientController::class, 'show']);
 
+    Route::post('/admin/auth/login', [AdminAuthController::class, 'login']);
     Route::middleware('auth:sanctum')->group(function () {
+        Route::post('/admin/auth/logout', [AdminAuthController::class, 'logout']);
+        Route::get('/admin/me', [AdminAuthController::class, 'me']);
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::post('/recipes', [RecipeController::class, 'store']);
@@ -46,3 +50,4 @@ Route::prefix('v1')->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me']);
     });
 });
+
