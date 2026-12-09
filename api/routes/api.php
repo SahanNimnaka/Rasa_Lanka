@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Admin\AdminAuthController;
+use App\Http\Controllers\Api\V1\Admin\CustomerController;
+use App\Http\Controllers\Api\V1\Admin\DashboardController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\IngredientController;
@@ -41,8 +43,15 @@ Route::prefix('v1')->group(function () {
 
     // Fully authenticated + MFA-verified session required.
     Route::middleware([StartSession::class, 'auth', 'mfa.verified'])->group(function () {
+        Route::get('/admin/dashboard/stats', [DashboardController::class, 'stats'])->middleware('permission:dashboard.view');
+
         Route::post('/admin/auth/logout', [AdminAuthController::class, 'logout'])->middleware('permission:admin.profile.view');
         Route::get('/admin/me', [AdminAuthController::class, 'me'])->middleware('permission:admin.profile.view');
+
+        Route::get('/admin/customers', [CustomerController::class, 'index'])->middleware('permission:customers.view');
+        Route::get('/admin/customers/{customer}', [CustomerController::class, 'show'])->middleware('permission:customers.view');
+        Route::post('/admin/customers/{customer}/suspend', [CustomerController::class, 'suspend'])->middleware('permission:customers.suspend');
+        Route::post('/admin/customers/{customer}/reactivate', [CustomerController::class, 'reactivate'])->middleware('permission:customers.suspend');
 
         Route::post('/recipes', [RecipeController::class, 'store'])->middleware('permission:recipes.create');
         Route::put('/recipes/{recipe}', [RecipeController::class, 'update'])->middleware('permission:recipes.update');
@@ -55,7 +64,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/admin/roles/assign', [AdminAuthController::class, 'assignRole'])->middleware('permission:roles.manage');
     });
 
-    Route::middleware(['auth:sanctum', EnforceAbsoluteSessionLifetime::class])->group(function () {
+    Route::middleware(['auth:sanctum', EnforceAbsoluteSessionLifetime::class, 'customer.suspension'])->group(function () {
         Route::get('/user', [AuthController::class, 'me']);
         Route::get('/me', [AuthController::class, 'me']);
         Route::get('/auth/me', [AuthController::class, 'me']);

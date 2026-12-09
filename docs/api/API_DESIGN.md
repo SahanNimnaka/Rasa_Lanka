@@ -280,3 +280,45 @@ All admin write routes require `auth` + `mfa.verified` + `permission:X` middlewa
 Admin profile and logout require `admin.profile.view`:
 - `GET /api/v1/admin/me`
 - `POST /api/v1/admin/auth/logout`
+
+## Step 5 Admin Dashboard and Customer Management (2026-12-09)
+
+### Dashboard Statistics
+
+`GET /api/v1/admin/dashboard/stats` — requires `dashboard.view` permission.
+Returns operational statistics:
+- `total_customers`, `active_customers`, `suspended_customers`
+- `total_recipes`, `published_recipes`, `draft_recipes`
+- `total_ingredients`
+
+### Customer Management
+
+All customer management endpoints require `auth` + `mfa.verified` session.
+- `GET /api/v1/admin/customers` — `customers.view` — paginated list with `search` and `account_status` filters
+- `GET /api/v1/admin/customers/{customer}` — `customers.view` — individual customer details
+- `POST /api/v1/admin/customers/{customer}/suspend` — `customers.suspend` — suspend a customer account
+- `POST /api/v1/admin/customers/{customer}/reactivate` — `customers.suspend` — reactivate a suspended customer account
+
+Customer suspension sets `account_status = 'suspended'` and `suspended_at` timestamp. Suspended customers are rejected by the `customer.suspension` middleware on protected customer routes (e.g. `/api/v1/auth/me`).
+
+Only `super_admin` can suspend/reactivate customers. `support_admin` can view customers but cannot suspend or reactivate.
+
+### RBAC Permission Matrix (Step 5 Additions)
+
+| Permission | super_admin | content_admin | support_admin | customer |
+|---|---|---|---|---|
+| dashboard.view | yes | yes | yes | no |
+| customers.view | yes | no | yes | no |
+| customers.suspend | yes | no | no | no |
+
+Access rules:
+- `super_admin`: dashboard access and all customer management actions
+- `support_admin`: dashboard access, customer viewing only (no suspend/reactivate)
+- `content_admin`: dashboard access according to approved permissions, no customer management access
+- `customer`: no admin access
+
+### Account Lifecycle
+
+Suspended customers cannot access protected customer functionality. The `customer.suspension` middleware checks `account_status` on all `auth:sanctum` routes and returns 403 for suspended accounts.
+
+Customer records are never permanently deleted through the admin interface.

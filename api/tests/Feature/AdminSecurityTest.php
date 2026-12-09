@@ -892,4 +892,411 @@ class AdminSecurityTest extends TestCase
         $this->assertArrayNotHasKey('mfa_secret', $context);
         $this->assertArrayNotHasKey('recovery_code', $context);
     }
+
+    private function stateful(): static
+    {
+        return $this->withHeader('Origin', 'http://localhost:5173');
+    }
+
+    // Step 5: Dashboard statistics tests
+
+    public function test_dashboard_stats_returns_all_statistics(): void
+    {
+        $superAdmin = $this->createAdminUser('super_admin', ['dashboard.view']);
+
+        // Create test customers
+        User::query()->create([
+            'name' => 'Active Customer',
+            'email' => 'active@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => 'customer',
+            'account_status' => 'active',
+        ]);
+        User::query()->create([
+            'name' => 'Suspended Customer',
+            'email' => 'suspended@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => 'customer',
+            'account_status' => 'suspended',
+        ]);
+
+        $this->actingAs($superAdmin, 'web');
+        $this->withSession(['mfa_verified' => true]);
+
+        $response = $this->getJson('/api/v1/admin/dashboard/stats');
+        $response->assertOk()
+            ->assertJsonPath('data.total_customers', 2)
+            ->assertJsonPath('data.active_customers', 1)
+            ->assertJsonPath('data.suspended_customers', 1);
+    }
+
+    public function test_dashboard_stats_requires_dashboard_view_permission(): void
+    {
+        // customer role has no dashboard.view permission
+        $customer = User::query()->create([
+            'name' => 'Customer User',
+            'email' => 'customer-perm@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => 'customer',
+            'account_status' => 'active',
+        ]);
+
+        $this->actingAs($customer, 'web');
+        $this->withSession(['mfa_verified' => true]);
+
+        $response = $this->getJson('/api/v1/admin/dashboard/stats');
+        $response->assertStatus(403);
+    }
+
+    public function test_dashboard_stats_requires_mfa_verified(): void
+    {
+        $user = $this->createAdminUser('super_admin', ['dashboard.view']);
+
+        $this->actingAs($user, 'web');
+        // No mfa_verified in session
+
+        $response = $this->getJson('/api/v1/admin/dashboard/stats');
+        $response->assertStatus(403);
+    }
+
+    // Step 5: Customer listing tests
+
+    public function test_customer_listing_returns_paginated_customers(): void
+    {
+        $superAdmin = $this->createAdminUser('super_admin', ['customers.view']);
+
+        for ($i = 0; $i < 5; $i++) {
+            User::query()->create([
+                'name' => 'Customer '.$i,
+                'email' => "customer{$i}@example.com",
+                'password' => Hash::make(self::PASSWORD),
+                'role' => 'customer',
+                'account_status' => 'active',
+            ]);
+        }
+
+        $this->actingAs($superAdmin, 'web');
+        $this->withSession(['mfa_verified' => true]);
+
+        $response = $this->getJson('/api/v1/admin/customers');
+        $response->assertOk()
+            ->assertJsonCount(5, 'data');
+    }
+
+    public function test_customer_listing_requires_customers_view_permission(): void
+    {
+        $user = $this->createAdminUser('content_admin'); // no customers.view
+
+        $this->actingAs($user, 'web');
+        $this->withSession(['mfa_verified' => true]);
+
+        $response = $this->getJson('/api/v1/admin/customers');
+        $response->assertStatus(403);
+    }
+
+    public function test_customer_search_filters_by_name_and_email(): void
+    {
+        $superAdmin = $this->createAdminUser('super_admin', ['customers.view']);
+
+        User::query()->create([
+            'name' => 'Alice Smith',
+            'email' => 'alice@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => 'customer',
+            'account_status' => 'active',
+        ]);
+        User::query()->create([
+            'name' => 'Bob Jones',
+            'email' => 'bob@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => 'customer',
+            'account_status' => 'active',
+        ]);
+
+        $this->actingAs($superAdmin, 'web');
+        $this->withSession(['mfa_verified' => true]);
+
+        $response = $this->getJson('/api/v1/admin/customers?search=alice');
+        $response->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Alice Smith');
+
+        $response = $this->getJson('/api/v1/admin/customers?search=bob@example.com');
+        $response->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.email', 'bob@example.com');
+    }
+
+    public function test_customer_filter_by_account_status(): void
+    {
+        $superAdmin = $this->createAdminUser('super_admin', ['customers.view']);
+
+        User::query()->create([
+            'name' => 'Active Customer',
+            'email' => 'active@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => 'customer',
+            'account_status' => 'active',
+        ]);
+        User::query()->create([
+            'name' => 'Suspended Customer',
+            'email' => 'suspended@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => 'customer',
+            'account_status' => 'suspended',
+        ]);
+
+        $this->actingAs($superAdmin, 'web');
+        $this->withSession(['mfa_verified' => true]);
+
+        $response = $this->getJson('/api/v1/admin/customers?account_status=suspended');
+        $response->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.account_status', 'suspended');
+
+        $response = $this->getJson('/api/v1/admin/customers?account_status=active');
+        $response->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.account_status', 'active');
+    }
+
+    public function test_customer_details_returns_safe_fields_only(): void
+    {
+        $superAdmin = $this->createAdminUser('super_admin', ['customers.view']);
+        $customer = User::query()->create([
+            'name' => 'Test Customer',
+            'email' => 'customer@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => 'customer',
+            'account_status' => 'active',
+        ]);
+
+        $this->actingAs($superAdmin, 'web');
+        $this->withSession(['mfa_verified' => true]);
+
+        $response = $this->getJson('/api/v1/admin/customers/'.$customer->id);
+        $response->assertOk()
+            ->assertJsonPath('data.id', $customer->id)
+            ->assertJsonPath('data.name', 'Test Customer')
+            ->assertJsonPath('data.email', 'customer@example.com')
+            ->assertJsonPath('data.role', 'customer')
+            ->assertJsonPath('data.account_status', 'active')
+            ->assertJsonMissingPath('data.password')
+            ->assertJsonMissingPath('data.mfa_secret');
+    }
+
+    public function test_customer_details_404_for_non_customer(): void
+    {
+        $superAdmin = $this->createAdminUser('super_admin', ['customers.view']);
+        $admin = $this->createAdminUser('content_admin');
+
+        $this->actingAs($superAdmin, 'web');
+        $this->withSession(['mfa_verified' => true]);
+
+        $response = $this->getJson('/api/v1/admin/customers/'.$admin->id);
+        $response->assertStatus(404);
+    }
+
+    // Step 5: Customer suspension tests
+
+    public function test_super_admin_can_suspend_customer(): void
+    {
+        $superAdmin = $this->createAdminUser('super_admin', ['customers.suspend']);
+        $customer = User::query()->create([
+            'name' => 'To Suspend',
+            'email' => 'suspend@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => 'customer',
+            'account_status' => 'active',
+        ]);
+
+        $this->actingAs($superAdmin, 'web');
+        $this->withSession(['mfa_verified' => true]);
+
+        $response = $this->postJson('/api/v1/admin/customers/'.$customer->id.'/suspend');
+        $response->assertOk()
+            ->assertJsonPath('data.account_status', 'suspended');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $customer->id,
+            'account_status' => 'suspended',
+        ]);
+
+        $this->assertDatabaseHas('admin_activity_logs', [
+            'actor_id' => $superAdmin->id,
+            'action' => 'customer.suspend',
+            'target_type' => 'user',
+            'target_id' => (string) $customer->id,
+        ]);
+    }
+
+    public function test_support_admin_cannot_suspend_customer(): void
+    {
+        $supportAdmin = $this->createAdminUser('support_admin'); // no customers.suspend
+        $customer = User::query()->create([
+            'name' => 'To Suspend',
+            'email' => 'suspend@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => 'customer',
+            'account_status' => 'active',
+        ]);
+
+        $this->actingAs($supportAdmin, 'web');
+        $this->withSession(['mfa_verified' => true]);
+
+        $response = $this->postJson('/api/v1/admin/customers/'.$customer->id.'/suspend');
+        $response->assertStatus(403);
+    }
+
+    public function test_customer_cannot_suspend_customer(): void
+    {
+        $customerActor = User::query()->create([
+            'name' => 'Customer Actor',
+            'email' => 'customer-actor@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => 'customer',
+            'account_status' => 'active',
+        ]);
+        $target = User::query()->create([
+            'name' => 'Target',
+            'email' => 'target@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => 'customer',
+            'account_status' => 'active',
+        ]);
+
+        $this->actingAs($customerActor, 'web');
+        $this->withSession(['mfa_verified' => true]);
+
+        $response = $this->postJson('/api/v1/admin/customers/'.$target->id.'/suspend');
+        $response->assertStatus(403);
+    }
+
+    public function test_suspend_already_suspended_customer_returns_422(): void
+    {
+        $superAdmin = $this->createAdminUser('super_admin', ['customers.suspend']);
+        $customer = User::query()->create([
+            'name' => 'Already Suspended',
+            'email' => 'already@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => 'customer',
+            'account_status' => 'suspended',
+        ]);
+
+        $this->actingAs($superAdmin, 'web');
+        $this->withSession(['mfa_verified' => true]);
+
+        $response = $this->postJson('/api/v1/admin/customers/'.$customer->id.'/suspend');
+        $response->assertStatus(422);
+    }
+
+    // Step 5: Customer reactivation tests
+
+    public function test_super_admin_can_reactivate_customer(): void
+    {
+        $superAdmin = $this->createAdminUser('super_admin', ['customers.suspend']);
+        $customer = User::query()->create([
+            'name' => 'To Reactivate',
+            'email' => 'reactivate@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => 'customer',
+            'account_status' => 'suspended',
+            'suspended_at' => now(),
+        ]);
+
+        $this->actingAs($superAdmin, 'web');
+        $this->withSession(['mfa_verified' => true]);
+
+        $response = $this->postJson('/api/v1/admin/customers/'.$customer->id.'/reactivate');
+        $response->assertOk()
+            ->assertJsonPath('data.account_status', 'active');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $customer->id,
+            'account_status' => 'active',
+        ]);
+
+        $this->assertDatabaseHas('admin_activity_logs', [
+            'actor_id' => $superAdmin->id,
+            'action' => 'customer.reactivate',
+            'target_type' => 'user',
+            'target_id' => (string) $customer->id,
+        ]);
+    }
+
+    public function test_support_admin_cannot_reactivate_customer(): void
+    {
+        $supportAdmin = $this->createAdminUser('support_admin');
+        $customer = User::query()->create([
+            'name' => 'To Reactivate',
+            'email' => 'reactivate@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => 'customer',
+            'account_status' => 'suspended',
+        ]);
+
+        $this->actingAs($supportAdmin, 'web');
+        $this->withSession(['mfa_verified' => true]);
+
+        $response = $this->postJson('/api/v1/admin/customers/'.$customer->id.'/reactivate');
+        $response->assertStatus(403);
+    }
+
+    public function test_reactivate_active_customer_returns_422(): void
+    {
+        $superAdmin = $this->createAdminUser('super_admin', ['customers.suspend']);
+        $customer = User::query()->create([
+            'name' => 'Already Active',
+            'email' => 'active@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => 'customer',
+            'account_status' => 'active',
+        ]);
+
+        $this->actingAs($superAdmin, 'web');
+        $this->withSession(['mfa_verified' => true]);
+
+        $response = $this->postJson('/api/v1/admin/customers/'.$customer->id.'/reactivate');
+        $response->assertStatus(422);
+    }
+
+    // Step 5: Suspended customer cannot access protected functionality
+
+    public function test_suspended_customer_cannot_access_protected_routes(): void
+    {
+        $suspendedCustomer = User::query()->create([
+            'name' => 'Suspended',
+            'email' => 'suspended@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => 'customer',
+            'account_status' => 'suspended',
+        ]);
+
+        $this->stateful()->postJson('/api/v1/auth/login', [
+            'email' => 'suspended@example.com',
+            'password' => self::PASSWORD,
+        ])->assertOk();
+
+        $response = $this->stateful()->getJson('/api/v1/auth/me');
+        $response->assertStatus(403);
+    }
+
+    public function test_active_customer_can_access_protected_routes(): void
+    {
+        $activeCustomer = User::query()->create([
+            'name' => 'Active',
+            'email' => 'active@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => 'customer',
+            'account_status' => 'active',
+        ]);
+
+        $this->stateful()->postJson('/api/v1/auth/login', [
+            'email' => 'active@example.com',
+            'password' => self::PASSWORD,
+        ])->assertOk();
+
+        $response = $this->stateful()->getJson('/api/v1/auth/me');
+        $response->assertOk();
+    }
 }

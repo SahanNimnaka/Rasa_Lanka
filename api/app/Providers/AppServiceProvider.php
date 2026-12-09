@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\CheckCustomerSuspension;
 use App\Http\Middleware\EnsureMfaVerified;
 use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\PendingMfa;
@@ -22,6 +23,7 @@ class AppServiceProvider extends ServiceProvider
         Route::aliasMiddleware('mfa.pending', PendingMfa::class);
         Route::aliasMiddleware('mfa.verified', EnsureMfaVerified::class);
         Route::aliasMiddleware('permission', EnsurePermission::class);
+        Route::aliasMiddleware('customer.suspension', CheckCustomerSuspension::class);
 
         RateLimiter::for('admin.login', function ($request) {
             return [

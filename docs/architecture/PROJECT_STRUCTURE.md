@@ -13,7 +13,10 @@ Rasa_Lanka/
 │   │   ├── design-reference/
 │   │   ├── package.json
 │   │   └── package-lock.json
-│   └── admin/README.md              # Pending; no admin app implemented
+│   └── admin/                       # React 19 + TypeScript + Vite 8 admin SPA
+│       ├── src/                     # Components, pages, services, tests, types
+│       ├── package.json
+│       └── package-lock.json
 ├── api/                             # Laravel API; auth foundation present; recipe domain pending
 ├── data/recipes/
 │   ├── reports/                     # Reconciliation and workbook audit reports
