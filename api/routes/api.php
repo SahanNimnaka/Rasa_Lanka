@@ -32,7 +32,10 @@ Route::prefix('v1')->group(function () {
     Route::post('/admin/auth/login', [AdminAuthController::class, 'login']);
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/admin/auth/logout', [AdminAuthController::class, 'logout']);
-        Route::get('/admin/me', [AdminAuthController::class, 'me']);
+        Route::post('/admin/mfa/enrol', [AdminAuthController::class, 'mfaEnrol']);
+        Route::post('/admin/mfa/confirm', [AdminAuthController::class, 'mfaConfirm']);
+        Route::post('/admin/mfa/recover', [AdminAuthController::class, 'mfaRecover']);
+        Route::post('/admin/mfa/verify', [AdminAuthController::class, 'mfaVerify']);
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::post('/recipes', [RecipeController::class, 'store']);
