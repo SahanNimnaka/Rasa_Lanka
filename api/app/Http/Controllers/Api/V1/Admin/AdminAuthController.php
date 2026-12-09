@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Models\AdminActivityLog;
+use App\Models\AdminRecoveryCode;
 use App\Models\User;
 use App\Services\TotpService;
 use Illuminate\Http\Request;
@@ -148,5 +149,39 @@ class AdminAuthController extends Controller
         $user->update(['mfa_enabled' => true, 'mfa_confirmed_at' => now()]);
 
         return response()->json(['success' => true, 'data' => ['mfa_enabled' => true], 'meta' => ['api_version' => 'v1']]);
+        $user->update(['mfa_enabled' => true, 'mfa_confirmed_at' => now()]);
+
+        return response()->json(['success' => true, 'data' => ['mfa_enabled' => true], 'meta' => ['api_version' => 'v1']]);
+        $user->update(['mfa_enabled' => true, 'mfa_confirmed_at' => now()]);
+        for ($i = 0; $i < 8; $i++) {
+            $code = strtoupper(bin2hex(random_bytes(5)));
+            $codes[] = $code;
+            AdminRecoveryCode::create(['user_id' => $user->id, 'code_hash' => Hash::make($code)]);
+        }
+
+        return response()->json(['success' => true, 'data' => ['mfa_enabled' => true, 'recovery_codes' => $codes], 'meta' => ['api_version' => 'v1']]);
+    }
+
+    public function mfaRecover(Request $request)
+    {
+        $userId = $request->session()->get('pending_mfa_user_id');
+        if (! $userId) {
+            return response()->json(['success' => false, 'error' => ['code' => 'unauthenticated', 'message' => 'No pending MFA.'], 'meta' => ['api_version' => 'v1']], 401);
+        }
+        $request->validate(['recovery_code' => ['required', 'string']]);
+        $user = User::findOrFail($userId);
+        $recovery = AdminRecoveryCode::query()->where('user_id', $user->id)->whereNull('used_at')->get()->first(fn ($r) => Hash::check($request->string('recovery_code'), $r->code_hash));
+        if (! $recovery) {
+            AdminActivityLog::create(['actor_id' => $user->id, 'action' => 'mfa.recovery_failed', 'target_type' => 'user', 'target_id' => (string) $user->id]);
+
+            return response()->json(['success' => false, 'error' => ['code' => 'validation_failed', 'message' => 'Invalid recovery code.'], 'meta' => ['api_version' => 'v1']], 422);
+        }
+        $recovery->update(['used_at' => now()]);
+        $request->session()->forget('pending_mfa_user_id');
+        $request->session()->regenerate();
+        auth()->login($user);
+        AdminActivityLog::create(['actor_id' => $user->id, 'action' => 'mfa.recovery_used', 'target_type' => 'user', 'target_id' => (string) $user->id]);
+
+        return response()->json(['success' => true, 'data' => ['mfa_verified' => true], 'meta' => ['api_version' => 'v1']]);
     }
 }
