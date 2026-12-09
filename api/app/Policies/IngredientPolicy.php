@@ -29,7 +29,7 @@ class IngredientPolicy
 
     public function delete(User $user, Ingredient $ingredient): bool
     {
-        return false;
+        return $this->hasPermission($user, 'ingredients.update');
     }
 
     private function hasPermission(User $user, string $permission): bool

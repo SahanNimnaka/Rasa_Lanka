@@ -44,6 +44,7 @@ Owner decisions: use separate customer/admin frontends over one shared Laravel A
 | `POST /api/v1/admin/mfa/recover` | Pending-MFA session | Recover admin session with password + recovery code (**implemented in Step 4**). |
 | `POST /api/v1/admin/auth/logout` | Authenticated + MFA-verified | Invalidate admin session; audit logout (**implemented in Step 4**). |
 | `GET /api/v1/admin/me` | Authenticated + MFA-verified | Return caller's safe profile and MFA status (**implemented in Step 4**). |
+| `POST /api/v1/admin/roles/assign` | Authenticated + MFA-verified + `roles.manage` | Assign or change a user's administrative role. super_admin only. (**implemented in Step 4**). |
 | `POST /api/v1/auth/logout` (alias `POST /api/v1/logout`) | Authenticated | Invalidate the current session (**implemented in M1**). |
 | `GET /api/v1/auth/me` (aliases `GET /api/v1/me`, `GET /api/v1/user`) | Authenticated | Return caller's safe profile and relevant capability summary (**implemented in M1**). |
 | `PATCH /api/v1/me` | Authenticated | Update caller's allowed profile fields (**not implemented in M1**). |
@@ -184,3 +185,98 @@ Sanctum cookie session; CSRF required for stateful requests. Unauthenticated wri
 ### Limitations
 
 Permission matrix and media upload lifecycle remain resolved via RBAC permissions (`EnsurePermission` middleware) enforced at route and policy level. Customer management endpoints remain denied-by-default except `customers.view`/`customers.suspend` (super_admin only).
+
+## Step 4 Admin Authentication and Security (2026-12-09)
+
+### Mandatory MFA
+
+Every admin account must complete TOTP MFA enrolment before receiving a fully authenticated session. The login flow establishes a pending-MFA session only; no admin-capable session exists until MFA verification succeeds.
+
+- `POST /api/v1/admin/auth/login` — validates credentials and admin role, establishes pending-MFA session, returns `mfa_required: true`.
+- `POST /api/v1/admin/mfa/verify` — verifies TOTP code, establishes full admin session.
+- `POST /api/v1/admin/mfa/enrol` — generates TOTP secret and provisioning URI.
+- `POST /api/v1/admin/mfa/confirm` — confirms enrolment with TOTP + password, enables MFA, issues 8 recovery codes.
+- `POST /api/v1/admin/mfa/recover` — recovers session with password + single-use recovery code.
+
+Pending-MFA endpoints are outside `auth:sanctum` and operate on a session holding only `pending_mfa_user_id`. They cannot access protected customer or admin endpoints.
+
+### Recovery Codes
+
+- 8 recovery codes per admin, each with 128 bits of entropy (`bin2hex(random_bytes(16))`).
+- Codes are returned exactly once at enrolment confirmation; never persisted in plaintext.
+- Stored as bcrypt hashes only (`AdminRecoveryCode.code_hash`).
+- Single-use: `used_at` is set atomically within a database transaction using `lockForUpdate()` to prevent concurrent reuse.
+- Recovery requires password verification before code validation.
+
+### Rate Limiting
+
+| Endpoint | Limit | Scope |
+|---|---|---|
+| Admin login | 10/min | IP + normalized account identifier (SHA1 of email) |
+| MFA verify | 10/min | IP + pending user ID |
+| MFA enrol | 10/min | IP + pending user ID |
+| MFA confirm | 10/min | IP + pending user ID |
+| MFA recover | 10/min | IP + pending user ID |
+
+Login failures use a generic "Invalid credentials" message regardless of whether the account exists, preventing user enumeration. Rate limiting uses both IP-based and account-based keys so distributed brute-force attacks cannot trivially bypass limits by rotating IPs.
+
+### RBAC Permission Matrix
+
+| Permission | super_admin | content_admin | support_admin | customer |
+|---|---|---|---|---|
+| dashboard.view | yes | yes | yes | no |
+| admin.profile.view | yes | yes | yes | no |
+| admin.profile.update | yes | yes | yes | no |
+| customers.view | yes | no | yes | no |
+| customers.suspend | yes | no | no | no |
+| recipes.view | yes | yes | no | no |
+| recipes.create | yes | yes | no | no |
+| recipes.update | yes | yes | no | no |
+| recipes.archive | yes | yes | no | no |
+| recipes.publish | yes | yes | no | no |
+| ingredients.view | yes | yes | no | no |
+| ingredients.create | yes | yes | no | no |
+| ingredients.update | yes | yes | no | no |
+| categories.view | yes | yes | no | no |
+| categories.update_display | yes | yes | no | no |
+| media.view | yes | yes | no | no |
+| media.upload | yes | yes | no | no |
+| media.publish | yes | yes | no | no |
+| settings.view | yes | no | no | no |
+| settings.update | yes | no | no | no |
+| audit.view | yes | no | no | no |
+| roles.manage | yes | no | no | no |
+
+- Deny-by-default: no permission = no access.
+- Only `super_admin` can assign administrative roles via `POST /api/v1/admin/roles/assign` (requires `roles.manage`).
+- Self-role-assignment is rejected.
+- Customers cannot be elevated to administrative roles by non-`super_admin` actors.
+- Arbitrary role creation is not supported; only the four approved roles exist.
+
+### Audit Logging
+
+All admin authentication, MFA, recovery, role assignment, and sensitive CRUD operations are recorded in `admin_activity_logs`:
+
+- `admin.login_initiated`, `admin.login_failed`, `admin.login_denied`, `admin.login_rate_limited`, `admin.logout`
+- `mfa.verify_rate_limited`, `mfa.failed`, `mfa.success`, `mfa.enrol_initiated`, `mfa.enrol_confirmed`
+- `mfa.recovery_failed`, `mfa.recovery_used`
+- `role.assign` (with previous and new role)
+- `recipe.create`, `recipe.update`, `recipe.archive`, `recipe.delete`
+- `ingredient.create`, `ingredient.update`, `ingredient.delete`
+
+Audit log entries record actor ID, action, target type/ID, and non-sensitive context. Passwords, MFA secrets, and recovery codes are never logged.
+
+### Protected Endpoint Summary
+
+All admin write routes require `auth` + `mfa.verified` + `permission:X` middleware:
+- `POST /api/v1/recipes` — `recipes.create`
+- `PUT/PATCH /api/v1/recipes/{recipe}` — `recipes.update`
+- `DELETE /api/v1/recipes/{recipe}` — `recipes.archive`
+- `POST /api/v1/ingredients` — `ingredients.create`
+- `PUT/PATCH /api/v1/ingredients/{ingredient}` — `ingredients.update`
+- `DELETE /api/v1/ingredients/{ingredient}` — `ingredients.update`
+- `POST /api/v1/admin/roles/assign` — `roles.manage`
+
+Admin profile and logout require `admin.profile.view`:
+- `GET /api/v1/admin/me`
+- `POST /api/v1/admin/auth/logout`

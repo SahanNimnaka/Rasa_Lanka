@@ -291,7 +291,7 @@ paths:
     get:
       tags: [AdminAuth]
       summary: Get current admin profile
-      description: Returns the caller's safe profile including MFA status. Requires MFA-verified session.
+      description: Returns the caller's safe profile including MFA status. Requires MFA-verified session and admin.profile.view permission.
       operationId: getCurrentAdmin
       responses:
         '200':
@@ -304,6 +304,39 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /api/v1/admin/roles/assign:
+    post:
+      tags: [AdminAuth]
+      summary: Assign or change a user's administrative role
+      description: |
+        Assigns or changes a user's administrative role. Only super_admin
+        may assign administrative roles. Requires roles.manage permission.
+        Self-role-assignment is rejected. Customers cannot be elevated to
+        administrative roles by non-super_admin actors.
+      operationId: assignAdminRole
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignRoleRequest'
+      responses:
+        '200':
+          description: Role assigned successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignRoleResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '422':
+          $ref: '#/components/responses/ValidationError'
   /api/v1/admin/mfa/verify:
     post:
       tags: [AdminMFA]
@@ -610,6 +643,12 @@ components:
             $ref: '#/components/schemas/ErrorResponse'
     RateLimited:
       description: Too many attempts
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Authenticated but unauthorized
       content:
         application/json:
           schema:
@@ -1023,5 +1062,35 @@ components:
           type: string
           minLength: 32
           maxLength: 32
+    AssignRoleRequest:
+      type: object
+      required: [target_user_id, role_key]
+      properties:
+        target_user_id:
+          type: integer
+          description: ID of the target user whose role is being assigned.
+        role_key:
+          type: string
+          enum: [super_admin, content_admin, support_admin, customer]
+          description: The role to assign. Only the four approved roles are supported.
+    AssignRoleResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [user_id, previous_role, new_role]
+          properties:
+            user_id:
+              type: integer
+            previous_role:
+              type: string
+            new_role:
+              type: string
+        meta:
+          $ref: '#/components/schemas/Meta'
 
 # Step 3.1: full OpenAPI path expansion deferred; implemented routes are enumerated in API_DESIGN.md and STEP_3 report.

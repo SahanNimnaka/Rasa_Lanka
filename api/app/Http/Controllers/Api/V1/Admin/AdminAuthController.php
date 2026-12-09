@@ -5,24 +5,46 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AdminActivityLog;
 use App\Models\AdminRecoveryCode;
+use App\Models\Role;
 use App\Models\User;
 use App\Services\TotpService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 class AdminAuthController extends Controller
 {
+    private const LOGIN_RATE_LIMIT = 10;
+
     private const MFA_RATE_LIMIT = 10;
 
     private const RECOVERY_CODE_COUNT = 8;
 
+    private function loginRateKeyIp(Request $request): string
+    {
+        return 'admin.login.ip.'.$request->ip();
+    }
+
+    private function loginRateKeyAccount(Request $request): string
+    {
+        $email = trim((string) $request->input('email'));
+        if ($email === '') {
+            return 'admin.login.account.unknown';
+        }
+
+        return 'admin.login.account.'.sha1($email);
+    }
+
     public function login(Request $request)
     {
-        $rateKey = 'admin.login.'.$request->ip();
-        if (RateLimiter::tooManyAttempts($rateKey, 10)) {
+        $rateKeyIp = $this->loginRateKeyIp($request);
+        $rateKeyAccount = $this->loginRateKeyAccount($request);
+
+        if (RateLimiter::tooManyAttempts($rateKeyIp, self::LOGIN_RATE_LIMIT)
+            || RateLimiter::tooManyAttempts($rateKeyAccount, self::LOGIN_RATE_LIMIT)) {
             AdminActivityLog::create([
                 'actor_id' => null,
                 'action' => 'admin.login_rate_limited',
@@ -31,7 +53,7 @@ class AdminAuthController extends Controller
                 'context' => ['email' => $request->input('email')],
             ]);
             throw ValidationException::withMessages([
-                'email' => ['Too many login attempts. Please try again later.'],
+                'email' => ['Invalid credentials.'],
             ]);
         }
 
@@ -42,8 +64,11 @@ class AdminAuthController extends Controller
 
         $user = User::query()->where('email', $credentials['email'])->first();
 
-        if (! $user || ! Hash::check($credentials['password'], $user->password)) {
-            RateLimiter::hit($rateKey, 60);
+        $authFailed = ! $user || ! Hash::check($credentials['password'], $user->password);
+        if ($authFailed) {
+            RateLimiter::hit($rateKeyIp, 60);
+            RateLimiter::hit($rateKeyAccount, 60);
+
             AdminActivityLog::create([
                 'actor_id' => $user?->id,
                 'action' => 'admin.login_failed',
@@ -55,7 +80,8 @@ class AdminAuthController extends Controller
             ]);
         }
 
-        RateLimiter::clear($rateKey);
+        RateLimiter::clear($rateKeyIp);
+        RateLimiter::clear($rateKeyAccount);
 
         if (! $user->assignedRole || ! $user->assignedRole->is_admin) {
             AdminActivityLog::create([
@@ -96,8 +122,11 @@ class AdminAuthController extends Controller
             return $this->unauthenticatedResponse('No pending MFA session.');
         }
 
-        $rateKey = 'admin.mfa.verify.'.(string) $userId;
-        if (RateLimiter::tooManyAttempts($rateKey, self::MFA_RATE_LIMIT)) {
+        $rateKeyIp = 'admin.mfa.verify.ip.'.$request->ip();
+        $rateKeyUser = 'admin.mfa.verify.user.'.(string) $userId;
+
+        if (RateLimiter::tooManyAttempts($rateKeyIp, self::MFA_RATE_LIMIT)
+            || RateLimiter::tooManyAttempts($rateKeyUser, self::MFA_RATE_LIMIT)) {
             AdminActivityLog::create([
                 'actor_id' => (int) $userId,
                 'action' => 'mfa.verify_rate_limited',
@@ -119,7 +148,8 @@ class AdminAuthController extends Controller
         $user = User::findOrFail((int) $userId);
 
         if (! $user->mfa_enabled || empty($user->mfa_secret)) {
-            RateLimiter::hit($rateKey, 60);
+            RateLimiter::hit($rateKeyIp, 60);
+            RateLimiter::hit($rateKeyUser, 60);
 
             return $this->failureResponse('MFA not enrolled.');
         }
@@ -127,7 +157,8 @@ class AdminAuthController extends Controller
         $secret = decrypt((string) $user->mfa_secret);
 
         if (! $totp->verify($secret, $request->string('code'))) {
-            RateLimiter::hit($rateKey, 60);
+            RateLimiter::hit($rateKeyIp, 60);
+            RateLimiter::hit($rateKeyUser, 60);
             AdminActivityLog::create([
                 'actor_id' => $user->id,
                 'action' => 'mfa.failed',
@@ -139,7 +170,8 @@ class AdminAuthController extends Controller
             ]);
         }
 
-        RateLimiter::clear($rateKey);
+        RateLimiter::clear($rateKeyIp);
+        RateLimiter::clear($rateKeyUser);
         $request->session()->forget(['pending_mfa_user_id', 'pending_mfa_email', 'mfa_attempts']);
         $request->session()->put('mfa_verified', true);
         $request->session()->put('auth_started_at', now()->timestamp);
@@ -173,8 +205,11 @@ class AdminAuthController extends Controller
             return $this->unauthenticatedResponse('No pending MFA session.');
         }
 
-        $rateKey = 'admin.mfa.enrol.'.(string) $userId;
-        if (RateLimiter::tooManyAttempts($rateKey, self::MFA_RATE_LIMIT)) {
+        $rateKeyIp = 'admin.mfa.enrol.ip.'.$request->ip();
+        $rateKeyUser = 'admin.mfa.enrol.user.'.(string) $userId;
+
+        if (RateLimiter::tooManyAttempts($rateKeyIp, self::MFA_RATE_LIMIT)
+            || RateLimiter::tooManyAttempts($rateKeyUser, self::MFA_RATE_LIMIT)) {
             throw ValidationException::withMessages([
                 'email' => ['Too many enrolment attempts. Please try again later.'],
             ]);
@@ -195,7 +230,8 @@ class AdminAuthController extends Controller
             'mfa_confirmed_at' => null,
         ]);
 
-        RateLimiter::hit($rateKey, 60);
+        RateLimiter::hit($rateKeyIp, 60);
+        RateLimiter::hit($rateKeyUser, 60);
 
         AdminActivityLog::create([
             'actor_id' => $user->id,
@@ -221,8 +257,11 @@ class AdminAuthController extends Controller
             return $this->unauthenticatedResponse('No pending MFA session.');
         }
 
-        $rateKey = 'admin.mfa.confirm.'.(string) $userId;
-        if (RateLimiter::tooManyAttempts($rateKey, self::MFA_RATE_LIMIT)) {
+        $rateKeyIp = 'admin.mfa.confirm.ip.'.$request->ip();
+        $rateKeyUser = 'admin.mfa.confirm.user.'.(string) $userId;
+
+        if (RateLimiter::tooManyAttempts($rateKeyIp, self::MFA_RATE_LIMIT)
+            || RateLimiter::tooManyAttempts($rateKeyUser, self::MFA_RATE_LIMIT)) {
             throw ValidationException::withMessages([
                 'code' => ['Too many confirmation attempts. Please try again later.'],
             ]);
@@ -236,7 +275,8 @@ class AdminAuthController extends Controller
         $user = User::findOrFail((int) $userId);
 
         if (! Hash::check($request->string('password'), $user->password)) {
-            RateLimiter::hit($rateKey, 60);
+            RateLimiter::hit($rateKeyIp, 60);
+            RateLimiter::hit($rateKeyUser, 60);
             throw ValidationException::withMessages([
                 'password' => ['Invalid password.'],
             ]);
@@ -244,7 +284,8 @@ class AdminAuthController extends Controller
 
         $secret = decrypt((string) $user->mfa_secret);
         if (! $totp->verify($secret, $request->string('code'))) {
-            RateLimiter::hit($rateKey, 60);
+            RateLimiter::hit($rateKeyIp, 60);
+            RateLimiter::hit($rateKeyUser, 60);
             throw ValidationException::withMessages([
                 'code' => ['Invalid MFA code.'],
             ]);
@@ -265,7 +306,8 @@ class AdminAuthController extends Controller
             'mfa_confirmed_at' => now(),
         ]);
 
-        RateLimiter::clear($rateKey);
+        RateLimiter::clear($rateKeyIp);
+        RateLimiter::clear($rateKeyUser);
         $request->session()->forget(['pending_mfa_user_id', 'pending_mfa_email', 'mfa_attempts']);
         $request->session()->put('mfa_verified', true);
         $request->session()->put('auth_started_at', now()->timestamp);
@@ -296,8 +338,11 @@ class AdminAuthController extends Controller
             return $this->unauthenticatedResponse('No pending MFA session.');
         }
 
-        $rateKey = 'admin.mfa.recover.'.(string) $userId;
-        if (RateLimiter::tooManyAttempts($rateKey, self::MFA_RATE_LIMIT)) {
+        $rateKeyIp = 'admin.mfa.recover.ip.'.$request->ip();
+        $rateKeyUser = 'admin.mfa.recover.user.'.(string) $userId;
+
+        if (RateLimiter::tooManyAttempts($rateKeyIp, self::MFA_RATE_LIMIT)
+            || RateLimiter::tooManyAttempts($rateKeyUser, self::MFA_RATE_LIMIT)) {
             throw ValidationException::withMessages([
                 'recovery_code' => ['Too many recovery attempts. Please try again later.'],
             ]);
@@ -311,36 +356,44 @@ class AdminAuthController extends Controller
         $user = User::findOrFail((int) $userId);
 
         if (! Hash::check($request->string('password'), $user->password)) {
-            RateLimiter::hit($rateKey, 60);
+            RateLimiter::hit($rateKeyIp, 60);
+            RateLimiter::hit($rateKeyUser, 60);
             throw ValidationException::withMessages([
                 'password' => ['Invalid password.'],
             ]);
         }
 
-        $recovery = AdminRecoveryCode::query()
-            ->where('user_id', $user->id)
-            ->whereNull('used_at')
-            ->orderBy('id')
-            ->get();
+        $matched = DB::transaction(function () use ($user, $request, $rateKeyIp, $rateKeyUser) {
+            $recovery = AdminRecoveryCode::query()
+                ->where('user_id', $user->id)
+                ->whereNull('used_at')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
 
-        $matched = $recovery->first(fn ($r) => Hash::check($request->string('recovery_code'), $r->code_hash));
+            $matched = $recovery->first(fn ($r) => Hash::check($request->string('recovery_code'), $r->code_hash));
 
-        if (! $matched) {
-            RateLimiter::hit($rateKey, 60);
-            AdminActivityLog::create([
-                'actor_id' => $user->id,
-                'action' => 'mfa.recovery_failed',
-                'target_type' => 'user',
-                'target_id' => (string) $user->id,
-            ]);
-            throw ValidationException::withMessages([
-                'recovery_code' => ['Invalid recovery code.'],
-            ]);
-        }
+            if (! $matched) {
+                RateLimiter::hit($rateKeyIp, 60);
+                RateLimiter::hit($rateKeyUser, 60);
+                AdminActivityLog::create([
+                    'actor_id' => $user->id,
+                    'action' => 'mfa.recovery_failed',
+                    'target_type' => 'user',
+                    'target_id' => (string) $user->id,
+                ]);
+                throw ValidationException::withMessages([
+                    'recovery_code' => ['Invalid recovery code.'],
+                ]);
+            }
 
-        $matched->update(['used_at' => now()]);
+            $matched->update(['used_at' => now()]);
 
-        RateLimiter::clear($rateKey);
+            return $matched;
+        });
+
+        RateLimiter::clear($rateKeyIp);
+        RateLimiter::clear($rateKeyUser);
         $request->session()->forget(['pending_mfa_user_id', 'pending_mfa_email', 'mfa_attempts']);
         $request->session()->put('mfa_verified', true);
         $request->session()->put('auth_started_at', now()->timestamp);
@@ -362,6 +415,66 @@ class AdminAuthController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'role' => $user->role,
+            ],
+            'meta' => ['api_version' => 'v1'],
+        ]);
+    }
+
+    public function assignRole(Request $request)
+    {
+        $actor = Auth::user();
+
+        $request->validate([
+            'target_user_id' => ['required', 'integer', 'exists:users,id'],
+            'role_key' => ['required', 'string', 'in:super_admin,content_admin,support_admin,customer'],
+        ]);
+
+        $targetUser = User::query()->findOrFail($request->integer('target_user_id'));
+        $requestedRole = $request->string('role_key');
+
+        // Prevent self-escalation: an admin cannot change their own role to a higher privilege.
+        if ($targetUser->id === $actor->id && $targetUser->role !== $requestedRole) {
+            throw ValidationException::withMessages([
+                'target_user_id' => ['You cannot change your own role.'],
+            ]);
+        }
+
+        // Only super_admin can assign administrative roles.
+        $adminRoles = ['super_admin', 'content_admin', 'support_admin'];
+        if (in_array($requestedRole, $adminRoles, true) && $actor->role !== 'super_admin') {
+            throw ValidationException::withMessages([
+                'role_key' => ['Only super_admin can assign administrative roles.'],
+            ]);
+        }
+
+        // Prevent customer from being elevated to admin by non-super_admin.
+        if ($targetUser->role === 'customer' && in_array($requestedRole, $adminRoles, true) && $actor->role !== 'super_admin') {
+            throw ValidationException::withMessages([
+                'role_key' => ['Only super_admin can elevate a customer to an administrative role.'],
+            ]);
+        }
+
+        $previousRole = $targetUser->role;
+        $targetUser->update(['role' => $requestedRole]);
+
+        AdminActivityLog::create([
+            'actor_id' => $actor->id,
+            'action' => 'role.assign',
+            'target_type' => 'user',
+            'target_id' => (string) $targetUser->id,
+            'context' => [
+                'previous_role' => $previousRole,
+                'new_role' => $requestedRole,
+                'target_email' => $targetUser->email,
+            ],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'user_id' => $targetUser->id,
+                'previous_role' => $previousRole,
+                'new_role' => $requestedRole,
             ],
             'meta' => ['api_version' => 'v1'],
         ]);

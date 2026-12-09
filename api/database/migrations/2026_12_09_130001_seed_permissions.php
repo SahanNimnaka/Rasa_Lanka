@@ -14,6 +14,7 @@ return new class extends Migration
             'categories.view', 'categories.update_display',
             'media.view', 'media.upload', 'media.publish',
             'settings.view', 'settings.update', 'audit.view', 'roles.manage',
+            'admin.profile.view', 'admin.profile.update',
         ];
         $now = now();
         foreach ($permissions as $key) {
@@ -22,8 +23,8 @@ return new class extends Migration
 
         $map = [
             'super_admin' => $permissions,
-            'content_admin' => ['dashboard.view', 'recipes.view', 'recipes.create', 'recipes.update', 'recipes.archive', 'recipes.publish', 'ingredients.view', 'ingredients.create', 'ingredients.update', 'categories.view', 'categories.update_display', 'media.view', 'media.upload', 'media.publish'],
-            'support_admin' => ['dashboard.view', 'customers.view'],
+            'content_admin' => ['dashboard.view', 'admin.profile.view', 'admin.profile.update', 'recipes.view', 'recipes.create', 'recipes.update', 'recipes.archive', 'recipes.publish', 'ingredients.view', 'ingredients.create', 'ingredients.update', 'categories.view', 'categories.update_display', 'media.view', 'media.upload', 'media.publish'],
+            'support_admin' => ['dashboard.view', 'admin.profile.view', 'admin.profile.update', 'customers.view'],
         ];
 
         foreach ($map as $roleKey => $perms) {

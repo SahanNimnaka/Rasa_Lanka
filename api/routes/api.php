@@ -41,8 +41,8 @@ Route::prefix('v1')->group(function () {
 
     // Fully authenticated + MFA-verified session required.
     Route::middleware([StartSession::class, 'auth', 'mfa.verified'])->group(function () {
-        Route::post('/admin/auth/logout', [AdminAuthController::class, 'logout']);
-        Route::get('/admin/me', [AdminAuthController::class, 'me']);
+        Route::post('/admin/auth/logout', [AdminAuthController::class, 'logout'])->middleware('permission:admin.profile.view');
+        Route::get('/admin/me', [AdminAuthController::class, 'me'])->middleware('permission:admin.profile.view');
 
         Route::post('/recipes', [RecipeController::class, 'store'])->middleware('permission:recipes.create');
         Route::put('/recipes/{recipe}', [RecipeController::class, 'update'])->middleware('permission:recipes.update');
@@ -51,6 +51,8 @@ Route::prefix('v1')->group(function () {
         Route::post('/ingredients', [IngredientController::class, 'store'])->middleware('permission:ingredients.create');
         Route::put('/ingredients/{ingredient}', [IngredientController::class, 'update'])->middleware('permission:ingredients.update');
         Route::patch('/ingredients/{ingredient}', [IngredientController::class, 'update'])->middleware('permission:ingredients.update');
+        Route::delete('/ingredients/{ingredient}', [IngredientController::class, 'destroy'])->middleware('permission:ingredients.update');
+        Route::post('/admin/roles/assign', [AdminAuthController::class, 'assignRole'])->middleware('permission:roles.manage');
     });
 
     Route::middleware(['auth:sanctum', EnforceAbsoluteSessionLifetime::class])->group(function () {

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Ingredient\StoreIngredientRequest;
 use App\Http\Requests\Ingredient\UpdateIngredientRequest;
 use App\Http\Resources\IngredientResource;
+use App\Models\AdminActivityLog;
 use App\Models\Ingredient;
 use Illuminate\Http\Request;
 
@@ -34,6 +35,14 @@ class IngredientController extends Controller
         $this->authorize('create', Ingredient::class);
         $ingredient = Ingredient::create($request->validated());
 
+        AdminActivityLog::create([
+            'actor_id' => auth()->id(),
+            'action' => 'ingredient.create',
+            'target_type' => 'ingredient',
+            'target_id' => (string) $ingredient->id,
+            'context' => ['canonical_name' => $ingredient->canonical_name, 'normalized_name' => $ingredient->normalized_name],
+        ]);
+
         return (new IngredientResource($ingredient))->response()->setStatusCode(201);
     }
 
@@ -42,6 +51,31 @@ class IngredientController extends Controller
         $this->authorize('update', $ingredient);
         $ingredient->update($request->validated());
 
+        AdminActivityLog::create([
+            'actor_id' => auth()->id(),
+            'action' => 'ingredient.update',
+            'target_type' => 'ingredient',
+            'target_id' => (string) $ingredient->id,
+            'context' => ['canonical_name' => $ingredient->canonical_name],
+        ]);
+
         return new IngredientResource($ingredient->fresh());
+    }
+
+    public function destroy(Ingredient $ingredient)
+    {
+        $this->authorize('delete', $ingredient);
+
+        AdminActivityLog::create([
+            'actor_id' => auth()->id(),
+            'action' => 'ingredient.delete',
+            'target_type' => 'ingredient',
+            'target_id' => (string) $ingredient->id,
+            'context' => ['canonical_name' => $ingredient->canonical_name],
+        ]);
+
+        $ingredient->delete();
+
+        return response()->noContent();
     }
 }
