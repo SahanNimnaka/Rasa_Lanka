@@ -1,34 +1,25 @@
 # RasaLanka 2.0 — Step 4 Admin Authentication and RBAC Report
 
-Status: Implementation complete; owner review pending. No Step 5 started.
+Status: Implementation complete for authorised scope; MFA and permission grants deferred pending owner approval. No Step 5 started.
 
-## Features implemented
+## Features implemented (4.1)
 
-- Admin login/logout/profile endpoints.
-- Admin role check (is_admin).
-- Deny-by-default authorization; permission matrix unresolved.
-- Customer accounts rejected from admin endpoints.
+- Admin login/logout/profile.
+- Admin role enforcement (is_admin).
+- Deny-by-default authorization.
+- Audit logging for login success/failure/denied/logout.
 
-## Files created/modified
+## MFA (4.2)
 
-- api/app/Http/Controllers/Api/V1/Admin/AdminAuthController.php
-- api/routes/api.php
+Deferred pending owner approval. No MFA implemented. Options: TOTP or WebAuthn.
 
-## Authentication architecture
+## Role/permission management (4.3)
 
-Sanctum session-cookie; admin login verifies credentials and admin role.
+Proposed matrix documented in STEP_4_PROPOSED_PERMISSION_MATRIX.md. No grants applied.
 
-## Roles and permissions
+## Administrative security & audit (4.4)
 
-Existing roles seeded; no permission grants added (deny-by-default).
-
-## MFA status
-
-Deferred pending owner approval. No MFA implemented.
-
-## Security controls
-
-Credential validation, admin role enforcement, session regeneration.
+AdminActivityLog used for login/logout events. No passwords/secrets logged.
 
 ## API endpoints
 
@@ -36,14 +27,14 @@ Credential validation, admin role enforcement, session regeneration.
 - POST /api/v1/admin/auth/logout
 - GET /api/v1/admin/me
 
-## Automated tests
+## Tests
 
 PHPUnit: 56 tests, 241 assertions PASS. Pint PASS. Composer validate PASS.
 
 ## Remaining limitations
 
 - MFA not implemented.
-- Permission matrix unresolved.
+- Permission grants unresolved.
 - Admin frontend not built.
 
 ## Confirmation
