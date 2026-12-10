@@ -90,6 +90,25 @@ export interface RecipeSource {
   evidence_notes: string | null
 }
 
+export interface RecipeMedia {
+  id: number
+  media_type: 'image' | 'video'
+  storage_key: string | null
+  external_url: string | null
+  provider_reference: string | null
+  mime_type: string | null
+  byte_size: number | null
+  duration_seconds: number | null
+  title: string | null
+  description: string | null
+  alt_text: string | null
+  sort_order: number
+  status: 'pending' | 'ready' | 'failed' | 'unpublished' | 'deleted'
+  published_at: string | null
+  created_at: string
+  updated_at: string
+}
+
 export interface Recipe {
   id: number
   source_recipe_id: string | null
@@ -107,7 +126,7 @@ export interface Recipe {
   sources: RecipeSource[]
   ingredients: RecipeIngredient[]
   instructions: RecipeInstruction[]
-  media: unknown[]
+  media: RecipeMedia[]
   validation_reviews: unknown[]
   created_at: string
   updated_at: string

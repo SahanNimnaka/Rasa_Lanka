@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\IngredientController;
 use App\Http\Controllers\Api\V1\RecipeController;
+use App\Http\Controllers\Api\V1\RecipeMediaController;
 use App\Http\Middleware\EnforceAbsoluteSessionLifetime;
 use App\Http\Middleware\RequireStatefulSession;
 use Illuminate\Session\Middleware\StartSession;
@@ -60,6 +61,14 @@ Route::prefix('v1')->group(function () {
         Route::post('/recipes/{recipe}/unpublish', [RecipeController::class, 'unpublish'])->middleware('permission:recipes.publish');
         Route::post('/recipes/{recipe}/restore', [RecipeController::class, 'restore'])->middleware('permission:recipes.archive');
         Route::delete('/recipes/{recipe}', [RecipeController::class, 'destroy'])->middleware('permission:recipes.archive');
+
+        Route::get('/recipes/{recipe}/media', [RecipeMediaController::class, 'index'])->middleware('permission:media.view');
+        Route::post('/recipes/{recipe}/media', [RecipeMediaController::class, 'store'])->middleware('permission:media.upload');
+        Route::put('/recipes/{recipe}/media/{media}', [RecipeMediaController::class, 'update'])->middleware('permission:media.upload');
+        Route::patch('/recipes/{recipe}/media/{media}', [RecipeMediaController::class, 'update'])->middleware('permission:media.upload');
+        Route::delete('/recipes/{recipe}/media/{media}', [RecipeMediaController::class, 'destroy'])->middleware('permission:media.upload');
+        Route::post('/recipes/{recipe}/media/{media}/publish', [RecipeMediaController::class, 'publish'])->middleware('permission:media.publish');
+        Route::post('/recipes/{recipe}/media/reorder', [RecipeMediaController::class, 'reorder'])->middleware('permission:media.upload');
         Route::post('/ingredients', [IngredientController::class, 'store'])->middleware('permission:ingredients.create');
         Route::put('/ingredients/{ingredient}', [IngredientController::class, 'update'])->middleware('permission:ingredients.update');
         Route::patch('/ingredients/{ingredient}', [IngredientController::class, 'update'])->middleware('permission:ingredients.update');

@@ -29,6 +29,8 @@ tags:
     description: Admin TOTP MFA enrolment, verification, confirmation, and recovery
   - name: AdminRecipes
     description: Admin recipe content management (CRUD, publish, unpublish, restore)
+  - name: AdminMedia
+    description: Admin recipe media management (images, videos, ordering)
   - name: Catalog
     description: Public catalog read contract
 security:
@@ -671,6 +673,326 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/ValidationError'
+  /api/v1/recipes/{recipe}/media:
+    get:
+      tags: [AdminMedia]
+      summary: List media for a recipe
+      description: |
+        Returns all non-deleted media (images and videos) for the recipe,
+        ordered by sort_order. Requires media.view permission.
+      operationId: listRecipeMedia
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+        - name: recipe
+          in: path
+          required: true
+          description: Stable recipe identifier
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Recipe media list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RecipeMedia'
+                  meta:
+                    $ref: '#/components/schemas/Meta'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [AdminMedia]
+      summary: Upload image or add video record
+      description: |
+        Uploads an image file (multipart) or creates a video record with an
+        external URL. Requires media.upload permission. Exactly one of
+        storage_key, external_url, or provider_reference must be set.
+      operationId: createRecipeMedia
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+        - name: recipe
+          in: path
+          required: true
+          description: Stable recipe identifier
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [media_type]
+              properties:
+                media_type:
+                  type: string
+                  enum: [image, video]
+                image:
+                  type: string
+                  format: binary
+                  description: Image file (required for image media_type)
+                external_url:
+                  type: string
+                  format: uri
+                  description: External video URL (required for video media_type)
+                provider_reference:
+                  type: string
+                  description: Provider-specific reference (e.g. YouTube video ID)
+                title:
+                  type: string
+                  maxLength: 255
+                description:
+                  type: string
+                alt_text:
+                  type: string
+                  maxLength: 255
+                  description: Alt text for images
+                sort_order:
+                  type: integer
+                  minimum: 0
+      responses:
+        '200':
+          description: Media created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    $ref: '#/components/schemas/RecipeMedia'
+                  meta:
+                    $ref: '#/components/schemas/Meta'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/recipes/{recipe}/media/{media}:
+    put:
+      tags: [AdminMedia]
+      summary: Update media metadata
+      description: |
+        Updates media title, description, alt_text, sort_order, or status.
+        Requires media.upload permission.
+      operationId: updateRecipeMedia
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+        - name: recipe
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: media
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 255
+                description:
+                  type: string
+                alt_text:
+                  type: string
+                  maxLength: 255
+                sort_order:
+                  type: integer
+                  minimum: 0
+                status:
+                  type: string
+                  enum: [pending, ready, failed, unpublished, deleted]
+      responses:
+        '200':
+          description: Media updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    $ref: '#/components/schemas/RecipeMedia'
+                  meta:
+                    $ref: '#/components/schemas/Meta'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      $ref: '#/components/paths/~1api~1v1~1recipes~1{recipe}~1media~1{media}~1put'
+    delete:
+      tags: [AdminMedia]
+      summary: Delete media
+      description: |
+        Soft-deletes media (sets status to 'deleted') and removes the stored
+        file from the public disk. Requires media.upload permission.
+      operationId: deleteRecipeMedia
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+        - name: recipe
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: media
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Media deleted
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/recipes/{recipe}/media/{media}/publish:
+    post:
+      tags: [AdminMedia]
+      summary: Publish media
+      description: |
+        Sets media status to 'ready' and published_at to now().
+        Requires media.publish permission.
+      operationId: publishRecipeMedia
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+        - name: recipe
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: media
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Media published
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    $ref: '#/components/schemas/RecipeMedia'
+                  meta:
+                    $ref: '#/components/schemas/Meta'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/recipes/{recipe}/media/reorder:
+    post:
+      tags: [AdminMedia]
+      summary: Reorder media items
+      description: |
+        Batch updates sort_order for multiple media items.
+        Requires media.upload permission.
+      operationId: reorderRecipeMedia
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+        - name: recipe
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [media]
+              properties:
+                media:
+                  type: array
+                  items:
+                    type: object
+                    required: [id, sort_order]
+                    properties:
+                      id:
+                        type: integer
+                      sort_order:
+                        type: integer
+                        minimum: 0
+      responses:
+        '200':
+          description: Media order updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                  meta:
+                    $ref: '#/components/schemas/Meta'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '404':
+          $ref: '#/components/responses/NotFound'
 components:
   securitySchemes:
     sanctumSession:
@@ -1191,5 +1513,48 @@ components:
               type: string
         meta:
           $ref: '#/components/schemas/Meta'
+
+    RecipeMedia:
+      type: object
+      required: [id, media_type, sort_order, status]
+      properties:
+        id:
+          type: integer
+        media_type:
+          type: string
+          enum: [image, video]
+        storage_key:
+          type: [string, 'null']
+        external_url:
+          type: [string, 'null']
+          format: uri
+        provider_reference:
+          type: [string, 'null']
+        mime_type:
+          type: [string, 'null']
+        byte_size:
+          type: [integer, 'null']
+        duration_seconds:
+          type: [integer, 'null']
+        title:
+          type: [string, 'null']
+        description:
+          type: [string, 'null']
+        alt_text:
+          type: [string, 'null']
+        sort_order:
+          type: integer
+        status:
+          type: string
+          enum: [pending, ready, failed, unpublished, deleted]
+        published_at:
+          type: [string, 'null']
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
 
 # Step 3.1: full OpenAPI path expansion deferred; implemented routes are enumerated in API_DESIGN.md and STEP_3 report.

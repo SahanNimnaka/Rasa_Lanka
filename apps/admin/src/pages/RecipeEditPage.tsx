@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { recipeService } from '../services'
+import { recipeService, recipeMediaService } from '../services'
 import { Card } from '../components/ui/Card'
 import { Input } from '../components/ui/Input'
 import { Button } from '../components/ui/Button'
@@ -36,6 +36,12 @@ export function RecipeEditPage() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [isLoading, setIsLoading] = useState(false)
   const [openDeleteDialog, setOpenDeleteDialog] = useState<{ index: number } | null>(null)
+  const [deleteMediaId, setDeleteMediaId] = useState<number | null>(null)
+  const [uploadingImage, setUploadingImage] = useState(false)
+  const [imageFile, setImageFile] = useState<File | null>(null)
+  const [videoUrl, setVideoUrl] = useState('')
+  const [videoTitle, setVideoTitle] = useState('')
+  const [videoDescription, setVideoDescription] = useState('')
 
   const { data: recipeData, isLoading: recipeLoading, error: recipeError } = useQuery({
     queryKey: ['recipe', recipeId],
@@ -44,6 +50,16 @@ export function RecipeEditPage() {
   })
 
   const recipe = recipeData?.data
+
+  const mediaQuery = useQuery({
+    queryKey: ['recipe-media', recipeId],
+    queryFn: () => recipeMediaService.list(recipeId),
+    enabled: !!recipeId,
+  })
+
+  const media = mediaQuery.data ?? []
+  const images = media.filter((m) => m.media_type === 'image')
+  const videos = media.filter((m) => m.media_type === 'video')
 
   const [sourceTitle, setSourceTitle] = useState(recipe?.source_title ?? '')
   const [sourceCategoryLabel, setSourceCategoryLabel] = useState(recipe?.source_category_label ?? '')
@@ -81,6 +97,55 @@ export function RecipeEditPage() {
       queryClient.invalidateQueries({ queryKey: ['recipes'] })
       queryClient.invalidateQueries({ queryKey: ['recipe', recipeId] })
       navigate(`/recipes/${data.data.id}`)
+    },
+  })
+
+  const uploadImageMutation = useMutation({
+    mutationFn: async () => {
+      if (!imageFile) throw new Error('No image selected')
+      return recipeMediaService.uploadImage(recipeId, imageFile, {
+        title: videoTitle || undefined,
+        description: videoDescription || undefined,
+      })
+    },
+    onSuccess: () => {
+      mediaQuery.refetch()
+      setImageFile(null)
+      setUploadingImage(false)
+    },
+  })
+
+  const addVideoMutation = useMutation({
+    mutationFn: () =>
+      recipeMediaService.addVideo(recipeId, {
+        external_url: videoUrl,
+        title: videoTitle || undefined,
+        description: videoDescription || undefined,
+      }),
+    onSuccess: () => {
+      mediaQuery.refetch()
+      setVideoUrl('')
+      setVideoTitle('')
+      setVideoDescription('')
+    },
+  })
+
+  const updateMediaMutation = useMutation({
+    mutationFn: ({ mediaId, payload }: { mediaId: number; payload: { title?: string; description?: string; alt_text?: string; sort_order?: number; status?: string } }) =>
+      recipeMediaService.update(recipeId, mediaId, payload),
+    onSuccess: () => {
+      mediaQuery.refetch()
+    },
+  })
+
+  const deleteMediaMutation = useMutation({
+    mutationFn: () => {
+      if (deleteMediaId === null) throw new Error('No media selected for deletion')
+      return recipeMediaService.remove(recipeId, deleteMediaId)
+    },
+    onSuccess: () => {
+      mediaQuery.refetch()
+      setDeleteMediaId(null)
     },
   })
 
@@ -138,6 +203,37 @@ export function RecipeEditPage() {
     } finally {
       setIsLoading(false)
     }
+  }
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] ?? null
+    setImageFile(file)
+  }
+
+  const handleUploadImage = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!imageFile) return
+    setUploadingImage(true)
+    try {
+      await uploadImageMutation.mutateAsync()
+    } catch (err: any) {
+      setErrors((prev) => ({ ...prev, _form: err?.message || 'Failed to upload image.' }))
+    } finally {
+      setUploadingImage(false)
+    }
+  }
+
+  const handleAddVideo = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try {
+      await addVideoMutation.mutateAsync()
+    } catch (err: any) {
+      setErrors((prev) => ({ ...prev, _form: err?.message || 'Failed to add video.' }))
+    }
+  }
+
+  const handleDeleteMedia = (id: number) => {
+    setDeleteMediaId(id)
   }
 
   if (recipeLoading || (!recipe && !recipeError)) {
@@ -366,6 +462,171 @@ export function RecipeEditPage() {
           </div>
         </Card>
 
+        <Card>
+          <h2 className="text-lg font-bold text-foreground mb-4">Media</h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+            <div className="border-2 border-dashed border-light-border rounded-control p-6 text-center hover:border-terracotta/50 transition-colors">
+              <label className="block mb-4 text-sm font-medium text-foreground">
+                Upload Recipe Image
+              </label>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                onChange={handleImageChange}
+                className="block w-full text-sm text-muted file:mr-4 file:py-2 file:px-4 file:rounded-control file:border-0 file:text-sm file:font-semibold file:bg-terracotta file:text-white hover:file:bg-terracotta/90"
+              />
+              {imageFile && (
+                <p className="mt-2 text-xs text-muted">
+                  {imageFile.name} ({Math.round(imageFile.size / 1024)} KB)
+                </p>
+              )}
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleUploadImage}
+                disabled={uploadingImage || !imageFile}
+                className="w-full mt-4"
+              >
+                {uploadingImage ? 'Uploading...' : 'Upload Image'}
+              </Button>
+            </div>
+
+            <div className="space-y-4">
+              <h3 className="text-sm font-semibold text-foreground">Add Video</h3>
+              <form onSubmit={handleAddVideo} className="space-y-3">
+                <Input
+                  label="Video URL * (YouTube, Vimeo, etc.)"
+                  value={videoUrl}
+                  onChange={(e) => setVideoUrl(e.target.value)}
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  required
+                />
+                <Input
+                  label="Video Title"
+                  value={videoTitle}
+                  onChange={(e) => setVideoTitle(e.target.value)}
+                />
+                <Input
+                  label="Description"
+                  value={videoDescription}
+                  onChange={(e) => setVideoDescription(e.target.value)}
+                />
+                <Button variant="secondary" size="sm" type="submit" className="w-auto">
+                  Add Video
+                </Button>
+              </form>
+            </div>
+          </div>
+
+          {(images.length > 0 || videos.length > 0) && (
+            <div className="space-y-4">
+              <h3 className="text-sm font-semibold text-foreground">Existing Media</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {images.map((img) => (
+                  <div
+                    key={img.id}
+                    className="border border-light-border rounded-control p-4 bg-background"
+                  >
+                    {img.storage_key ? (
+                      <img
+                        src={`${(import.meta as any).env?.VITE_API_URL || 'http://localhost:8000'}/storage/${img.storage_key}`}
+                        alt={img.alt_text || img.title || 'Recipe image'}
+                        className="w-full h-32 object-cover rounded-control mb-3"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="w-full h-32 bg-muted flex items-center justify-center rounded-control mb-3">
+                        <span className="text-xs text-muted">No preview</span>
+                      </div>
+                    )}
+                    <Input
+                      label="Title"
+                      value={img.title ?? ''}
+                      onChange={(e) =>
+                        updateMediaMutation.mutateAsync({
+                          mediaId: img.id,
+                          payload: { title: e.target.value },
+                        })
+                      }
+                    />
+                    <Input
+                      label="Alt Text"
+                      value={img.alt_text ?? ''}
+                      onChange={(e) =>
+                        updateMediaMutation.mutateAsync({
+                          mediaId: img.id,
+                          payload: { alt_text: e.target.value },
+                        })
+                      }
+                    />
+                    <div className="flex gap-2">
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={() => handleDeleteMedia(img.id)}
+                      >
+                        Delete
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+                {videos.map((vid) => (
+                  <div
+                    key={vid.id}
+                    className="border border-light-border rounded-control p-4 bg-background"
+                  >
+                    <div className="w-full h-32 bg-muted flex items-center justify-center rounded-control mb-3">
+                      <span className="text-xs text-muted">📹 Video</span>
+                    </div>
+                    <Input
+                      label="Title"
+                      value={vid.title ?? ''}
+                      onChange={(e) =>
+                        updateMediaMutation.mutateAsync({
+                          mediaId: vid.id,
+                          payload: { title: e.target.value },
+                        })
+                      }
+                    />
+                    <Input
+                      label="Description"
+                      value={vid.description ?? ''}
+                      onChange={(e) =>
+                        updateMediaMutation.mutateAsync({
+                          mediaId: vid.id,
+                          payload: { description: e.target.value },
+                        })
+                      }
+                    />
+                    <p className="text-xs text-muted mb-3">
+                      {vid.external_url || vid.provider_reference}
+                    </p>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+  if (vid.external_url) window.open(vid.external_url, '_blank')
+}}
+                      >
+                        Open
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={() => handleDeleteMedia(vid.id)}
+                      >
+                        Delete
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </Card>
+
         <div className="flex justify-end gap-2">
           <Button variant="secondary" type="button" onClick={() => navigate(`/recipes/${recipe.id}`)}>
             Cancel
@@ -392,6 +653,21 @@ export function RecipeEditPage() {
         title="Remove Ingredient"
         description="Are you sure you want to remove this ingredient?"
         confirmLabel="Remove"
+        cancelLabel="Cancel"
+        confirmVariant="danger"
+      />
+
+      <ConfirmDialog
+        isOpen={deleteMediaId !== null}
+        onClose={() => setDeleteMediaId(null)}
+        onConfirm={() => {
+          if (deleteMediaId !== null) {
+            deleteMediaMutation.mutate()
+          }
+        }}
+        title="Delete Media"
+        description="Are you sure you want to delete this media item? The file will be removed from storage."
+        confirmLabel="Delete"
         cancelLabel="Cancel"
         confirmVariant="danger"
       />

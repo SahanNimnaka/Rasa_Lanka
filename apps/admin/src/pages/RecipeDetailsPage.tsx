@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
-import { recipeService } from '../services'
+import { recipeService, recipeMediaService } from '../services'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { LoadingIndicator } from '../components/ui/LoadingIndicator'
@@ -16,6 +16,7 @@ export function RecipeDetailsPage() {
   const queryClient = useQueryClient()
 
   const [publishAction, setPublishAction] = useState<'publish' | 'unpublish' | 'archive' | 'restore' | null>(null)
+  const [deleteMediaId, setDeleteMediaId] = useState<number | null>(null)
 
   const { data: recipeData, isLoading, error } = useQuery({
     queryKey: ['recipe', recipeId],
@@ -24,6 +25,27 @@ export function RecipeDetailsPage() {
   })
 
   const recipe = recipeData?.data
+
+  const mediaQuery = useQuery({
+    queryKey: ['recipe-media', recipeId],
+    queryFn: () => recipeMediaService.list(recipeId),
+    enabled: !!recipeId,
+  })
+
+  const media = mediaQuery.data ?? []
+  const images = media.filter((m) => m.media_type === 'image')
+  const videos = media.filter((m) => m.media_type === 'video')
+
+  const deleteMediaMutation = useMutation({
+    mutationFn: () => {
+      if (deleteMediaId === null) throw new Error('No media selected for deletion')
+      return recipeMediaService.remove(recipeId, deleteMediaId)
+    },
+    onSuccess: () => {
+      mediaQuery.refetch()
+      setDeleteMediaId(null)
+    },
+  })
 
   const publishMutation = useMutation({
     mutationFn: () => recipeService.publish(recipeId),
@@ -285,6 +307,87 @@ export function RecipeDetailsPage() {
         </Card>
       )}
 
+      {(images.length > 0 || videos.length > 0) && (
+        <Card>
+          <h2 className="text-lg font-bold text-foreground mb-4">Media</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {images.map((img) => (
+              <div key={img.id} className="border border-light-border rounded-control p-3 bg-background">
+                {img.storage_key ? (
+                  <img
+                    src={`${(import.meta as any).env?.VITE_API_URL || 'http://localhost:8000'}/storage/${img.storage_key}`}
+                    alt={img.alt_text || img.title || 'Recipe image'}
+                    className="w-full h-40 object-cover rounded-control mb-2"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="w-full h-40 bg-muted flex items-center justify-center rounded-control">
+                    <span className="text-xs text-muted">No preview available</span>
+                  </div>
+                )}
+                <h3 className="text-sm font-medium text-foreground mb-1">{img.title || 'Untitled Image'}</h3>
+                {img.description && (
+                  <p className="text-xs text-muted mb-2">{img.description}</p>
+                )}
+                <div className="flex gap-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+  const url = img.storage_key
+    ? `${(import.meta as any).env?.VITE_API_URL || 'http://localhost:8000'}/storage/${img.storage_key}`
+    : img.external_url
+  if (url) window.open(url, '_blank')
+}}
+                  >
+                    Open
+                  </Button>
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    onClick={() => setDeleteMediaId(img.id)}
+                  >
+                    Delete
+                  </Button>
+                </div>
+              </div>
+            ))}
+            {videos.map((vid) => (
+              <div key={vid.id} className="border border-light-border rounded-control p-3 bg-background">
+                <div className="w-full h-40 bg-muted flex items-center justify-center rounded-control mb-2">
+                  <span className="text-xs text-muted">📹 Video</span>
+                </div>
+                <h3 className="text-sm font-medium text-foreground mb-1">{vid.title || 'Untitled Video'}</h3>
+                {vid.description && (
+                  <p className="text-xs text-muted mb-2">{vid.description}</p>
+                )}
+                <p className="text-xs text-muted mb-2">
+                  {vid.external_url || vid.provider_reference}
+                </p>
+                <div className="flex gap-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+  if (vid.external_url) window.open(vid.external_url, '_blank')
+}}
+                  >
+                    Open
+                  </Button>
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    onClick={() => setDeleteMediaId(vid.id)}
+                  >
+                    Delete
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
       <ConfirmDialog
         isOpen={!!publishAction}
         onClose={() => setPublishAction(null)}
@@ -325,6 +428,21 @@ export function RecipeDetailsPage() {
         confirmVariant={
           publishAction === 'archive' ? 'danger' : 'primary'
         }
+      />
+
+      <ConfirmDialog
+        isOpen={deleteMediaId !== null}
+        onClose={() => setDeleteMediaId(null)}
+        onConfirm={() => {
+          if (deleteMediaId !== null) {
+            deleteMediaMutation.mutate()
+          }
+        }}
+        title="Delete Media"
+        description="Are you sure you want to delete this media item? The file will be removed from storage."
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        confirmVariant="danger"
       />
     </div>
   )

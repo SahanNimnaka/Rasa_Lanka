@@ -9,6 +9,7 @@ import type {
   RecipeFormInput,
   PaginatedRecipesResponse,
   RecipeResponse,
+  RecipeMedia,
 } from '../types/admin'
 
 async function unwrap<T>(response: { data: AuthEnvelope<T> }): Promise<T> {
@@ -193,5 +194,102 @@ export const recipeService = {
       meta: { api_version: string }
     }>(`/recipes/${id}`)
     return response.data
+  },
+}
+
+export const recipeMediaService = {
+  async list(recipeId: number): Promise<RecipeMedia[]> {
+    const response = await apiClient.get<{
+      success: boolean
+      data: RecipeMedia[]
+      meta: { api_version: string }
+    }>(`/recipes/${recipeId}/media`)
+    return response.data.data
+  },
+
+  async uploadImage(recipeId: number, file: File, payload: {
+    title?: string
+    description?: string
+    alt_text?: string
+    sort_order?: number
+  }): Promise<RecipeMedia> {
+    await bootstrapCsrf()
+    const formData = new FormData()
+    formData.append('image', file)
+    formData.append('media_type', 'image')
+    if (payload.title) formData.append('title', payload.title)
+    if (payload.description) formData.append('description', payload.description)
+    if (payload.alt_text) formData.append('alt_text', payload.alt_text)
+    if (payload.sort_order !== undefined) formData.append('sort_order', String(payload.sort_order))
+
+    const response = await apiClient.post<{
+      success: boolean
+      data: RecipeMedia
+      meta: { api_version: string }
+    }>(`/recipes/${recipeId}/media`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    })
+    return response.data.data
+  },
+
+  async addVideo(recipeId: number, payload: {
+    external_url: string
+    provider_reference?: string
+    title?: string
+    description?: string
+    sort_order?: number
+  }): Promise<RecipeMedia> {
+    await bootstrapCsrf()
+    const response = await apiClient.post<{
+      success: boolean
+      data: RecipeMedia
+      meta: { api_version: string }
+    }>(`/recipes/${recipeId}/media`, {
+      media_type: 'video',
+      external_url: payload.external_url,
+      provider_reference: payload.provider_reference ?? null,
+      title: payload.title ?? null,
+      description: payload.description ?? null,
+      sort_order: payload.sort_order ?? null,
+    })
+    return response.data.data
+  },
+
+  async update(recipeId: number, mediaId: number, payload: {
+    title?: string
+    description?: string
+    alt_text?: string
+    sort_order?: number
+    status?: string
+  }): Promise<RecipeMedia> {
+    await bootstrapCsrf()
+    const response = await apiClient.put<{
+      success: boolean
+      data: RecipeMedia
+      meta: { api_version: string }
+    }>(`/recipes/${recipeId}/media/${mediaId}`, payload)
+    return response.data.data
+  },
+
+  async remove(recipeId: number, mediaId: number): Promise<void> {
+    await bootstrapCsrf()
+    await apiClient.delete(`/recipes/${recipeId}/media/${mediaId}`)
+  },
+
+  async publish(recipeId: number, mediaId: number): Promise<RecipeMedia> {
+    await bootstrapCsrf()
+    const response = await apiClient.post<{
+      success: boolean
+      data: RecipeMedia
+      meta: { api_version: string }
+    }>(`/recipes/${recipeId}/media/${mediaId}/publish`)
+    return response.data.data
+  },
+
+  async reorder(recipeId: number, media: Array<{ id: number; sort_order: number }>): Promise<void> {
+    await bootstrapCsrf()
+    await apiClient.post(`/recipes/${recipeId}/media/reorder`, { media })
   },
 }

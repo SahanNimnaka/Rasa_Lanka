@@ -353,3 +353,67 @@ Six fixed categories (read-only for admins; no create/delete/rename): Brinjal, C
 Recipe actions are recorded in `admin_activity_logs`:
 - `recipe.create`, `recipe.update`, `recipe.publish`, `recipe.unpublish`, `recipe.archive`, `recipe.restore`, `recipe.delete`
 
+## Step 7 Recipe Media Management (2026-12-10)
+
+### Media Endpoints (admin)
+
+All media endpoints require `auth:sanctum` + `mfa.verified` session plus the appropriate media permission:
+
+- `GET /api/v1/recipes/{recipe}/media` — `media.view` — list all media for a recipe (images and videos), ordered by `sort_order`
+- `POST /api/v1/recipes/{recipe}/media` — `media.upload` — upload an image or add a video record
+- `PUT/PATCH /api/v1/recipes/{recipe}/media/{media}` — `media.upload` — update media metadata (title, description, alt_text, sort_order, status)
+- `DELETE /api/v1/recipes/{recipe}/media/{media}` — `media.upload` — soft-delete media (sets status to 'deleted') and removes the stored file
+- `POST /api/v1/recipes/{recipe}/media/{media}/publish` — `media.publish` — publish media (sets status to 'ready', published_at to now)
+- `POST /api/v1/recipes/{recipe}/media/reorder` — `media.upload` — batch update sort_order for multiple media items
+
+### Image Upload
+
+- Accepted formats: JPEG, PNG, WebP, GIF
+- Maximum file size: 5 MB
+- Files stored on the `public` filesystem disk under `recipe_media/{recipe_id}/`
+- Unique filenames generated using UUID to prevent collisions
+- Original files are never overwritten; replaced images have their old file removed from storage
+- Image URLs are publicly accessible via `{APP_URL}/storage/{storage_key}`
+
+### Video Management
+
+- Initially supports external video URLs (YouTube, Vimeo, etc.)
+- Video records store `external_url` and optional `provider_reference`
+- No third-party videos are downloaded or copied
+- URLs are validated as valid URL format
+
+### Media Fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `media_type` | enum | `image` or `video` |
+| `storage_key` | string | Path on public disk for uploaded images |
+| `external_url` | string | External URL for videos |
+| `provider_reference` | string | Provider-specific reference (e.g. YouTube video ID) |
+| `mime_type` | string | MIME type of uploaded file |
+| `byte_size` | integer | File size in bytes |
+| `duration_seconds` | integer | Video duration (optional) |
+| `title` | string | Display title |
+| `description` | text | Description |
+| `alt_text` | string | Alt text for images |
+| `sort_order` | integer | Display order |
+| `status` | enum | `pending`, `ready`, `failed`, `unpublished`, `deleted` |
+| `published_at` | datetime | Publication timestamp |
+
+### Database Constraint
+
+Exactly one of `storage_key`, `external_url`, or `provider_reference` must be set (enforced by database CHECK constraint).
+
+### Audit Logging
+
+Media actions are recorded in `admin_activity_logs`:
+- `recipe.media.create`, `recipe.media.update`, `recipe.media.delete`, `recipe.media.publish`, `recipe.media.reorder`
+
+### Permission Behavior
+
+| Permission | super_admin | content_admin | support_admin | customer |
+|---|---|---|---|---|
+| media.view | yes | yes | no | no |
+| media.upload | yes | yes | no | no |
+| media.publish | yes | yes | no | no |
+
