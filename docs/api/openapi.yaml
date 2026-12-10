@@ -1,18 +1,22 @@
 openapi: 3.1.0
 info:
   title: RasaLanka Customer API
-  version: 0.1.0-m1
-  summary: Versioned customer authentication and catalog read contract
+  version: 0.2.0-step3
+  summary: Versioned customer authentication, catalog and catalog-management API
   description: |
-    Foundation contract for the RasaLanka customer API (Milestone M1).
+    Contract for the RasaLanka API.
 
     Implemented in M1: customer registration, login, logout and current-user
     retrieval using first-party Sanctum SPA cookie sessions.
 
-    Contract only in M1: catalog read surfaces. Recipe/catalog domain routes,
-    tables and data are **not implemented**, and recipe content is not approved
-    for release. Quantity and serving fields are intentionally left unfinalized
-    until the Phase 2 data review and P2-15 schema approval are complete.
+    Implemented in Step 3 (branch feature/step-3-recipe-ingredient-api, not yet
+    committed): public category and published-recipe reads, plus admin
+    recipe, ingredient-line, instruction, source and canonical-ingredient
+    management. Admin routes are deny-by-default: they require an active
+    admin-role account whose role holds `recipes.manage` or
+    `ingredients.manage` in role_permissions. No grants are seeded, and admin
+    login/MFA is not implemented. No recipe data has been imported, and no
+    publish operation exists yet.
 
     The frontend-facing paths are `/api/v1/auth/*`. The equivalent
     `/api/v1/register`, `/api/v1/login`, `/api/v1/logout`, `/api/v1/me` and
@@ -24,7 +28,9 @@ tags:
   - name: Auth
     description: First-party SPA cookie/session authentication
   - name: Catalog
-    description: Public catalog read contract (documentation only in M1)
+    description: Public category and published-recipe reads (implemented in Step 3)
+  - name: Catalog administration
+    description: Deny-by-default recipe and ingredient management (implemented in Step 3)
 security:
   - sanctumSession: []
 paths:
@@ -246,48 +252,63 @@ paths:
   /api/v1/categories:
     get:
       tags: [Catalog]
-      summary: List public categories
-      x-contract-status: contract-only
+      summary: List the six canonical categories
+      x-contract-status: implemented
       description: |
-        Contract only; not implemented in M1. Returns the approved fixed
-        six-category taxonomy in configured display order. No category
-        create/delete/rename is authorized.
+        Returns the fixed six-category taxonomy from the database in approved
+        display order (Brinjal, Chicken, Jackfruit, Parippu, Potato, Pumpkin).
+        `recipes_count` counts published recipes only. Categories cannot be
+        created, renamed or deleted through the API.
       operationId: listCategories
       security: []
       responses:
         '200':
-          description: Ordered categories
+          description: Ordered categories (not paginated)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CategoryCollectionResponse'
+  /api/v1/categories/{category}:
+    get:
+      tags: [Catalog]
+      summary: Get a category by slug
+      x-contract-status: implemented
+      operationId: getCategory
+      security: []
+      parameters:
+        - name: category
+          in: path
+          required: true
+          description: Category slug, for example `parippu`
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Category
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryItemResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /api/v1/recipes:
     get:
       tags: [Catalog]
       summary: List published recipes
-      x-contract-status: contract-only
+      x-contract-status: implemented
       description: |
-        Contract only; not implemented in M1 and no recipe content is approved
-        for release. Pagination follows the shared envelope convention.
+        Only recipes that are published and not archived are returned. Search,
+        filtering and pagination run in the database.
       operationId: listRecipes
       security: []
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PerPage'
-        - name: category
-          in: query
-          description: Approved category slug filter
-          schema:
-            type: string
-        - name: q
-          in: query
-          description: Case-insensitive recipe name search
-          schema:
-            type: string
-            maxLength: 100
+        - $ref: '#/components/parameters/CategoryFilter'
+        - $ref: '#/components/parameters/SearchQuery'
         - name: sort
           in: query
-          description: Stable sort order; allowed values are finalized with the implementation
+          description: '`name` (case-insensitive title, then id) or `newest` (published_at desc, then id desc)'
           schema:
             type: string
             enum: [name, newest]
@@ -305,21 +326,16 @@ paths:
     get:
       tags: [Catalog]
       summary: Get a published recipe
-      x-contract-status: contract-only
+      x-contract-status: implemented
       description: |
-        Contract only; not implemented in M1. Ingredient quantity fields are
-        intentionally omitted until Phase 2 quantity review and P2-15 schema
-        approval, so the response preserves source wording without freezing a
-        numeric schema.
+        Returns category, ingredient lines (ordered, with original quantity/unit
+        wording and any evidence-supported parsed quantity), ordered
+        instructions and source attribution. Draft, unpublished, archived and
+        missing recipes return 404.
       operationId: getRecipe
       security: []
       parameters:
-        - name: recipe
-          in: path
-          required: true
-          description: Stable recipe identifier or approved public slug
-          schema:
-            type: string
+        - $ref: '#/components/parameters/RecipeId'
       responses:
         '200':
           description: Published recipe detail
@@ -329,6 +345,575 @@ paths:
                 $ref: '#/components/schemas/RecipeItemResponse'
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/v1/admin/recipes:
+    get:
+      tags: [Catalog administration]
+      summary: List recipes of any status
+      x-contract-status: implemented
+      x-permission: recipes.manage
+      operationId: adminListRecipes
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/CategoryFilter'
+        - $ref: '#/components/parameters/SearchQuery'
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [name, newest, updated]
+            default: name
+        - name: publication_status
+          in: query
+          schema:
+            type: string
+            enum: [draft, published, unpublished, archived]
+        - name: validation_status
+          in: query
+          schema:
+            type: string
+            enum: [unreviewed, in_review, validated, changes_requested, rejected]
+        - name: source_recipe_id
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        '200':
+          description: Paginated admin recipe records with child counts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRecipeListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    post:
+      tags: [Catalog administration]
+      summary: Create a draft recipe, optionally with children, atomically
+      x-contract-status: implemented
+      x-permission: recipes.manage
+      operationId: adminCreateRecipe
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeCreateRequest'
+      responses:
+        '201':
+          description: Created draft recipe
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRecipeItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/admin/recipes/{recipe}:
+    parameters:
+      - $ref: '#/components/parameters/RecipeId'
+    get:
+      tags: [Catalog administration]
+      summary: Get a recipe of any status with all children
+      x-contract-status: implemented
+      x-permission: recipes.manage
+      operationId: adminGetRecipe
+      responses:
+        '200':
+          description: Admin recipe record
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRecipeItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Catalog administration]
+      summary: Partially update recipe-level fields
+      x-contract-status: implemented
+      x-permission: recipes.manage
+      description: |
+        Children (ingredients, instructions, sources) and workflow fields
+        (publication_status, validation_status, published_at, archived_at) are
+        rejected. Evidence-basis rules are checked against the resulting record.
+      operationId: adminUpdateRecipe
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeFields'
+      responses:
+        '200':
+          description: Updated recipe
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRecipeItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Catalog administration]
+      summary: Delete a draft recipe without provenance
+      x-contract-status: implemented
+      x-permission: recipes.manage
+      description: |
+        Only draft recipes with no sources, media or review records can be
+        deleted; their ingredient lines and instructions are removed with them.
+        Otherwise 409; archive instead.
+      operationId: adminDeleteRecipe
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NullItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/admin/recipes/{recipe}/archive:
+    post:
+      tags: [Catalog administration]
+      summary: Archive a recipe (idempotent)
+      x-contract-status: implemented
+      x-permission: recipes.manage
+      operationId: adminArchiveRecipe
+      parameters:
+        - $ref: '#/components/parameters/RecipeId'
+        - $ref: '#/components/parameters/XsrfToken'
+      responses:
+        '200':
+          description: Archived recipe; hidden from the public catalog, content retained
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRecipeItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/admin/recipes/{recipe}/ingredients:
+    parameters:
+      - $ref: '#/components/parameters/RecipeId'
+    get:
+      tags: [Catalog administration]
+      summary: List a recipe's ingredient lines in source order
+      x-contract-status: implemented
+      x-permission: recipes.manage
+      operationId: adminListRecipeIngredients
+      responses:
+        '200':
+          description: Ingredient lines
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRecipeIngredientCollectionResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Catalog administration]
+      summary: Add an ingredient line
+      x-contract-status: implemented
+      x-permission: recipes.manage
+      operationId: adminCreateRecipeIngredient
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeIngredientLineInput'
+      responses:
+        '201':
+          description: Created line
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRecipeIngredientItemResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/admin/recipes/{recipe}/ingredients/{ingredient}:
+    parameters:
+      - $ref: '#/components/parameters/RecipeId'
+      - name: ingredient
+        in: path
+        required: true
+        description: Ingredient-line id; must belong to the recipe (otherwise 404)
+        schema:
+          type: integer
+    patch:
+      tags: [Catalog administration]
+      summary: Partially update an ingredient line
+      x-contract-status: implemented
+      x-permission: recipes.manage
+      description: The quantity shape is validated against the line's resulting values.
+      operationId: adminUpdateRecipeIngredient
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeIngredientLineInput'
+      responses:
+        '200':
+          description: Updated line
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRecipeIngredientItemResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Catalog administration]
+      summary: Remove an ingredient line
+      x-contract-status: implemented
+      x-permission: recipes.manage
+      operationId: adminDeleteRecipeIngredient
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NullItemResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/admin/recipes/{recipe}/instructions:
+    parameters:
+      - $ref: '#/components/parameters/RecipeId'
+    get:
+      tags: [Catalog administration]
+      summary: List a recipe's instructions in source order
+      x-contract-status: implemented
+      x-permission: recipes.manage
+      operationId: adminListRecipeInstructions
+      responses:
+        '200':
+          description: Instructions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRecipeInstructionCollectionResponse'
+    post:
+      tags: [Catalog administration]
+      summary: Add an instruction
+      x-contract-status: implemented
+      x-permission: recipes.manage
+      operationId: adminCreateRecipeInstruction
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeInstructionInput'
+      responses:
+        '201':
+          description: Created instruction
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRecipeInstructionItemResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/admin/recipes/{recipe}/instructions/{instruction}:
+    parameters:
+      - $ref: '#/components/parameters/RecipeId'
+      - name: instruction
+        in: path
+        required: true
+        schema:
+          type: integer
+    patch:
+      tags: [Catalog administration]
+      summary: Partially update an instruction
+      x-contract-status: implemented
+      x-permission: recipes.manage
+      operationId: adminUpdateRecipeInstruction
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeInstructionInput'
+      responses:
+        '200':
+          description: Updated instruction
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRecipeInstructionItemResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Catalog administration]
+      summary: Remove an instruction
+      x-contract-status: implemented
+      x-permission: recipes.manage
+      operationId: adminDeleteRecipeInstruction
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NullItemResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/admin/recipes/{recipe}/sources:
+    parameters:
+      - $ref: '#/components/parameters/RecipeId'
+    get:
+      tags: [Catalog administration]
+      summary: List a recipe's sources
+      x-contract-status: implemented
+      x-permission: recipes.manage
+      operationId: adminListRecipeSources
+      responses:
+        '200':
+          description: Sources
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRecipeSourceCollectionResponse'
+    post:
+      tags: [Catalog administration]
+      summary: Add a source (sources cannot be deleted)
+      x-contract-status: implemented
+      x-permission: recipes.manage
+      operationId: adminCreateRecipeSource
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeSourceInput'
+      responses:
+        '201':
+          description: Created source
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRecipeSourceItemResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/admin/recipes/{recipe}/sources/{source}:
+    parameters:
+      - $ref: '#/components/parameters/RecipeId'
+      - name: source
+        in: path
+        required: true
+        schema:
+          type: integer
+    patch:
+      tags: [Catalog administration]
+      summary: Partially update a source
+      x-contract-status: implemented
+      x-permission: recipes.manage
+      description: At least one of source_id, source_title, source_url or source_reference must remain.
+      operationId: adminUpdateRecipeSource
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeSourceInput'
+      responses:
+        '200':
+          description: Updated source
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRecipeSourceItemResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/admin/measurement-units:
+    get:
+      tags: [Catalog administration]
+      summary: List measurement units available for parsed quantities (read-only)
+      x-contract-status: implemented
+      x-permission: recipes.manage
+      operationId: adminListMeasurementUnits
+      responses:
+        '200':
+          description: Units ordered by code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeasurementUnitCollectionResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/v1/admin/ingredients:
+    get:
+      tags: [Catalog administration]
+      summary: List canonical ingredients
+      x-contract-status: implemented
+      x-permission: ingredients.manage
+      operationId: adminListIngredients
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/SearchQuery'
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, inactive]
+      responses:
+        '200':
+          description: Paginated ingredients ordered by normalized name
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngredientListResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    post:
+      tags: [Catalog administration]
+      summary: Create a canonical ingredient
+      x-contract-status: implemented
+      x-permission: ingredients.manage
+      description: Names that normalize (case, whitespace) to an existing ingredient are rejected with 422.
+      operationId: adminCreateIngredient
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IngredientInput'
+      responses:
+        '201':
+          description: Created ingredient
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngredientItemResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/admin/ingredients/{ingredient}:
+    parameters:
+      - name: ingredient
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      tags: [Catalog administration]
+      summary: Get a canonical ingredient with its recipe-line usage count
+      x-contract-status: implemented
+      x-permission: ingredients.manage
+      operationId: adminGetIngredient
+      responses:
+        '200':
+          description: Ingredient
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngredientItemResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Catalog administration]
+      summary: Partially update a canonical ingredient
+      x-contract-status: implemented
+      x-permission: ingredients.manage
+      operationId: adminUpdateIngredient
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IngredientInput'
+      responses:
+        '200':
+          description: Updated ingredient
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngredientItemResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Catalog administration]
+      summary: Delete an unreferenced ingredient
+      x-contract-status: implemented
+      x-permission: ingredients.manage
+      description: Ingredients referenced by any recipe line return 409; mark them inactive instead.
+      operationId: adminDeleteIngredient
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NullItemResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 components:
   securitySchemes:
     sanctumSession:
@@ -370,7 +955,43 @@ components:
         session cookie itself remains HttpOnly.
       schema:
         type: string
+    RecipeId:
+      name: recipe
+      in: path
+      required: true
+      description: Numeric recipe id. Non-numeric values return 404.
+      schema:
+        type: integer
+    CategoryFilter:
+      name: category
+      in: query
+      description: Category slug filter; unknown slugs return 422
+      schema:
+        type: string
+        enum: [brinjal, chicken, jackfruit, parippu, potato, pumpkin]
+    SearchQuery:
+      name: q
+      in: query
+      description: Case-insensitive "contains" search; LIKE wildcards are matched literally
+      schema:
+        type: string
+        maxLength: 100
   responses:
+    Forbidden:
+      description: Authenticated but lacking the required permission grant
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: |
+        The operation conflicts with existing data, for example deleting a
+        non-draft recipe, a recipe with provenance, or a referenced ingredient.
+        Database integrity violations return a generic message.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
     StatefulSessionRequired:
       description: |
         The request did not arrive through the Sanctum stateful frontend
@@ -536,61 +1157,157 @@ components:
           default: false
     Category:
       type: object
-      required: [id, name, slug, display_order]
+      required: [id, slug, name, description, display_order]
       properties:
         id:
           type: integer
-        name:
-          type: string
         slug:
           type: string
+        name:
+          type: string
+        description:
+          type: [string, 'null']
         display_order:
           type: integer
-    RecipeSummary:
+        recipes_count:
+          type: integer
+          description: Published recipes only; present on category endpoints
+    QuantityKind:
+      type: string
+      enum: [exact, range, qualitative, unspecified, missing, ambiguous, unparsed]
+    Quantity:
       type: object
-      required: [id, name, slug, category]
+      description: |
+        Parsed quantity, present only when supported by evidence. `exact`
+        has a value and no upper bound; `range` has both (upper >= value);
+        every other kind has null value, upper_bound and unit. Decimals are
+        exact strings without trailing zeros.
+      required: [kind, value, upper_bound, unit]
+      properties:
+        kind:
+          $ref: '#/components/schemas/QuantityKind'
+        value:
+          type: [string, 'null']
+          examples: ['0.5']
+        upper_bound:
+          type: [string, 'null']
+        unit:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/MeasurementUnitReference'
+    MeasurementUnitReference:
+      type: object
+      required: [id, code, label, symbol]
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        label:
+          type: string
+        symbol:
+          type: [string, 'null']
+    MeasurementUnit:
+      allOf:
+        - $ref: '#/components/schemas/MeasurementUnitReference'
+        - type: object
+          properties:
+            dimension:
+              type: [string, 'null']
+    IngredientReference:
+      type: [object, 'null']
+      required: [id, name]
       properties:
         id:
           type: integer
         name:
           type: string
-        slug:
+          description: Canonical ingredient name
+    RecipeSummary:
+      type: object
+      required: [id, name, summary, category, servings_label, base_servings, yield_basis, prep_minutes, cook_minutes, total_minutes, time_basis, published_at]
+      properties:
+        id:
+          type: integer
+        name:
           type: string
+          description: display_title when set, otherwise the preserved source_title
         summary:
           type: [string, 'null']
+          description: display_description when set, otherwise source_description
         category:
           $ref: '#/components/schemas/Category'
-        image_url:
+        origin_label:
           type: [string, 'null']
-          format: uri
+        servings_label:
+          type: [string, 'null']
+          description: Source yield wording
+        base_servings:
+          type: [string, 'null']
+        yield_basis:
+          type: string
+          enum: [unknown, source_stated, assumed, interpreted, conflicting]
         prep_minutes:
           type: [integer, 'null']
         cook_minutes:
           type: [integer, 'null']
         total_minutes:
           type: [integer, 'null']
-        servings_label:
+        time_basis:
+          type: object
+          properties:
+            preparation:
+              $ref: '#/components/schemas/TimeBasis'
+            cooking:
+              $ref: '#/components/schemas/TimeBasis'
+            total:
+              $ref: '#/components/schemas/TimeBasis'
+        published_at:
           type: [string, 'null']
-          description: Source serving wording; no normalized quantity contract is approved yet
+          format: date-time
+    TimeBasis:
+      type: string
+      enum: [unknown, source_stated, derived, estimated, conflicting]
     RecipeIngredient:
       type: object
-      required: [name]
-      description: |
-        Contract placeholder. Quantity fields are intentionally not finalized
-        until Phase 2 review and P2-15 schema approval.
+      description: Public ingredient line; original source wording is always returned.
+      required: [id, order, name, ingredient, original_quantity_text, original_unit_text, quantity]
       properties:
+        id:
+          type: integer
+        order:
+          type: integer
         name:
           type: string
-        display_text:
-          type: string
-          description: Preserves source wording, including qualitative or range quantities
-      additionalProperties: false
+          description: Source ingredient wording
+        ingredient:
+          $ref: '#/components/schemas/IngredientReference'
+        original_quantity_text:
+          type: [string, 'null']
+          examples: ['to taste', '1/2 cup', 'as required']
+        original_unit_text:
+          type: [string, 'null']
+        quantity:
+          $ref: '#/components/schemas/Quantity'
+        preparation_note:
+          type: [string, 'null']
+        required_label:
+          type: [string, 'null']
     RecipeDetail:
       allOf:
         - $ref: '#/components/schemas/RecipeSummary'
         - type: object
-          required: [ingredients, instructions]
+          required: [time_text, ingredients, instructions, sources]
           properties:
+            time_text:
+              type: object
+              properties:
+                preparation:
+                  type: [string, 'null']
+                cooking:
+                  type: [string, 'null']
+                total:
+                  type: [string, 'null']
             ingredients:
               type: array
               items:
@@ -598,7 +1315,446 @@ components:
             instructions:
               type: array
               items:
-                type: string
+                type: object
+                required: [id, step, text]
+                properties:
+                  id:
+                    type: integer
+                  step:
+                    type: integer
+                  text:
+                    type: string
+            sources:
+              type: array
+              items:
+                type: object
+                required: [id, title, url]
+                properties:
+                  id:
+                    type: integer
+                  title:
+                    type: [string, 'null']
+                  url:
+                    type: [string, 'null']
+    RecipeFields:
+      type: object
+      description: |
+        Recipe-level fields. On PATCH every field is optional; `ingredients`,
+        `instructions`, `sources`, `categories`, `category_id`,
+        `publication_status`, `validation_status`, `published_at` and
+        `archived_at` are rejected. A numeric `base_servings` or `*_minutes`
+        requires its basis field to be other than `unknown`.
+      properties:
+        source_recipe_id:
+          type: [string, 'null']
+          maxLength: 100
+          description: Unique when present
+        source_title:
+          type: string
+          maxLength: 500
+        display_title:
+          type: [string, 'null']
+          maxLength: 500
+        source_category_label:
+          type: string
+          maxLength: 100
+          description: Source label kept verbatim (for example Dhal, Jack, Polos)
+        category:
+          type: string
+          enum: [brinjal, chicken, jackfruit, parippu, potato, pumpkin]
+          description: Exactly one main category
+        origin_label:
+          type: [string, 'null']
+        recipe_type_source:
+          type: [string, 'null']
+        cooking_variation_source:
+          type: [string, 'null']
+        region_source:
+          type: [string, 'null']
+        source_description:
+          type: [string, 'null']
+        display_description:
+          type: [string, 'null']
+        source_yield_text:
+          type: [string, 'null']
+        base_servings:
+          type: [number, 'null']
+          exclusiveMinimum: 0
+        yield_basis:
+          type: string
+          enum: [unknown, source_stated, assumed, interpreted, conflicting]
+        source_preparation_time_text:
+          type: [string, 'null']
+        preparation_minutes:
+          type: [integer, 'null']
+          minimum: 0
+        preparation_time_basis:
+          $ref: '#/components/schemas/TimeBasis'
+        source_cooking_time_text:
+          type: [string, 'null']
+        cooking_minutes:
+          type: [integer, 'null']
+          minimum: 0
+        cooking_time_basis:
+          $ref: '#/components/schemas/TimeBasis'
+        source_total_time_text:
+          type: [string, 'null']
+        total_minutes:
+          type: [integer, 'null']
+          minimum: 0
+        total_time_basis:
+          $ref: '#/components/schemas/TimeBasis'
+        source_method_text:
+          type: [string, 'null']
+    RecipeCreateRequest:
+      allOf:
+        - $ref: '#/components/schemas/RecipeFields'
+        - type: object
+          required: [source_title, source_category_label, category]
+          properties:
+            ingredients:
+              type: array
+              maxItems: 300
+              items:
+                $ref: '#/components/schemas/RecipeIngredientLineInput'
+            instructions:
+              type: array
+              maxItems: 300
+              items:
+                $ref: '#/components/schemas/RecipeInstructionInput'
+            sources:
+              type: array
+              maxItems: 50
+              items:
+                $ref: '#/components/schemas/RecipeSourceInput'
+    RecipeIngredientLineInput:
+      type: object
+      description: |
+        source_order and source_ingredient_name are required on create.
+        quantity_kind defaults to `unparsed`. Parsed fields must match the
+        kind (see Quantity).
+      properties:
+        source_order:
+          type: integer
+          minimum: 1
+          maximum: 32767
+        source_ingredient_name:
+          type: string
+          maxLength: 500
+        ingredient_id:
+          type: [integer, 'null']
+        source_line_id:
+          type: [string, 'null']
+          maxLength: 120
+        source_ingredient_category:
+          type: [string, 'null']
+        source_is_main_ingredient:
+          type: [boolean, 'null']
+        original_quantity_text:
+          type: [string, 'null']
+          maxLength: 500
+        original_unit_text:
+          type: [string, 'null']
+          maxLength: 255
+        quantity_kind:
+          $ref: '#/components/schemas/QuantityKind'
+        quantity_value:
+          type: [number, 'null']
+          minimum: 0
+        quantity_upper_bound:
+          type: [number, 'null']
+          minimum: 0
+        parsed_unit_id:
+          type: [integer, 'null']
+        preparation_note:
+          type: [string, 'null']
+        source_required_label:
+          type: [string, 'null']
+          maxLength: 80
+        source_notes:
+          type: [string, 'null']
+    RecipeInstructionInput:
+      type: object
+      description: source_order (unique within the recipe) and source_text are required on create.
+      properties:
+        source_order:
+          type: integer
+          minimum: 1
+          maximum: 32767
+        source_text:
+          type: string
+        display_text:
+          type: [string, 'null']
+    RecipeSourceInput:
+      type: object
+      description: At least one of source_id, source_title, source_url or source_reference is required.
+      properties:
+        source_id:
+          type: [string, 'null']
+          maxLength: 120
+        source_title:
+          type: [string, 'null']
+        source_url:
+          type: [string, 'null']
+          format: uri
+          maxLength: 2048
+          description: http or https only
+        source_workbook:
+          type: [string, 'null']
+        source_sheet:
+          type: [string, 'null']
+        source_row:
+          type: [integer, 'null']
+          minimum: 1
+        source_reference:
+          type: [string, 'null']
+        rights_status:
+          type: string
+          enum: [unreviewed, approved, restricted, unknown]
+        verified_at:
+          type: [string, 'null']
+          format: date-time
+        evidence_notes:
+          type: [string, 'null']
+    AdminRecipeIngredient:
+      type: object
+      description: Full ingredient line including source fields, source_notes and timestamps
+      additionalProperties: true
+      properties:
+        id:
+          type: integer
+        recipe_id:
+          type: integer
+        source_order:
+          type: integer
+        ingredient_id:
+          type: [integer, 'null']
+        ingredient:
+          $ref: '#/components/schemas/IngredientReference'
+        original_quantity_text:
+          type: [string, 'null']
+        original_unit_text:
+          type: [string, 'null']
+        quantity:
+          $ref: '#/components/schemas/Quantity'
+    AdminRecipeInstruction:
+      type: object
+      properties:
+        id:
+          type: integer
+        recipe_id:
+          type: integer
+        source_order:
+          type: integer
+        source_text:
+          type: string
+        display_text:
+          type: [string, 'null']
+        created_at:
+          type: [string, 'null']
+          format: date-time
+        updated_at:
+          type: [string, 'null']
+          format: date-time
+    AdminRecipeSource:
+      allOf:
+        - $ref: '#/components/schemas/RecipeSourceInput'
+        - type: object
+          properties:
+            id:
+              type: integer
+            recipe_id:
+              type: integer
+            created_at:
+              type: [string, 'null']
+              format: date-time
+            updated_at:
+              type: [string, 'null']
+              format: date-time
+    AdminRecipe:
+      allOf:
+        - $ref: '#/components/schemas/RecipeFields'
+        - type: object
+          properties:
+            id:
+              type: integer
+            category:
+              $ref: '#/components/schemas/Category'
+            validation_status:
+              type: string
+              enum: [unreviewed, in_review, validated, changes_requested, rejected]
+            publication_status:
+              type: string
+              enum: [draft, published, unpublished, archived]
+            published_at:
+              type: [string, 'null']
+              format: date-time
+            archived_at:
+              type: [string, 'null']
+              format: date-time
+            ingredients_count:
+              type: integer
+            instructions_count:
+              type: integer
+            sources_count:
+              type: integer
+            ingredients:
+              type: array
+              description: Present on single-recipe responses
+              items:
+                $ref: '#/components/schemas/AdminRecipeIngredient'
+            instructions:
+              type: array
+              items:
+                $ref: '#/components/schemas/AdminRecipeInstruction'
+            sources:
+              type: array
+              items:
+                $ref: '#/components/schemas/AdminRecipeSource'
+    Ingredient:
+      type: object
+      properties:
+        id:
+          type: integer
+        canonical_name:
+          type: string
+        normalized_name:
+          type: string
+          description: Server-derived (lower-case, collapsed whitespace); unique
+        description:
+          type: [string, 'null']
+        status:
+          type: string
+          enum: [active, inactive]
+        recipe_lines_count:
+          type: integer
+        created_at:
+          type: [string, 'null']
+          format: date-time
+        updated_at:
+          type: [string, 'null']
+          format: date-time
+    IngredientInput:
+      type: object
+      description: canonical_name is required on create; normalized_name is server-derived and rejected if sent.
+      properties:
+        canonical_name:
+          type: string
+          maxLength: 255
+        description:
+          type: [string, 'null']
+          maxLength: 2000
+        status:
+          type: string
+          enum: [active, inactive]
+    CategoryItemResponse:
+      allOf:
+        - $ref: '#/components/schemas/GenericItemEnvelope'
+        - properties:
+            data:
+              $ref: '#/components/schemas/Category'
+    AdminRecipeItemResponse:
+      description: data is an AdminRecipe
+      allOf:
+        - $ref: '#/components/schemas/GenericItemEnvelope'
+        - properties:
+            data:
+              $ref: '#/components/schemas/AdminRecipe'
+    AdminRecipeListResponse:
+      allOf:
+        - $ref: '#/components/schemas/GenericListEnvelope'
+        - properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/AdminRecipe'
+    AdminRecipeIngredientItemResponse:
+      allOf:
+        - $ref: '#/components/schemas/GenericItemEnvelope'
+        - properties:
+            data:
+              $ref: '#/components/schemas/AdminRecipeIngredient'
+    AdminRecipeIngredientCollectionResponse:
+      allOf:
+        - $ref: '#/components/schemas/GenericItemEnvelope'
+        - properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/AdminRecipeIngredient'
+    AdminRecipeInstructionItemResponse:
+      allOf:
+        - $ref: '#/components/schemas/GenericItemEnvelope'
+        - properties:
+            data:
+              $ref: '#/components/schemas/AdminRecipeInstruction'
+    AdminRecipeInstructionCollectionResponse:
+      allOf:
+        - $ref: '#/components/schemas/GenericItemEnvelope'
+        - properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/AdminRecipeInstruction'
+    AdminRecipeSourceItemResponse:
+      allOf:
+        - $ref: '#/components/schemas/GenericItemEnvelope'
+        - properties:
+            data:
+              $ref: '#/components/schemas/AdminRecipeSource'
+    AdminRecipeSourceCollectionResponse:
+      allOf:
+        - $ref: '#/components/schemas/GenericItemEnvelope'
+        - properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/AdminRecipeSource'
+    MeasurementUnitCollectionResponse:
+      allOf:
+        - $ref: '#/components/schemas/GenericItemEnvelope'
+        - properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/MeasurementUnit'
+    IngredientItemResponse:
+      allOf:
+        - $ref: '#/components/schemas/GenericItemEnvelope'
+        - properties:
+            data:
+              $ref: '#/components/schemas/Ingredient'
+    IngredientListResponse:
+      allOf:
+        - $ref: '#/components/schemas/GenericListEnvelope'
+        - properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Ingredient'
+    GenericItemEnvelope:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data: {}
+        meta:
+          $ref: '#/components/schemas/Meta'
+    GenericListEnvelope:
+      type: object
+      required: [success, data, links, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: array
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+        meta:
+          $ref: '#/components/schemas/Meta'
     UserItemResponse:
       type: object
       required: [success, data, meta]

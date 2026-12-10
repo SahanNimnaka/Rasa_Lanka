@@ -1,8 +1,8 @@
 # RasaLanka 2.0 — Repository Structure
 
-**Status (verified 2026-12-09):** Customer PWA lint, tests and build pass. The local Laravel API has an M1 customer-auth foundation (stateful Sanctum sessions, CSRF, role-safe registration, `/api/v1` envelope). Email verification/password reset, admin application, and recipe-domain API remain unimplemented. CI is active; its only remote run passed on the committed baseline, not the current uncommitted worktree.
+**Status (2026-12-10, branch `feature/step-3-recipe-ingredient-api`, uncommitted):** The local Laravel API has the M1 customer-auth foundation (stateful Sanctum sessions, CSRF, role-safe registration, `/api/v1` envelope), the Step 2 database foundation (commit `53da3e3`), and the Step 3 recipe/ingredient API (public catalog reads plus deny-by-default catalog management). Email verification/password reset, admin login/MFA, the admin application, pantry, recommendations and media remain unimplemented. CI has not run on the Step 2 or Step 3 changes.
 
-The tree below is a simplified target/current map. The customer app has source, tests, assets, PWA configuration, manifests, lockfile, and installed dependencies. The API has a Laravel scaffold, Composer lock/vendor, Sanctum, framework/Sanctum baseline migrations, customer auth routes, and an OpenAPI foundation for auth plus contract-only catalog reads; recipe/catalog/pantry domain routes and tables are absent. Admin contains a pending-status README only.
+The tree below is a simplified target/current map. The customer app has source, tests, assets, PWA configuration, manifests, lockfile, and installed dependencies; its recipe screens still read local mock data. The API has a Laravel scaffold, Sanctum, baseline and Step 2 migrations, customer auth routes, the Step 3 catalog routes, and an OpenAPI contract. Pantry, recommendation and media routes are absent. Admin contains a pending-status README only.
 
 ```text
 Rasa_Lanka/
@@ -14,7 +14,7 @@ Rasa_Lanka/
 │   │   ├── package.json
 │   │   └── package-lock.json
 │   └── admin/README.md              # Pending; no admin app implemented
-├── api/                             # Laravel API; auth foundation present; recipe domain pending
+├── api/                             # Laravel API; auth, Step 2 schema, Step 3 catalog API
 ├── data/recipes/
 │   ├── reports/                     # Reconciliation and workbook audit reports
 │   └── source-copies/               # Preserved source workbook copies
@@ -56,6 +56,23 @@ Keep route/layout code separate from API contracts, data fetching, form schemas,
 - `tests/Feature`: API/auth/RBAC/upload/validation behavior; `tests/Unit`: focused domain calculations/ports.
 
 Avoid creating a generic repository layer for every Eloquent model unless it provides actual abstraction value.
+
+### Current API layout (Step 3)
+
+```text
+api/app/
+├── Http/Controllers/Api/V1/          # AuthController (M1); CategoryController, RecipeController (public catalog)
+│   └── Admin/                        # Recipe, RecipeIngredient, RecipeInstruction, RecipeSource, Ingredient, MeasurementUnit
+├── Http/Requests/{Auth,Catalog,Admin}/   # Form Requests: list queries and catalog writes
+├── Http/Resources/Catalog/           # Public representations (no review-only or provenance-internal fields)
+├── Http/Resources/Admin/             # Full administrative representations
+├── Validation/                       # Shared recipe, ingredient-line, instruction and source rule sets
+├── Queries/RecipeListQuery.php       # Database-side search, filter and allow-listed sort
+├── Support/                          # DecimalString, CaseInsensitiveSearch, AdminActivity (audit log)
+└── Providers/AppServiceProvider.php  # manage-recipes / manage-ingredients gates; numeric route patterns
+```
+
+Authorization currently uses two gates rather than per-model policies, because no action-by-action permission matrix is approved. See [API_DESIGN.md](../api/API_DESIGN.md#step-3-recipe-and-ingredient-api-implemented).
 
 ## Repository/package management
 

@@ -51,4 +51,26 @@ class User extends Authenticatable
     {
         return $this->hasMany(RecipeValidationReview::class, 'reviewer_id');
     }
+
+    /**
+     * Deny-by-default permission check: the account must be active, its role
+     * must be an admin role, and that role must hold an explicit grant in
+     * role_permissions. Customers never pass this check.
+     */
+    public function hasPermission(string $permission): bool
+    {
+        $status = $this->account_status
+            ?? static::query()->whereKey($this->getKey())->value('account_status');
+
+        if ($status !== 'active' || ! is_string($this->role) || $this->role === self::ROLE_CUSTOMER) {
+            return false;
+        }
+
+        return Permission::query()
+            ->where('key', $permission)
+            ->whereHas('roles', fn ($query) => $query
+                ->where('roles.key', $this->role)
+                ->where('roles.is_admin', true))
+            ->exists();
+    }
 }

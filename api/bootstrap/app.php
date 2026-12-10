@@ -1,12 +1,15 @@
 <?php
 
 use App\Http\Responses\ApiResponse;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -24,6 +27,25 @@ return Application::configure(basePath: dirname(__DIR__))
         );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Never reveal model class names or identifiers in API 404 messages.
+        $exceptions->render(function (NotFoundHttpException $exception, Request $request) {
+            if ($request->is('api', 'api/*') && $exception->getPrevious() instanceof ModelNotFoundException) {
+                return response()->json(['message' => 'The requested resource was not found.'], 404);
+            }
+
+            return null;
+        });
+
+        // Integrity-constraint violations (SQLSTATE class 23) become a safe 409
+        // without exposing SQL, table or constraint details.
+        $exceptions->render(function (QueryException $exception, Request $request) {
+            if ($request->is('api', 'api/*') && str_starts_with((string) $exception->getCode(), '23')) {
+                return response()->json(['message' => 'The request conflicts with existing related data.'], 409);
+            }
+
+            return null;
+        });
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request, Throwable $exception): bool => $request->is('api', 'api/*') || $request->expectsJson(),
         );
