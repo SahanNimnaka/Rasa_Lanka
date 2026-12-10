@@ -87,7 +87,11 @@ All routes below require admin authentication plus appropriate role/permission a
 |---|---|
 | `/api/v1/admin/dashboard` | `GET` approved aggregate metrics. |
 | `/api/v1/admin/customers` | `GET` paginated/search, `GET` detail, and explicitly approved state/action routes. Avoid unrestricted customer deletion. |
-| `/api/v1/admin/recipes` | List/search, create, read, update, archive/restore as approved, publish/unpublish. |
+| `/api/v1/admin/recipes` | List/search (all publication statuses), create, read, update, archive/restore, publish/unpublish. |
+| `/api/v1/admin/recipes/{recipe}/ingredients` | List/create/update/delete ingredient lines (quantity-shape validated). |
+| `/api/v1/admin/recipes/{recipe}/instructions` | List/create/update/delete ordered instruction steps. |
+| `/api/v1/admin/recipes/{recipe}/sources` | List/create/update source provenance records. |
+| `/api/v1/admin/measurement-units` | Read-only list of measurement units for parsed quantities. |
 | `/api/v1/admin/ingredients` | CRUD, active/deactivate, approved alias management. |
 | `/api/v1/admin/categories` | Proposed list/read and display-order/descriptive-display-detail edits over the fixed six customer-facing categories: Brinjal, Chicken, Jackfruit, Parippu, Potato, Pumpkin. Each recipe has exactly one main category. Jack and Polos source records map under Jackfruit while preserving source identity. No category create/delete/rename is authorized. |
 | `/api/v1/admin/recipes/{recipe}/videos` | Add/list/update/reorder/publish/unpublish/replace/delete multiple video records per recipe. |

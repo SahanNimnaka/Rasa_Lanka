@@ -37,6 +37,21 @@ class RecipePolicy
         return $this->hasPermission($user, 'recipes.archive');
     }
 
+    public function publish(User $user, Recipe $recipe): bool
+    {
+        return $this->hasPermission($user, 'recipes.publish');
+    }
+
+    public function unpublish(User $user, Recipe $recipe): bool
+    {
+        return $this->hasPermission($user, 'recipes.publish');
+    }
+
+    public function restore(User $user, Recipe $recipe): bool
+    {
+        return $this->hasPermission($user, 'recipes.archive');
+    }
+
     public function viewMedia(User $user, Recipe $recipe): bool
     {
         return $this->hasPermission($user, 'media.view');

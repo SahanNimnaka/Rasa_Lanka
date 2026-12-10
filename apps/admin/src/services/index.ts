@@ -142,7 +142,7 @@ export const recipeService = {
         next: string | null
       }
       meta: { pagination: PaginatedRecipesResponse['pagination']; api_version: string }
-    }>('/recipes', { params: filters })
+    }>('/admin/recipes', { params: filters })
     return {
       data: response.data.data,
       links: response.data.links,
@@ -152,7 +152,7 @@ export const recipeService = {
   },
 
   async get(id: number): Promise<RecipeResponse> {
-    const response = await apiClient.get<RecipeResponse>(`/recipes/${id}`)
+    const response = await apiClient.get<RecipeResponse>(`/admin/recipes/${id}`)
     return response.data
   },
 

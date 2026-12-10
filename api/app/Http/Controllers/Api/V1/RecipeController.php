@@ -5,16 +5,23 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Recipe\StoreRecipeRequest;
 use App\Http\Requests\Recipe\UpdateRecipeRequest;
+use App\Http\Resources\Catalog\RecipeDetailResource;
+use App\Http\Resources\Catalog\RecipeSummaryResource;
 use App\Http\Resources\RecipeResource;
 use App\Models\AdminActivityLog;
 use App\Models\Recipe;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class RecipeController extends Controller
 {
     public function index(Request $request)
     {
         $query = Recipe::query()->with(['category', 'sources', 'ingredients', 'instructions', 'media', 'validationReviews']);
+
+        // Public catalog: only published, non-archived recipes are ever visible.
+        // Query parameters must never allow anonymous users to override this.
+        $query->where('publication_status', 'published');
 
         if ($request->filled('category')) {
             $query->whereHas('category', fn ($q) => $q->where('slug', $request->string('category')));
@@ -28,17 +35,11 @@ class RecipeController extends Controller
             });
         }
 
-        if ($request->filled('publication_status')) {
-            $query->where('publication_status', $request->string('publication_status'));
-        } elseif ($request->boolean('published_only', true)) {
-            $query->where('publication_status', 'published');
-        }
-
         $recipes = $query->orderBy('id')->paginate(
             min((int) $request->input('per_page', 15), 100)
         );
 
-        return RecipeResource::collection($recipes);
+        return RecipeSummaryResource::collection($recipes);
     }
 
     public function show(Recipe $recipe)
@@ -46,7 +47,7 @@ class RecipeController extends Controller
         $this->authorize('view', $recipe);
         $recipe->load(['category', 'sources', 'ingredients.parsedUnit', 'ingredients.ingredient', 'instructions', 'media', 'validationReviews']);
 
-        return new RecipeResource($recipe);
+        return new RecipeDetailResource($recipe);
     }
 
     public function store(StoreRecipeRequest $request)
@@ -54,20 +55,28 @@ class RecipeController extends Controller
         $this->authorize('create', Recipe::class);
 
         $validated = $request->validated();
-        $ingredientData = $validated['ingredients'] ?? [];
-        unset($validated['ingredients']);
 
-        $recipe = Recipe::create($validated);
+        $recipe = DB::transaction(function () use ($validated): Recipe {
+            $hasIngredients = array_key_exists('ingredients', $validated);
+            $ingredientData = $hasIngredients ? $validated['ingredients'] : null;
+            unset($validated['ingredients']);
 
-        $this->saveRecipeIngredients($recipe, $ingredientData);
+            $recipe = Recipe::create($validated);
 
-        AdminActivityLog::create([
-            'actor_id' => auth()->id(),
-            'action' => 'recipe.create',
-            'target_type' => 'recipe',
-            'target_id' => (string) $recipe->id,
-            'context' => ['source_title' => $recipe->source_title, 'category_id' => $recipe->category_id],
-        ]);
+            if ($hasIngredients) {
+                $this->saveRecipeIngredients($recipe, $ingredientData);
+            }
+
+            AdminActivityLog::create([
+                'actor_id' => auth()->id(),
+                'action' => 'recipe.create',
+                'target_type' => 'recipe',
+                'target_id' => (string) $recipe->id,
+                'context' => ['source_title' => $recipe->source_title, 'category_id' => $recipe->category_id],
+            ]);
+
+            return $recipe;
+        });
 
         return (new RecipeResource($recipe->load(['category', 'sources', 'ingredients.parsedUnit', 'ingredients.ingredient', 'instructions', 'media', 'validationReviews'])))
             ->response()->setStatusCode(201);
@@ -78,26 +87,33 @@ class RecipeController extends Controller
         $this->authorize('update', $recipe);
 
         $validated = $request->validated();
-        $ingredientData = $validated['ingredients'] ?? [];
-        unset($validated['ingredients']);
 
-        $recipe->update($validated);
-        $this->saveRecipeIngredients($recipe, $ingredientData);
+        DB::transaction(function () use ($recipe, $validated): void {
+            $hasIngredients = array_key_exists('ingredients', $validated);
+            $ingredientData = $hasIngredients ? $validated['ingredients'] : null;
+            unset($validated['ingredients']);
 
-        AdminActivityLog::create([
-            'actor_id' => auth()->id(),
-            'action' => 'recipe.update',
-            'target_type' => 'recipe',
-            'target_id' => (string) $recipe->id,
-            'context' => ['source_title' => $recipe->source_title],
-        ]);
+            $recipe->update($validated);
+
+            if ($hasIngredients) {
+                $this->saveRecipeIngredients($recipe, $ingredientData);
+            }
+
+            AdminActivityLog::create([
+                'actor_id' => auth()->id(),
+                'action' => 'recipe.update',
+                'target_type' => 'recipe',
+                'target_id' => (string) $recipe->id,
+                'context' => ['source_title' => $recipe->source_title],
+            ]);
+        });
 
         return new RecipeResource($recipe->fresh()->load(['category', 'sources', 'ingredients.parsedUnit', 'ingredients.ingredient', 'instructions', 'media', 'validationReviews']));
     }
 
     public function publish(Request $request, Recipe $recipe)
     {
-        $this->authorize('update', $recipe);
+        $this->authorize('publish', $recipe);
 
         if ($recipe->publication_status === 'archived') {
             return response()->json([
@@ -125,7 +141,7 @@ class RecipeController extends Controller
 
     public function unpublish(Request $request, Recipe $recipe)
     {
-        $this->authorize('update', $recipe);
+        $this->authorize('unpublish', $recipe);
 
         $recipe->update([
             'publication_status' => 'unpublished',
@@ -145,7 +161,7 @@ class RecipeController extends Controller
 
     public function restore(Request $request, Recipe $recipe)
     {
-        $this->authorize('update', $recipe);
+        $this->authorize('restore', $recipe);
 
         if ($recipe->publication_status !== 'archived') {
             return response()->json([
