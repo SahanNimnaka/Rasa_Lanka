@@ -4,8 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class CustomerAccountLifecycleTest extends TestCase
@@ -44,9 +47,13 @@ class CustomerAccountLifecycleTest extends TestCase
             'role' => User::ROLE_CUSTOMER,
         ]);
 
-        $hash = sha1($user->getEmailForVerification());
+        $url = URL::temporarySignedRoute(
+            'verification.verify',
+            now()->addMinutes(60),
+            ['id' => $user->id, 'hash' => sha1($user->getEmailForVerification())]
+        );
 
-        $response = $this->getJson('/api/v1/auth/verify-email/'.$user->id.'/'.$hash);
+        $response = $this->getJson($url);
 
         $response
             ->assertOk()
@@ -57,7 +64,7 @@ class CustomerAccountLifecycleTest extends TestCase
         $this->assertNotNull(User::query()->where('id', $user->id)->value('email_verified_at'));
     }
 
-    public function test_email_verification_rejects_invalid_hash(): void
+    public function test_email_verification_rejects_invalid_signature(): void
     {
         $user = User::query()->create([
             'name' => 'Unverified User',
@@ -76,6 +83,102 @@ class CustomerAccountLifecycleTest extends TestCase
         $this->assertNull(User::query()->where('id', $user->id)->value('email_verified_at'));
     }
 
+    public function test_email_verification_rejects_expired_link(): void
+    {
+        $user = User::query()->create([
+            'name' => 'Unverified User',
+            'email' => 'unverified@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => User::ROLE_CUSTOMER,
+        ]);
+
+        $url = URL::temporarySignedRoute(
+            'verification.verify',
+            now()->subMinutes(1),
+            ['id' => $user->id, 'hash' => sha1($user->getEmailForVerification())]
+        );
+
+        $response = $this->getJson($url);
+
+        $response
+            ->assertUnauthorized()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('error.code', 'unauthenticated');
+
+        $this->assertNull(User::query()->where('id', $user->id)->value('email_verified_at'));
+    }
+
+    public function test_email_verification_rejects_modified_user_id(): void
+    {
+        $userA = User::query()->create([
+            'name' => 'User A',
+            'email' => 'user-a@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => User::ROLE_CUSTOMER,
+        ]);
+
+        $userB = User::query()->create([
+            'name' => 'User B',
+            'email' => 'user-b@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => User::ROLE_CUSTOMER,
+        ]);
+
+        // Generate a signed URL for user A, but attempt to verify user B's ID
+        $url = URL::temporarySignedRoute(
+            'verification.verify',
+            now()->addMinutes(60),
+            ['id' => $userA->id, 'hash' => sha1($userA->getEmailForVerification())]
+        );
+
+        // Replace user A's ID in the URL with user B's ID (signature will be invalid)
+        $tamperedUrl = str_replace('/'.$userA->id.'/', '/'.$userB->id.'/', $url);
+
+        $response = $this->getJson($tamperedUrl);
+
+        $response
+            ->assertUnauthorized()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('error.code', 'unauthenticated');
+
+        $this->assertNull(User::query()->where('id', $userB->id)->value('email_verified_at'));
+    }
+
+    public function test_email_verification_cross_user_attempt_blocked(): void
+    {
+        $userA = User::query()->create([
+            'name' => 'User A',
+            'email' => 'user-a@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => User::ROLE_CUSTOMER,
+        ]);
+
+        $userB = User::query()->create([
+            'name' => 'User B',
+            'email' => 'user-b@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => User::ROLE_CUSTOMER,
+        ]);
+
+        // Generate signed URL for user A
+        $url = URL::temporarySignedRoute(
+            'verification.verify',
+            now()->addMinutes(60),
+            ['id' => $userA->id, 'hash' => sha1($userA->getEmailForVerification())]
+        );
+
+        // Attempt to verify user B using user A's signed URL
+        $response = $this->getJson(str_replace(
+            '/'.$userA->id.'/',
+            '/'.$userB->id.'/',
+            $url
+        ));
+
+        $response->assertUnauthorized();
+        $this->assertNull(User::query()->where('id', $userB->id)->value('email_verified_at'));
+        $this->assertNull(User::query()->where('id', $userA->id)->value('email_verified_at'));
+    }
+
     public function test_email_verification_returns_already_verified_for_verified_user(): void
     {
         $user = User::query()->create([
@@ -83,12 +186,17 @@ class CustomerAccountLifecycleTest extends TestCase
             'email' => 'verified@example.com',
             'password' => Hash::make(self::PASSWORD),
             'role' => User::ROLE_CUSTOMER,
-            'email_verified_at' => now(),
         ]);
+        $user->email_verified_at = now();
+        $user->save();
 
-        $hash = sha1($user->getEmailForVerification());
+        $url = URL::temporarySignedRoute(
+            'verification.verify',
+            now()->addMinutes(60),
+            ['id' => $user->id, 'hash' => sha1($user->getEmailForVerification())]
+        );
 
-        $response = $this->getJson('/api/v1/auth/verify-email/'.$user->id.'/'.$hash);
+        $response = $this->getJson($url);
 
         $response
             ->assertOk()
@@ -98,14 +206,20 @@ class CustomerAccountLifecycleTest extends TestCase
 
     public function test_email_verification_rejects_unknown_user(): void
     {
-        $response = $this->getJson('/api/v1/auth/verify-email/999999/'.sha1('unknown@example.com'));
+        $url = URL::temporarySignedRoute(
+            'verification.verify',
+            now()->addMinutes(60),
+            ['id' => 999999, 'hash' => sha1('unknown@example.com')]
+        );
+
+        $response = $this->getJson($url);
 
         $response->assertNotFound();
     }
 
     public function test_resend_verification_email_sends_for_unverified_user(): void
     {
-        User::query()->create([
+        $user = User::query()->create([
             'name' => 'Unverified User',
             'email' => 'unverified@example.com',
             'password' => Hash::make(self::PASSWORD),
@@ -125,13 +239,14 @@ class CustomerAccountLifecycleTest extends TestCase
 
     public function test_resend_verification_email_returns_already_verified_for_verified_user(): void
     {
-        User::query()->create([
+        $user = User::query()->create([
             'name' => 'Verified User',
             'email' => 'verified@example.com',
             'password' => Hash::make(self::PASSWORD),
             'role' => User::ROLE_CUSTOMER,
-            'email_verified_at' => now(),
         ]);
+        $user->email_verified_at = now();
+        $user->save();
 
         $response = $this->stateful()->postJson('/api/v1/auth/verify-email/resend', [
             'email' => 'verified@example.com',
@@ -212,6 +327,7 @@ class CustomerAccountLifecycleTest extends TestCase
             ->assertJsonPath('meta.api_version', 'v1');
 
         $this->assertTrue(Hash::check('NewPassword123', User::query()->where('id', $user->id)->value('password')));
+        $this->assertFalse(Hash::check(self::PASSWORD, User::query()->where('id', $user->id)->value('password')));
     }
 
     public function test_password_reset_rejects_invalid_token(): void
@@ -219,6 +335,35 @@ class CustomerAccountLifecycleTest extends TestCase
         $response = $this->postJson('/api/v1/auth/password/reset', [
             'email' => 'customer@example.com',
             'token' => 'invalid-token',
+            'password' => 'NewPassword123',
+            'password_confirmation' => 'NewPassword123',
+        ]);
+
+        $response
+            ->assertUnauthorized()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('error.code', 'unauthenticated');
+    }
+
+    public function test_password_reset_rejects_expired_token(): void
+    {
+        $user = User::query()->create([
+            'name' => 'Customer',
+            'email' => 'customer@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => User::ROLE_CUSTOMER,
+        ]);
+
+        $token = Password::broker()->createToken($user);
+
+        // Expire the token by setting created_at to 2 hours ago (Laravel default expiry is 60 minutes)
+        DB::table('password_reset_tokens')
+            ->where('email', 'customer@example.com')
+            ->update(['created_at' => now()->subHours(2)]);
+
+        $response = $this->postJson('/api/v1/auth/password/reset', [
+            'email' => 'customer@example.com',
+            'token' => $token,
             'password' => 'NewPassword123',
             'password_confirmation' => 'NewPassword123',
         ]);
@@ -275,6 +420,86 @@ class CustomerAccountLifecycleTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonPath('error.code', 'validation_failed')
             ->assertJsonStructure(['error' => ['details' => ['password']]]);
+    }
+
+    public function test_login_rejects_unverified_user(): void
+    {
+        User::query()->create([
+            'name' => 'Unverified Customer',
+            'email' => 'unverified@example.com',
+            'password' => self::PASSWORD,
+            'role' => User::ROLE_CUSTOMER,
+        ]);
+
+        $response = $this->stateful()->postJson('/api/v1/auth/login', [
+            'email' => 'unverified@example.com',
+            'password' => self::PASSWORD,
+        ]);
+
+        $response
+            ->assertForbidden()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('error.code', 'unauthenticated')
+            ->assertJsonPath('error.message', 'Email address not verified. Please verify your email before logging in.');
+
+        $this->assertGuest('web');
+    }
+
+    public function test_protected_endpoint_rejects_unverified_user(): void
+    {
+        $user = User::query()->create([
+            'name' => 'Unverified Customer',
+            'email' => 'unverified@example.com',
+            'password' => self::PASSWORD,
+            'role' => User::ROLE_CUSTOMER,
+        ]);
+
+        // Unverified user cannot access /me even with session (no session created since login is blocked)
+        $this->getJson('/api/v1/auth/me')
+            ->assertUnauthorized()
+            ->assertJsonPath('error.code', 'unauthenticated');
+    }
+
+    public function test_resend_verification_email_rate_limited(): void
+    {
+        RateLimiter::clear('verification.resend');
+
+        User::query()->create([
+            'name' => 'Unverified User',
+            'email' => 'unverified@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => User::ROLE_CUSTOMER,
+        ]);
+
+        // Make 4 requests (limit is 3 per minute)
+        for ($i = 0; $i < 4; $i++) {
+            $response = $this->stateful()->postJson('/api/v1/auth/verify-email/resend', [
+                'email' => 'unverified@example.com',
+            ]);
+        }
+
+        $response->assertTooManyRequests();
+    }
+
+    public function test_password_reset_request_rate_limited(): void
+    {
+        RateLimiter::clear('password.reset.request');
+
+        User::query()->create([
+            'name' => 'Customer',
+            'email' => 'customer@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => User::ROLE_CUSTOMER,
+        ]);
+
+        // Make 4 requests (limit is 3 per minute)
+        for ($i = 0; $i < 4; $i++) {
+            $response = $this->postJson('/api/v1/auth/password/reset-request', [
+                'email' => 'customer@example.com',
+            ]);
+        }
+
+        $response->assertTooManyRequests();
     }
 
     private function stateful(): static

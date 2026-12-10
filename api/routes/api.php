@@ -89,9 +89,20 @@ Route::prefix('v1')->group(function () {
 
     // Customer account lifecycle: email verification and password reset (no session required).
     Route::group([], function () {
-        Route::get('/auth/verify-email/{id}/{hash}', [AuthController::class, 'verifyEmail']);
-        Route::post('/auth/verify-email/resend', [AuthController::class, 'resendVerificationEmail']);
-        Route::post('/auth/password/reset-request', [AuthController::class, 'sendPasswordResetLink']);
-        Route::post('/auth/password/reset', [AuthController::class, 'resetPassword']);
+        Route::get('/auth/verify-email/{id}/{hash}', [AuthController::class, 'verifyEmail'])
+            ->name('verification.verify')
+            ->middleware('throttle:email.verify');
+
+        Route::post('/auth/verify-email/resend', [AuthController::class, 'resendVerificationEmail'])
+            ->name('verification.resend')
+            ->middleware('throttle:verification.resend');
+
+        Route::post('/auth/password/reset-request', [AuthController::class, 'sendPasswordResetLink'])
+            ->name('password.reset.request')
+            ->middleware('throttle:password.reset.request');
+
+        Route::post('/auth/password/reset', [AuthController::class, 'resetPassword'])
+            ->name('password.reset')
+            ->middleware('throttle:password.reset');
     });
 });

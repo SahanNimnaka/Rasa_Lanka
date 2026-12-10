@@ -17,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -44,6 +45,27 @@ class AuthController extends Controller
             throw new AuthenticationException('The provided credentials are incorrect.');
         }
 
+        $user = $request->user();
+
+        if (! $user->hasVerifiedEmail()) {
+            Auth::guard('web')->logout();
+
+            if ($request->hasSession()) {
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
+
+            return response()->json([
+                'success' => false,
+                'error' => [
+                    'code' => 'unauthenticated',
+                    'message' => 'Email address not verified. Please verify your email before logging in.',
+                ],
+                'meta' => ['api_version' => ApiResponse::API_VERSION],
+                'request_id' => (string) Str::uuid(),
+            ], 403);
+        }
+
         $request->session()->regenerate();
         $request->session()->put('auth_started_at', now()->timestamp);
 
@@ -69,13 +91,13 @@ class AuthController extends Controller
 
     public function verifyEmail(Request $request, string $id, string $hash): JsonResponse
     {
-        $user = User::findOrFail($id);
-
-        if (! hash_equals((string) $hash, sha1($user->getEmailForVerification()))) {
-            throw new AuthenticationException('The provided verification link is invalid.');
+        if (! $request->hasValidSignature()) {
+            throw new AuthenticationException('The provided verification link is invalid or has expired.');
         }
 
-        if (! is_null($user->email_verified_at)) {
+        $user = User::findOrFail($id);
+
+        if ($user->hasVerifiedEmail()) {
             return ApiResponse::item([
                 'message' => 'Email already verified.',
             ]);
@@ -98,7 +120,7 @@ class AuthController extends Controller
             ]);
         }
 
-        if (! is_null($user->email_verified_at)) {
+        if ($user->hasVerifiedEmail()) {
             return ApiResponse::item([
                 'message' => 'Email already verified.',
             ]);

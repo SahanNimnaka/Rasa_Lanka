@@ -1271,6 +1271,8 @@ class AdminSecurityTest extends TestCase
             'role' => 'customer',
             'account_status' => 'suspended',
         ]);
+        $suspendedCustomer->email_verified_at = now();
+        $suspendedCustomer->save();
 
         $this->stateful()->postJson('/api/v1/auth/login', [
             'email' => 'suspended@example.com',
@@ -1290,6 +1292,8 @@ class AdminSecurityTest extends TestCase
             'role' => 'customer',
             'account_status' => 'active',
         ]);
+        $activeCustomer->email_verified_at = now();
+        $activeCustomer->save();
 
         $this->stateful()->postJson('/api/v1/auth/login', [
             'email' => 'active@example.com',

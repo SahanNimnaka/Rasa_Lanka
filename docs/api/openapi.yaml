@@ -9,6 +9,10 @@ info:
     Implemented in M1: customer registration, login, logout and current-user
     retrieval using first-party Sanctum SPA cookie sessions.
 
+    Customer registration no longer authenticates automatically. A verification
+    email is sent and the customer must verify their email address before they
+    can log in. Unverified customers receive HTTP 403 on login attempts.
+
     Contract only in M1: catalog read surfaces. Recipe/catalog domain routes,
     tables and data are **not implemented**, and recipe content is not approved
     for release. Quantity and serving fields are intentionally left unfinalized
@@ -23,6 +27,8 @@ servers:
 tags:
   - name: Auth
     description: First-party SPA cookie/session authentication
+  - name: AccountLifecycle
+    description: Customer email verification and password reset
   - name: AdminAuth
     description: Admin authentication with mandatory MFA enforcement
   - name: AdminMFA
@@ -53,9 +59,11 @@ paths:
       tags: [Auth]
       summary: Register a customer
       description: |
-        Creates a customer account, logs the customer in, and rotates the
-        session. The role is always assigned server-side as `customer`; any
-        client-supplied role or privilege field is ignored.
+        Creates a customer account and sends an email verification link.
+        The customer is NOT authenticated after registration; they must
+        verify their email address before they can log in. The role is
+        always assigned server-side as `customer`; any client-supplied
+        role or privilege field is ignored.
       operationId: registerCustomer
       security: []
       parameters:
@@ -85,6 +93,10 @@ paths:
     post:
       tags: [Auth]
       summary: Log in a customer
+      description: |
+        Authenticates a customer with email and password. The customer's
+        email address must be verified before login; unverified customers
+        receive HTTP 403.
       operationId: loginCustomer
       security: []
       parameters:
@@ -163,6 +175,10 @@ paths:
     post:
       tags: [Auth]
       summary: Register a customer (alias)
+      description: |
+        Creates a customer account and sends an email verification link.
+        The customer is NOT authenticated after registration; they must
+        verify their email address before they can log in.
       operationId: registerCustomerAlias
       security: []
       parameters:
@@ -192,6 +208,10 @@ paths:
     post:
       tags: [Auth]
       summary: Log in a customer (alias)
+      description: |
+        Authenticates a customer with email and password. The customer's
+        email address must be verified before login; unverified customers
+        receive HTTP 403.
       operationId: loginCustomerAlias
       security: []
       parameters:
@@ -237,6 +257,138 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '419':
           $ref: '#/components/responses/CsrfMismatch'
+  /api/v1/auth/verify-email/{id}/{hash}:
+    get:
+      tags: [AccountLifecycle]
+      summary: Verify customer email address
+      description: |
+        Verifies a customer's email address using a signed temporary link.
+        The link is sent to the customer's email after registration and
+        expires after 60 minutes. A valid signature is required; tampered
+        or expired links are rejected.
+      operationId: verifyCustomerEmail
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Customer user ID
+          schema:
+            type: integer
+        - name: hash
+          in: path
+          required: true
+          description: SHA-1 hash of the customer's email address
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Email verified successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/auth/verify-email/resend:
+    post:
+      tags: [AccountLifecycle]
+      summary: Resend email verification link
+      description: |
+        Resends the email verification link to an unverified customer.
+        Does not reveal whether the email address exists. Rate-limited.
+      operationId: resendVerificationEmail
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyEmailResendRequest'
+      responses:
+        '200':
+          description: Verification email sent or already verified
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          $ref: '#/components/responses/StatefulSessionRequired'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/auth/password/reset-request:
+    post:
+      tags: [AccountLifecycle]
+      summary: Request a password reset link
+      description: |
+        Sends a password reset link to the customer's email address.
+        Does not reveal whether the email address exists. Rate-limited.
+      operationId: requestPasswordReset
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetLinkRequest'
+      responses:
+        '200':
+          description: Password reset link sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          $ref: '#/components/responses/StatefulSessionRequired'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/auth/password/reset:
+    post:
+      tags: [AccountLifecycle]
+      summary: Reset customer password
+      description: |
+        Resets the customer's password using a valid reset token.
+        The token is single-use and expires after 60 minutes.
+        Rate-limited.
+      operationId: resetCustomerPassword
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequest'
+      responses:
+        '200':
+          description: Password reset successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/v1/admin/auth/login:
     post:
       tags: [AdminAuth]
@@ -1204,6 +1356,58 @@ components:
         remember:
           type: boolean
           default: false
+    VerifyEmailResendRequest:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 255
+    PasswordResetLinkRequest:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 255
+    PasswordResetRequest:
+      type: object
+      additionalProperties: false
+      required: [email, token, password, password_confirmation]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        token:
+          type: string
+          description: Password reset token issued by the reset-request endpoint
+        password:
+          type: string
+          minLength: 8
+          description: Must contain at least one letter and one number
+        password_confirmation:
+          type: string
+          minLength: 8
+    MessageResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required: [message]
+          properties:
+            message:
+              type: string
+        meta:
+          $ref: '#/components/schemas/Meta'
     Category:
       type: object
       required: [id, name, slug, display_order]
