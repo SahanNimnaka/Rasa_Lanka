@@ -12,6 +12,8 @@ use App\Http\Controllers\Api\V1\Admin\RecipeSourceController as AdminRecipeSourc
 use App\Http\Controllers\Api\V1\Admin\SettingsController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\Customer\RecipeHistoryController as CustomerRecipeHistoryController;
+use App\Http\Controllers\Api\V1\Customer\SavedRecipeController as CustomerSavedRecipeController;
 use App\Http\Controllers\Api\V1\IngredientController;
 use App\Http\Controllers\Api\V1\RecipeController;
 use App\Http\Controllers\Api\V1\RecipeMediaController;
@@ -124,6 +126,14 @@ Route::prefix('v1')->group(function () {
         Route::get('/user', [AuthController::class, 'me']);
         Route::get('/me', [AuthController::class, 'me']);
         Route::get('/auth/me', [AuthController::class, 'me']);
+
+        Route::get('/saved-recipes', [CustomerSavedRecipeController::class, 'index']);
+        Route::post('/saved-recipes', [CustomerSavedRecipeController::class, 'store']);
+        Route::delete('/saved-recipes/{recipe}', [CustomerSavedRecipeController::class, 'destroy']);
+
+        Route::get('/recipe-history', [CustomerRecipeHistoryController::class, 'index']);
+        Route::post('/recipe-history', [CustomerRecipeHistoryController::class, 'store']);
+        Route::delete('/recipe-history', [CustomerRecipeHistoryController::class, 'destroy']);
     });
 
     Route::middleware(['auth:sanctum'])->group(function () {
