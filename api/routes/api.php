@@ -56,6 +56,9 @@ Route::prefix('v1')->group(function () {
         Route::post('/recipes', [RecipeController::class, 'store'])->middleware('permission:recipes.create');
         Route::put('/recipes/{recipe}', [RecipeController::class, 'update'])->middleware('permission:recipes.update');
         Route::patch('/recipes/{recipe}', [RecipeController::class, 'update'])->middleware('permission:recipes.update');
+        Route::post('/recipes/{recipe}/publish', [RecipeController::class, 'publish'])->middleware('permission:recipes.publish');
+        Route::post('/recipes/{recipe}/unpublish', [RecipeController::class, 'unpublish'])->middleware('permission:recipes.publish');
+        Route::post('/recipes/{recipe}/restore', [RecipeController::class, 'restore'])->middleware('permission:recipes.archive');
         Route::delete('/recipes/{recipe}', [RecipeController::class, 'destroy'])->middleware('permission:recipes.archive');
         Route::post('/ingredients', [IngredientController::class, 'store'])->middleware('permission:ingredients.create');
         Route::put('/ingredients/{ingredient}', [IngredientController::class, 'update'])->middleware('permission:ingredients.update');

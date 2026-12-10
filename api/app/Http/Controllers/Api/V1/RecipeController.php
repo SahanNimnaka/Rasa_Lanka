@@ -28,7 +28,9 @@ class RecipeController extends Controller
             });
         }
 
-        if ($request->boolean('published_only', true)) {
+        if ($request->filled('publication_status')) {
+            $query->where('publication_status', $request->string('publication_status'));
+        } elseif ($request->boolean('published_only', true)) {
             $query->where('publication_status', 'published');
         }
 
@@ -50,7 +52,14 @@ class RecipeController extends Controller
     public function store(StoreRecipeRequest $request)
     {
         $this->authorize('create', Recipe::class);
-        $recipe = Recipe::create($request->validated());
+
+        $validated = $request->validated();
+        $ingredientData = $validated['ingredients'] ?? [];
+        unset($validated['ingredients']);
+
+        $recipe = Recipe::create($validated);
+
+        $this->saveRecipeIngredients($recipe, $ingredientData);
 
         AdminActivityLog::create([
             'actor_id' => auth()->id(),
@@ -60,18 +69,100 @@ class RecipeController extends Controller
             'context' => ['source_title' => $recipe->source_title, 'category_id' => $recipe->category_id],
         ]);
 
-        return (new RecipeResource($recipe->load(['category', 'sources', 'ingredients', 'instructions', 'media', 'validationReviews'])))
+        return (new RecipeResource($recipe->load(['category', 'sources', 'ingredients.parsedUnit', 'ingredients.ingredient', 'instructions', 'media', 'validationReviews'])))
             ->response()->setStatusCode(201);
     }
 
     public function update(UpdateRecipeRequest $request, Recipe $recipe)
     {
         $this->authorize('update', $recipe);
-        $recipe->update($request->validated());
+
+        $validated = $request->validated();
+        $ingredientData = $validated['ingredients'] ?? [];
+        unset($validated['ingredients']);
+
+        $recipe->update($validated);
+        $this->saveRecipeIngredients($recipe, $ingredientData);
 
         AdminActivityLog::create([
             'actor_id' => auth()->id(),
             'action' => 'recipe.update',
+            'target_type' => 'recipe',
+            'target_id' => (string) $recipe->id,
+            'context' => ['source_title' => $recipe->source_title],
+        ]);
+
+        return new RecipeResource($recipe->fresh()->load(['category', 'sources', 'ingredients.parsedUnit', 'ingredients.ingredient', 'instructions', 'media', 'validationReviews']));
+    }
+
+    public function publish(Request $request, Recipe $recipe)
+    {
+        $this->authorize('update', $recipe);
+
+        if ($recipe->publication_status === 'archived') {
+            return response()->json([
+                'success' => false,
+                'error' => ['code' => 'validation_failed', 'message' => 'Cannot publish an archived recipe. Restore it first.'],
+                'meta' => ['api_version' => 'v1'],
+            ], 422);
+        }
+
+        $recipe->update([
+            'publication_status' => 'published',
+            'published_at' => now(),
+        ]);
+
+        AdminActivityLog::create([
+            'actor_id' => auth()->id(),
+            'action' => 'recipe.publish',
+            'target_type' => 'recipe',
+            'target_id' => (string) $recipe->id,
+            'context' => ['source_title' => $recipe->source_title],
+        ]);
+
+        return new RecipeResource($recipe->fresh()->load(['category', 'sources', 'ingredients', 'instructions', 'media', 'validationReviews']));
+    }
+
+    public function unpublish(Request $request, Recipe $recipe)
+    {
+        $this->authorize('update', $recipe);
+
+        $recipe->update([
+            'publication_status' => 'unpublished',
+            'published_at' => null,
+        ]);
+
+        AdminActivityLog::create([
+            'actor_id' => auth()->id(),
+            'action' => 'recipe.unpublish',
+            'target_type' => 'recipe',
+            'target_id' => (string) $recipe->id,
+            'context' => ['source_title' => $recipe->source_title],
+        ]);
+
+        return new RecipeResource($recipe->fresh()->load(['category', 'sources', 'ingredients', 'instructions', 'media', 'validationReviews']));
+    }
+
+    public function restore(Request $request, Recipe $recipe)
+    {
+        $this->authorize('update', $recipe);
+
+        if ($recipe->publication_status !== 'archived') {
+            return response()->json([
+                'success' => false,
+                'error' => ['code' => 'validation_failed', 'message' => 'Only archived recipes can be restored.'],
+                'meta' => ['api_version' => 'v1'],
+            ], 422);
+        }
+
+        $recipe->update([
+            'publication_status' => 'draft',
+            'archived_at' => null,
+        ]);
+
+        AdminActivityLog::create([
+            'actor_id' => auth()->id(),
+            'action' => 'recipe.restore',
             'target_type' => 'recipe',
             'target_id' => (string) $recipe->id,
             'context' => ['source_title' => $recipe->source_title],
@@ -106,5 +197,42 @@ class RecipeController extends Controller
         ]);
 
         return response()->noContent();
+    }
+
+    private function saveRecipeIngredients(Recipe $recipe, array $ingredientData): void
+    {
+        // Remove existing ingredients not in the new set (by source_order)
+        $existingOrders = $recipe->ingredients()->pluck('source_order')->toArray();
+        $newOrders = array_filter(array_map(fn ($item) => $item['source_order'] ?? null, $ingredientData));
+
+        foreach ($existingOrders as $order) {
+            if (! in_array($order, $newOrders)) {
+                $recipe->ingredients()->where('source_order', $order)->delete();
+            }
+        }
+
+        foreach ($ingredientData as $index => $ingredient) {
+            $sourceOrder = $ingredient['source_order'] ?? ($index + 1);
+
+            $recipe->ingredients()->updateOrCreate(
+                ['recipe_id' => $recipe->id, 'source_order' => $sourceOrder],
+                [
+                    'ingredient_id' => $ingredient['ingredient_id'] ?? null,
+                    'source_line_id' => $ingredient['source_line_id'] ?? null,
+                    'source_ingredient_name' => $ingredient['source_ingredient_name'] ?? '',
+                    'source_ingredient_category' => $ingredient['source_ingredient_category'] ?? null,
+                    'source_is_main_ingredient' => $ingredient['source_is_main_ingredient'] ?? false,
+                    'original_quantity_text' => $ingredient['original_quantity_text'] ?? null,
+                    'original_unit_text' => $ingredient['original_unit_text'] ?? null,
+                    'quantity_kind' => $ingredient['quantity_kind'] ?? 'unspecified',
+                    'quantity_value' => $ingredient['quantity_value'] ?? null,
+                    'quantity_upper_bound' => $ingredient['quantity_upper_bound'] ?? null,
+                    'parsed_unit_id' => $ingredient['parsed_unit_id'] ?? null,
+                    'preparation_note' => $ingredient['preparation_note'] ?? null,
+                    'source_required_label' => $ingredient['source_required_label'] ?? null,
+                    'source_notes' => $ingredient['source_notes'] ?? null,
+                ]
+            );
+        }
     }
 }

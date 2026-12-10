@@ -87,7 +87,7 @@ All routes below require admin authentication plus appropriate role/permission a
 |---|---|
 | `/api/v1/admin/dashboard` | `GET` approved aggregate metrics. |
 | `/api/v1/admin/customers` | `GET` paginated/search, `GET` detail, and explicitly approved state/action routes. Avoid unrestricted customer deletion. |
-| `/api/v1/admin/recipes` | List/search, create, read, update, archive/delete as approved, publish/unpublish. |
+| `/api/v1/admin/recipes` | List/search, create, read, update, archive/restore as approved, publish/unpublish. |
 | `/api/v1/admin/ingredients` | CRUD, active/deactivate, approved alias management. |
 | `/api/v1/admin/categories` | Proposed list/read and display-order/descriptive-display-detail edits over the fixed six customer-facing categories: Brinjal, Chicken, Jackfruit, Parippu, Potato, Pumpkin. Each recipe has exactly one main category. Jack and Polos source records map under Jackfruit while preserving source identity. No category create/delete/rename is authorized. |
 | `/api/v1/admin/recipes/{recipe}/videos` | Add/list/update/reorder/publish/unpublish/replace/delete multiple video records per recipe. |
@@ -272,6 +272,9 @@ All admin write routes require `auth` + `mfa.verified` + `permission:X` middlewa
 - `POST /api/v1/recipes` — `recipes.create`
 - `PUT/PATCH /api/v1/recipes/{recipe}` — `recipes.update`
 - `DELETE /api/v1/recipes/{recipe}` — `recipes.archive`
+- `POST /api/v1/recipes/{recipe}/publish` — `recipes.publish` — publish a draft/unpublished recipe
+- `POST /api/v1/recipes/{recipe}/unpublish` — `recipes.publish` — unpublish a published recipe
+- `POST /api/v1/recipes/{recipe}/restore` — `recipes.archive` — restore an archived recipe to draft
 - `POST /api/v1/ingredients` — `ingredients.create`
 - `PUT/PATCH /api/v1/ingredients/{ingredient}` — `ingredients.update`
 - `DELETE /api/v1/ingredients/{ingredient}` — `ingredients.update`
@@ -322,3 +325,31 @@ Access rules:
 Suspended customers cannot access protected customer functionality. The `customer.suspension` middleware checks `account_status` on all `auth:sanctum` routes and returns 403 for suspended accounts.
 
 Customer records are never permanently deleted through the admin interface.
+
+## Step 6 Recipe Content Management (2026-12-10)
+
+### Publish/Unpublish/Restore
+
+All recipe publication endpoints require `auth:sanctum` + `mfa.verified` + `permission:recipes.publish` (or `recipes.archive` for restore):
+
+- `POST /api/v1/recipes/{recipe}/publish` — `recipes.publish` — sets `publication_status = 'published'` and `published_at = now()`. Returns 422 if recipe is archived (must restore first).
+- `POST /api/v1/recipes/{recipe}/unpublish` — `recipes.publish` — sets `publication_status = 'unpublished'` and `published_at = null`.
+- `POST /api/v1/recipes/{recipe}/restore` — `recipes.archive` — sets `publication_status = 'draft'` and `archived_at = null`. Returns 422 if recipe is not archived.
+
+### Recipe CRUD (admin)
+
+- `POST /api/v1/recipes` — `recipes.create` — creates a recipe with ingredients. Required: `source_title`, `source_category_label`, `category_id`. Ingredients accepted as array with `source_order`, `source_ingredient_name`, `quantity_kind`, `quantity_value`, `original_quantity_text`, `original_unit_text`, and other optional fields.
+- `PUT/PATCH /api/v1/recipes/{recipe}` — `recipes.update` — updates recipe fields and replaces ingredients by `source_order`.
+- `DELETE /api/v1/recipes/{recipe}` — `recipes.archive` — archives (sets `publication_status = 'archived'`). Hard delete only if already archived.
+- `GET /api/v1/recipes` — `recipes.view` — paginated list with `search`, `category`, `publication_status` filters. Supports `published_only` (default true) and `publication_status` query params.
+- `GET /api/v1/recipes/{recipe}` — `recipes.view` — full recipe detail with category, ingredients (eager-loaded with parsed unit and ingredient), instructions, sources, media, validation reviews.
+
+### Canonical Categories
+
+Six fixed categories (read-only for admins; no create/delete/rename): Brinjal, Chicken, Jackfruit, Parippu, Potato, Pumpkin. Each recipe has exactly one main category. `GET /api/v1/categories` lists them in sort order.
+
+### Audit Logging
+
+Recipe actions are recorded in `admin_activity_logs`:
+- `recipe.create`, `recipe.update`, `recipe.publish`, `recipe.unpublish`, `recipe.archive`, `recipe.restore`, `recipe.delete`
+

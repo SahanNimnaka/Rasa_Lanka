@@ -27,8 +27,10 @@ tags:
     description: Admin authentication with mandatory MFA enforcement
   - name: AdminMFA
     description: Admin TOTP MFA enrolment, verification, confirmation, and recovery
+  - name: AdminRecipes
+    description: Admin recipe content management (CRUD, publish, unpublish, restore)
   - name: Catalog
-    description: Public catalog read contract (documentation only in M1)
+    description: Public catalog read contract
 security:
   - sanctumSession: []
 paths:
@@ -572,6 +574,103 @@ paths:
                 $ref: '#/components/schemas/RecipeItemResponse'
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/v1/recipes/{recipe}/publish:
+    post:
+      tags: [AdminRecipes]
+      summary: Publish a recipe
+      description: |
+        Sets publication_status to 'published' and published_at to now().
+        Requires recipes.publish permission. Returns 422 if recipe is archived.
+      operationId: publishRecipe
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+        - name: recipe
+          in: path
+          required: true
+          description: Stable recipe identifier
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Recipe published
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipeItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/recipes/{recipe}/unpublish:
+    post:
+      tags: [AdminRecipes]
+      summary: Unpublish a recipe
+      description: |
+        Sets publication_status to 'unpublished' and published_at to null.
+        Requires recipes.publish permission.
+      operationId: unpublishRecipe
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+        - name: recipe
+          in: path
+          required: true
+          description: Stable recipe identifier
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Recipe unpublished
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipeItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/recipes/{recipe}/restore:
+    post:
+      tags: [AdminRecipes]
+      summary: Restore an archived recipe
+      description: |
+        Sets publication_status to 'draft' and archived_at to null.
+        Requires recipes.archive permission. Returns 422 if recipe is not archived.
+      operationId: restoreRecipe
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+        - name: recipe
+          in: path
+          required: true
+          description: Stable recipe identifier
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Recipe restored to draft
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipeItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
 components:
   securitySchemes:
     sanctumSession:

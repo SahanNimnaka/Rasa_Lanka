@@ -33,3 +33,165 @@ export interface CustomerFilters {
   page?: number
   per_page?: number
 }
+
+export interface RecipeCategory {
+  id: number
+  slug: string
+  name: string
+  description: string | null
+  sort_order: number
+}
+
+export interface RecipeIngredient {
+  id: number
+  ingredient_id: number | null
+  ingredient: {
+    id: number
+    canonical_name: string
+    normalized_name: string
+  } | null
+  source_line_id: string | null
+  source_order: number
+  source_ingredient_name: string
+  source_ingredient_category: string | null
+  source_is_main_ingredient: boolean | null
+  original_quantity_text: string | null
+  original_unit_text: string | null
+  quantity_kind: string
+  quantity_value: number | null
+  quantity_upper_bound: number | null
+  parsed_unit: {
+    id: number
+    code: string
+  } | null
+  preparation_note: string | null
+  source_required_label: string | null
+  source_notes: string | null
+}
+
+export interface RecipeInstruction {
+  id: number
+  source_order: number
+  source_text: string
+  display_text: string | null
+}
+
+export interface RecipeSource {
+  id: number
+  source_id: string | null
+  source_title: string | null
+  source_url: string | null
+  source_workbook: string | null
+  source_sheet: string | null
+  source_row: number | null
+  source_reference: string | null
+  rights_status: string
+  verified_at: string | null
+  evidence_notes: string | null
+}
+
+export interface Recipe {
+  id: number
+  source_recipe_id: string | null
+  source_title: string
+  display_title: string | null
+  source_category_label: string
+  category: RecipeCategory | null
+  origin_label: string | null
+  base_servings: number | null
+  yield_basis: string
+  validation_status: string
+  publication_status: string
+  published_at: string | null
+  archived_at: string | null
+  sources: RecipeSource[]
+  ingredients: RecipeIngredient[]
+  instructions: RecipeInstruction[]
+  media: unknown[]
+  validation_reviews: unknown[]
+  created_at: string
+  updated_at: string
+}
+
+export interface RecipeFilters {
+  search?: string
+  category?: string
+  publication_status?: 'draft' | 'published' | 'unpublished' | 'archived'
+  page?: number
+  per_page?: number
+}
+
+export interface RecipeFormInput {
+  source_title: string
+  source_category_label: string
+  category_id: number
+  display_title?: string
+  origin_label?: string
+  source_description?: string
+  display_description?: string
+  base_servings?: number | null
+  yield_basis?: string | null
+  validation_status?: string | null
+  publication_status?: string | null
+  ingredients: Array<{
+    ingredient_id?: number | null
+    source_order?: number
+    source_ingredient_name?: string
+    source_ingredient_category?: string | null
+    source_is_main_ingredient?: boolean
+    original_quantity_text?: string | null
+    original_unit_text?: string | null
+    quantity_kind?: string | null
+    quantity_value?: number | null
+    quantity_upper_bound?: number | null
+    parsed_unit_id?: number | null
+    preparation_note?: string | null
+    source_required_label?: string | null
+    source_notes?: string | null
+  }>
+}
+
+export interface PaginatedRecipesResponse {
+  data: Recipe[]
+  links: {
+    first: string | null
+    last: string | null
+    prev: string | null
+    next: string | null
+  }
+  pagination: {
+    current_page: number
+    per_page: number
+    total: number
+    last_page: number
+    from: number | null
+    to: number | null
+  }
+  meta: {
+    api_version: string
+  }
+}
+
+export interface RecipeResponse {
+  data: Recipe
+  meta: {
+    api_version: string
+  }
+}
+
+export const PUBLICATION_STATUS_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: 'draft', label: 'Draft' },
+  { value: 'published', label: 'Published' },
+  { value: 'unpublished', label: 'Unpublished' },
+  { value: 'archived', label: 'Archived' },
+]
+
+export const QUANTITY_KIND_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: 'exact', label: 'Exact' },
+  { value: 'range', label: 'Range' },
+  { value: 'qualitative', label: 'Qualitative' },
+  { value: 'unspecified', label: 'Unspecified' },
+  { value: 'missing', label: 'Missing' },
+  { value: 'ambiguous', label: 'Ambiguous' },
+  { value: 'unparsed', label: 'Unparsed' },
+]
