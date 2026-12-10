@@ -10,7 +10,6 @@ import { ScreenHeader } from '../../components/layout/ScreenHeader'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { useAuth } from '../../context/authStore'
-import { useToast } from '../../context/toastStore'
 import { useNavigateBack } from '../../hooks/useNavigateBack'
 import { toApiError } from '../../services/api'
 import { authService } from '../../services/authService'
@@ -25,13 +24,13 @@ import {
  * and sent once to `POST /auth/password/reset`.
  *
  * Open to signed-in and signed-out customers alike: Profile can send a reset
- * link while the customer is signed in. Signed-in customers return to Profile
- * afterwards (the login page is guest-only).
+ * link while the customer is signed in. A successful reset ends every session
+ * on the server, so a signed-in customer's local state is refreshed (which
+ * signs them out here too) before everyone is sent to the login page.
  */
 export function ResetPasswordScreen() {
   const navigate = useNavigate()
-  const { isAuthenticated } = useAuth()
-  const { notify } = useToast()
+  const { isAuthenticated, refresh } = useAuth()
   const goBack = useNavigateBack(isAuthenticated ? '/profile' : '/login')
   const [searchParams] = useSearchParams()
   const token = searchParams.get('token')?.trim() ?? ''
@@ -57,14 +56,15 @@ export function ResetPasswordScreen() {
         password_confirmation: values.confirmPassword,
       })
       if (isAuthenticated) {
-        notify('Your password has been reset. Use it the next time you log in.', 'success')
-        navigate('/profile', { replace: true })
-        return
+        // The server revoked this session; /auth/me now fails and clears local state.
+        await refresh()
       }
       navigate('/login', {
         replace: true,
         state: {
-          notice: 'Your password has been reset. Log in with your new password.',
+          notice: isAuthenticated
+            ? 'Your password has been reset and you have been signed out. Log in with your new password.'
+            : 'Your password has been reset. Log in with your new password.',
         },
       })
     } catch (error) {

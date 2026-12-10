@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\FrontendUrl;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -57,11 +58,19 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function sendEmailVerificationNotification(): void
     {
-        $url = URL::temporarySignedRoute(
+        $id = $this->getKey();
+        $hash = sha1($this->getEmailForVerification());
+
+        // Signed relative to the path so the API validates it whatever host the
+        // customer app reaches it through; the email opens the customer frontend.
+        $signedApiUrl = URL::temporarySignedRoute(
             'verification.verify',
-            now()->addMinutes(60),
-            ['id' => $this->id, 'hash' => sha1($this->getEmailForVerification())]
+            now()->addMinutes((int) config('auth.verification.expire', 60)),
+            ['id' => $id, 'hash' => $hash],
+            false,
         );
+
+        $url = FrontendUrl::verifyEmail($signedApiUrl, $id, $hash);
 
         Mail::raw(
             "Verify your email address by clicking the following link: {$url}",

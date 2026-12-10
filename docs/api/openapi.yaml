@@ -263,12 +263,30 @@ paths:
       summary: Verify customer email address
       description: |
         Verifies a customer's email address using a signed temporary link.
-        The link is sent to the customer's email after registration and
-        expires after 60 minutes. A valid signature is required; tampered
-        or expired links are rejected.
+        The email (sent after registration or on resend) opens the customer
+        frontend at `{FRONTEND_URL}/verify-email/{id}/{hash}?expires=...&signature=...`;
+        the frontend calls this endpoint with the same path values and the
+        `expires` and `signature` query parameters. The signature is
+        computed over the relative API path, so it is valid whichever host
+        the frontend uses to reach the API. Links expire after 60 minutes.
+        Tampered or expired links, unknown users, and links issued before
+        the account's email changed all return the same 401. No session is
+        required and none is created.
       operationId: verifyCustomerEmail
       security: []
       parameters:
+        - name: expires
+          in: query
+          required: true
+          description: Expiry timestamp from the signed link
+          schema:
+            type: integer
+        - name: signature
+          in: query
+          required: true
+          description: HMAC signature from the signed link
+          schema:
+            type: string
         - name: id
           in: path
           required: true
@@ -283,22 +301,25 @@ paths:
             type: string
       responses:
         '200':
-          description: Email verified successfully
+          description: |
+            Email verified. `data.message` is "Email verified successfully."
+            or, if the account was already verified, "Email already verified."
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
         '401':
           $ref: '#/components/responses/Unauthenticated'
-        '404':
-          $ref: '#/components/responses/NotFound'
   /api/v1/auth/verify-email/resend:
     post:
       tags: [AccountLifecycle]
       summary: Resend email verification link
       description: |
         Resends the email verification link to an unverified customer.
-        Does not reveal whether the email address exists. Rate-limited.
+        Unknown, unverified and already-verified addresses all receive the
+        same 200 response ("If the email address exists, a verification
+        email has been sent."); only an unverified account is emailed.
+        Rate-limited.
       operationId: resendVerificationEmail
       security: []
       parameters:
@@ -311,7 +332,7 @@ paths:
               $ref: '#/components/schemas/VerifyEmailResendRequest'
       responses:
         '200':
-          description: Verification email sent or already verified
+          description: Generic acknowledgement (never reveals account state)
           content:
             application/json:
               schema:
@@ -329,8 +350,11 @@ paths:
       tags: [AccountLifecycle]
       summary: Request a password reset link
       description: |
-        Sends a password reset link to the customer's email address.
-        Does not reveal whether the email address exists. Rate-limited.
+        Sends a password reset link to the customer's email address. The link
+        opens the customer frontend at
+        `{FRONTEND_URL}/reset-password?token=...&email=...`. The response is the
+        same generic message whether the address exists, is unknown or is
+        broker-throttled, and never contains the token. Rate-limited.
       operationId: requestPasswordReset
       security: []
       parameters:
@@ -343,7 +367,7 @@ paths:
               $ref: '#/components/schemas/PasswordResetLinkRequest'
       responses:
         '200':
-          description: Password reset link sent
+          description: Generic acknowledgement ("If the email address exists, a password reset link has been sent.")
           content:
             application/json:
               schema:
@@ -362,8 +386,9 @@ paths:
       summary: Reset customer password
       description: |
         Resets the customer's password using a valid reset token.
-        The token is single-use and expires after 60 minutes.
-        Rate-limited.
+        The token is single-use and expires after 60 minutes. A successful
+        reset ends every existing session of the account (approved session
+        policy P3-06). Invalid or expired tokens return 401. Rate-limited.
       operationId: resetCustomerPassword
       security: []
       parameters:

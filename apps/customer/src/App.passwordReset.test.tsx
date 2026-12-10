@@ -25,6 +25,8 @@ function serveReset(outcome: 'success' | 'invalid-token' = 'success') {
           'The provided password reset token is invalid.',
         )
       }
+      // The API revokes every session of the account on a successful reset.
+      apiMockState.authenticated = false
       return makeAxiosResponse(config, {
         success: true,
         data: { message: 'Password reset successfully.' },
@@ -137,7 +139,7 @@ describe('password reset link routing', () => {
     })
   })
 
-  it('resets the password for a signed-in customer and returns to Profile', async () => {
+  it('resets the password for a signed-in customer, signs them out and shows the login notice', async () => {
     const calls = serveReset()
     const user = userEvent.setup()
     renderApp(VALID_LINK, true)
@@ -145,10 +147,14 @@ describe('password reset link routing', () => {
     await screen.findByRole('heading', { name: 'Choose a New Password' })
     await submitNewPassword(user)
 
-    expect(await screen.findByRole('heading', { name: 'Profile' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Welcome Back' })).toBeInTheDocument()
     expect(
-      screen.getByText('Your password has been reset. Use it the next time you log in.'),
+      screen.getByText(
+        'Your password has been reset and you have been signed out. Log in with your new password.',
+      ),
     ).toBeInTheDocument()
+    expect(screen.queryByText(/session has ended/i)).not.toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent('/login')
     expect(calls).toHaveLength(1)
   })
 })

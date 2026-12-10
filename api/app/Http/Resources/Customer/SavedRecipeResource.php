@@ -4,6 +4,7 @@ namespace App\Http\Resources\Customer;
 
 use App\Http\Resources\Catalog\CategoryResource;
 use App\Models\SavedRecipe;
+use App\Support\DecimalString;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -24,10 +25,14 @@ class SavedRecipeResource extends JsonResource
             'id' => $this->recipe_id,
             'name' => $this->whenLoaded('recipe', fn () => $this->recipe->display_title ?? $this->recipe->source_title),
             'summary' => $this->whenLoaded('recipe', fn () => $this->recipe->display_description ?? $this->recipe->source_description),
-            'category' => new CategoryResource($this->whenLoaded('recipe.category')),
+            // whenLoaded() does not accept a nested 'recipe.category' path, so read the
+            // category through the loaded recipe (controllers eager load recipe.category).
+            'category' => $this->whenLoaded('recipe', fn () => $this->recipe->category === null
+                ? null
+                : new CategoryResource($this->recipe->category)),
             'origin_label' => $this->whenLoaded('recipe', fn () => $this->recipe->origin_label),
             'servings_label' => $this->whenLoaded('recipe', fn () => $this->recipe->source_yield_text),
-            'base_servings' => $this->whenLoaded('recipe', fn () => $this->recipe->base_servings),
+            'base_servings' => $this->whenLoaded('recipe', fn () => DecimalString::format($this->recipe->base_servings)),
             'yield_basis' => $this->whenLoaded('recipe', fn () => $this->recipe->yield_basis),
             'prep_minutes' => $this->whenLoaded('recipe', fn () => $this->recipe->preparation_minutes),
             'cook_minutes' => $this->whenLoaded('recipe', fn () => $this->recipe->cooking_minutes),

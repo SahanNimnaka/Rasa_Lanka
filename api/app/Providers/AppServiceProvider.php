@@ -7,6 +7,8 @@ use App\Http\Middleware\EnforceIdleSessionLifetime;
 use App\Http\Middleware\EnsureMfaVerified;
 use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\PendingMfa;
+use App\Support\FrontendUrl;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +28,11 @@ class AppServiceProvider extends ServiceProvider
         Route::aliasMiddleware('permission', EnsurePermission::class);
         Route::aliasMiddleware('customer.suspension', CheckCustomerSuspension::class);
         Route::aliasMiddleware('admin.session.idle', EnforceIdleSessionLifetime::class);
+
+        // Password-reset emails open the customer frontend's reset screen, not the POST-only API route.
+        ResetPassword::createUrlUsing(
+            fn ($notifiable, string $token): string => FrontendUrl::resetPassword($token, $notifiable->getEmailForPasswordReset())
+        );
 
         RateLimiter::for('admin.login', function ($request) {
             return [

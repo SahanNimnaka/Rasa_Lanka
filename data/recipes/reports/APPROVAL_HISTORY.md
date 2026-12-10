@@ -143,3 +143,11 @@ Signature / approval reference: ________________________________
 - No Git commit, push, reset, clean or history rewrite was performed by this work.
 
 **Current position: existing-dataset Phase 2 package is formally approved; no recipe is expert-validated or nutrition-validated; no correction, import or recipe release approval is implied.**
+
+---
+
+## 8. Record corrections
+
+| Date | Record | Correction | Approval effect |
+|---|---|---|---|
+| 2026-12-11 | `APPROVED_RECIPE_INVENTORY.csv` | The `status` column read `approve` on all 47 rows, with blank `approver` and `approval_date`, contradicting `APPROVED_RECIPE_INVENTORY.md` (0 approved). The value was changed to `Not approved` on all 47 rows; every other value is unchanged. The original value remains in Git history (commit `1c27c27`). | None. No recipe had, or has, release approval. Approved for release: **0 of 47**. |

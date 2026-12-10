@@ -10,6 +10,7 @@ use App\Http\Resources\Catalog\RecipeSummaryResource;
 use App\Http\Resources\RecipeResource;
 use App\Models\AdminActivityLog;
 use App\Models\Recipe;
+use App\Support\CaseInsensitiveSearch;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -17,26 +18,29 @@ class RecipeController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Recipe::query()->with(['category', 'sources', 'ingredients', 'instructions', 'media', 'validationReviews']);
+        // The summary resource only reads the category relation.
+        $query = Recipe::query()->with('category');
 
         // Public catalog: only published, non-archived recipes are ever visible.
         // Query parameters must never allow anonymous users to override this.
-        $query->where('publication_status', 'published');
+        $query->published();
 
         if ($request->filled('category')) {
             $query->whereHas('category', fn ($q) => $q->where('slug', $request->string('category')));
         }
 
-        if ($request->filled('search')) {
-            $term = $request->string('search');
-            $query->where(function ($q) use ($term) {
-                $q->where('source_title', 'like', "%{$term}%")
-                    ->orWhere('display_title', 'like', "%{$term}%");
-            });
+        $term = trim((string) $request->input('search', ''));
+        if ($term !== '') {
+            // Case-insensitive on PostgreSQL and SQLite; LIKE wildcards in the term are literal.
+            $query->where(fn ($q) => CaseInsensitiveSearch::apply(
+                $q,
+                "coalesce(display_title, '') || ' ' || source_title",
+                $term,
+            ));
         }
 
         $recipes = $query->orderBy('id')->paginate(
-            min((int) $request->input('per_page', 15), 100)
+            max(1, min((int) $request->input('per_page', 15), 100))
         );
 
         return RecipeSummaryResource::collection($recipes);

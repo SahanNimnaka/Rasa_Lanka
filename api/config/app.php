@@ -56,6 +56,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Customer Frontend URL
+    |--------------------------------------------------------------------------
+    |
+    | The origin of the customer web app. Password-reset and email-verification
+    | emails link here. It has no default: set FRONTEND_URL in each environment
+    | so that no environment silently falls back to a development host.
+    |
+    */
+
+    'frontend_url' => env('FRONTEND_URL'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

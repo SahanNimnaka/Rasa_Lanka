@@ -6,6 +6,7 @@
 **SHA-256:** `8c563c75cf6ad11d06607405f7689d3863ae12631d5133b5f34538cc131d6ff4` (unchanged)
 **Source ledger:** `phase-2-deliverables/SOURCE_VERIFICATION_LEDGER.csv`
 **Machine-readable companion:** [`APPROVED_RECIPE_INVENTORY.csv`](APPROVED_RECIPE_INVENTORY.csv) — 47 rows, all `status = Not approved`, blank approver/date.
+**Correction (2026-12-11):** until this date the CSV's `status` column held `approve` on all 47 rows, with no approver and no approval date, which contradicted this document. That value was never a release approval. The column now reads `Not approved` on every row; no other value in the CSV changed. See `APPROVAL_HISTORY.md` §8.
 
 ---
 

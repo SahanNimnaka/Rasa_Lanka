@@ -15,12 +15,19 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
+    private const INVALID_VERIFICATION_LINK = 'The provided verification link is invalid or has expired.';
+
+    private const RESEND_VERIFICATION_SENT = 'If the email address exists, a verification email has been sent.';
+
+    private const PASSWORD_RESET_LINK_SENT = 'If the email address exists, a password reset link has been sent.';
+
     public function register(RegisterRequest $request): JsonResponse
     {
         $data = $request->validated();
@@ -91,11 +98,19 @@ class AuthController extends Controller
 
     public function verifyEmail(Request $request, string $id, string $hash): JsonResponse
     {
-        if (! $request->hasValidSignature()) {
-            throw new AuthenticationException('The provided verification link is invalid or has expired.');
+        // Links are signed relative to the API path (see User::sendEmailVerificationNotification),
+        // so the check does not depend on the host the customer app uses to reach the API.
+        if (! $request->hasValidSignature(false)) {
+            throw new AuthenticationException(self::INVALID_VERIFICATION_LINK);
         }
 
-        $user = User::findOrFail($id);
+        $user = User::find($id);
+
+        // A signed link for an account that no longer exists, or whose email changed after
+        // the link was issued, is reported exactly like an invalid link.
+        if (! $user || ! hash_equals(sha1($user->getEmailForVerification()), $hash)) {
+            throw new AuthenticationException(self::INVALID_VERIFICATION_LINK);
+        }
 
         if ($user->hasVerifiedEmail()) {
             return ApiResponse::item([
@@ -114,39 +129,25 @@ class AuthController extends Controller
     {
         $user = User::where('email', $request->validated('email'))->first();
 
-        if (! $user) {
-            return ApiResponse::item([
-                'message' => 'If the email address exists, a verification email has been sent.',
-            ]);
+        if ($user && ! $user->hasVerifiedEmail()) {
+            $user->sendEmailVerificationNotification();
         }
 
-        if ($user->hasVerifiedEmail()) {
-            return ApiResponse::item([
-                'message' => 'Email already verified.',
-            ]);
-        }
-
-        $user->sendEmailVerificationNotification();
-
+        // One response for unknown, unverified and already-verified addresses (no account enumeration).
         return ApiResponse::item([
-            'message' => 'Verification email sent.',
+            'message' => self::RESEND_VERIFICATION_SENT,
         ]);
     }
 
     public function sendPasswordResetLink(PasswordResetLinkRequest $request): JsonResponse
     {
-        $status = Password::broker()->sendResetLink(
+        Password::broker()->sendResetLink(
             $request->only('email')
         );
 
-        if ($status === Password::RESET_LINK_SENT) {
-            return ApiResponse::item([
-                'message' => 'Password reset link sent.',
-            ]);
-        }
-
+        // The broker status (sent, unknown user, throttled) is deliberately not revealed.
         return ApiResponse::item([
-            'message' => 'If the email address exists, a password reset link has been sent.',
+            'message' => self::PASSWORD_RESET_LINK_SENT,
         ]);
     }
 
@@ -157,7 +158,12 @@ class AuthController extends Controller
             function ($user, $password) {
                 $user->forceFill([
                     'password' => Hash::make($password),
+                    'remember_token' => Str::random(60),
                 ])->save();
+
+                // Approved session policy (P3-06): a password change revokes existing sessions,
+                // so a reset also signs out anyone holding the old credentials.
+                DB::table('sessions')->where('user_id', $user->getKey())->delete();
             }
         );
 

@@ -19,6 +19,9 @@ class SavedRecipeController extends Controller
     {
         $saved = SavedRecipe::query()
             ->where('user_id', auth()->id())
+            // Recipes that were unpublished or archived after being saved/viewed are hidden,
+            // matching the public catalogue (the rows are kept and reappear if republished).
+            ->whereHas('recipe', fn ($recipe) => $recipe->published())
             ->with('recipe.category')
             ->orderByDesc('created_at')
             ->paginate(15);

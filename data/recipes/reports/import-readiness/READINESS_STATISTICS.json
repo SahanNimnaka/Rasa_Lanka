@@ -1,0 +1,142 @@
+{
+  "inputs": {
+    "authoritative": {
+      "workbook": "Sri_Lankan_Recipes_Master_Final.xlsx (source-copies, SHA-256 8c563c75…d6ff4)",
+      "rows": 744,
+      "recipes": 47,
+      "removed_recipes_sheet_rows": 13
+    },
+    "category_workbooks": {
+      "files": 8,
+      "rows": 337,
+      "recipes": 20
+    },
+    "all_ingredients_59": {
+      "rows": 889,
+      "recipes": 59
+    },
+    "master_59": {
+      "rows": 889,
+      "recipes": 59,
+      "open_issues": 20
+    },
+    "pumpkin_xml_export_identical_to_pumpkin": true,
+    "approved_recipe_inventory_csv": {
+      "rows": 47,
+      "status_values": {
+        "Not approved": 47
+      },
+      "with_approver": 0,
+      "with_approval_date": 0
+    }
+  },
+  "reconciliation": {
+    "category_ids_in_authoritative": 13,
+    "category_ids_not_in_authoritative": [
+      "CHI-002",
+      "FIS-001",
+      "FIS-002",
+      "FIS-003",
+      "PAR-001",
+      "PAR-002",
+      "POL-001"
+    ],
+    "master59_ids_in_authoritative": 47,
+    "master59_ids_not_in_authoritative": [
+      "BRI-011",
+      "CHI-002",
+      "DHA-008",
+      "RIC-001",
+      "RIC-002",
+      "RIC-003",
+      "RIC-004",
+      "RIC-005",
+      "RIC-006",
+      "RIC-007",
+      "RIC-008",
+      "RIC-009"
+    ],
+    "authoritative_ids_not_in_master59": [],
+    "authoritative_ids_not_in_category_workbooks": 34,
+    "master59_equals_all_ingredients_ids": true,
+    "authoritative_title_differs_from_master59": [],
+    "removed_ids": [
+      "BRI-011",
+      "CHI-002",
+      "DHA-008",
+      "RIC-001",
+      "RIC-002",
+      "RIC-003",
+      "RIC-004",
+      "RIC-005",
+      "RIC-006",
+      "RIC-007",
+      "RIC-008",
+      "RIC-009"
+    ]
+  },
+  "authoritative": {
+    "recipes_by_canonical_category": {
+      "Brinjal": 10,
+      "Parippu": 7,
+      "Chicken": 7,
+      "Potato": 8,
+      "Pumpkin": 7,
+      "Jackfruit": 8
+    },
+    "rows_by_quantity_text_pattern": {
+      "number_with_words": 26,
+      "numeric_only": 472,
+      "range_text": 50,
+      "fraction_text": 153,
+      "qualitative_text": 30,
+      "text_without_number": 13
+    },
+    "rows_with_placeholder_approved_quantity": 744,
+    "recipes_with_estimated_yield": 5,
+    "recipes_with_estimated_time": 8,
+    "recipes_with_conflicting_source_classification": 18,
+    "recipes_with_open_content_gates": 30,
+    "rows_import_ready": 0
+  },
+  "readiness_by_record_set": {
+    "A_AUTHORITATIVE_PHASE2": {
+      "CANDIDATE_BLOCKED_PENDING_APPROVAL": 744
+    },
+    "C_HISTORICAL_CATEGORY_WORKBOOK": {
+      "EXCLUDED_NOT_AUTHORITATIVE_SOURCE": 290,
+      "EXCLUDED_OUT_OF_TAXONOMY": 47
+    },
+    "B_HISTORICAL_ALL_INGREDIENTS_59": {
+      "EXCLUDED_NOT_AUTHORITATIVE_SOURCE": 779,
+      "EXCLUDED_OUT_OF_TAXONOMY": 110
+    },
+    "B_HISTORICAL_MASTER_59": {
+      "EXCLUDED_NOT_AUTHORITATIVE_SOURCE": 779,
+      "EXCLUDED_OUT_OF_TAXONOMY": 110
+    }
+  },
+  "historical_out_of_taxonomy_recipes": [
+    "C_HISTORICAL_CATEGORY_WORKBOOK:FIS-001:Fish",
+    "C_HISTORICAL_CATEGORY_WORKBOOK:FIS-002:Fish",
+    "C_HISTORICAL_CATEGORY_WORKBOOK:FIS-003:Fish",
+    "B_HISTORICAL_ALL_INGREDIENTS_59:RIC-001:Rice",
+    "B_HISTORICAL_ALL_INGREDIENTS_59:RIC-002:Rice",
+    "B_HISTORICAL_ALL_INGREDIENTS_59:RIC-003:Rice",
+    "B_HISTORICAL_ALL_INGREDIENTS_59:RIC-004:Rice",
+    "B_HISTORICAL_ALL_INGREDIENTS_59:RIC-005:Rice",
+    "B_HISTORICAL_ALL_INGREDIENTS_59:RIC-006:Rice",
+    "B_HISTORICAL_ALL_INGREDIENTS_59:RIC-007:Rice",
+    "B_HISTORICAL_ALL_INGREDIENTS_59:RIC-008:Rice",
+    "B_HISTORICAL_ALL_INGREDIENTS_59:RIC-009:Rice",
+    "B_HISTORICAL_MASTER_59:RIC-001:Rice",
+    "B_HISTORICAL_MASTER_59:RIC-002:Rice",
+    "B_HISTORICAL_MASTER_59:RIC-003:Rice",
+    "B_HISTORICAL_MASTER_59:RIC-004:Rice",
+    "B_HISTORICAL_MASTER_59:RIC-005:Rice",
+    "B_HISTORICAL_MASTER_59:RIC-006:Rice",
+    "B_HISTORICAL_MASTER_59:RIC-007:Rice",
+    "B_HISTORICAL_MASTER_59:RIC-008:Rice",
+    "B_HISTORICAL_MASTER_59:RIC-009:Rice"
+  ]
+}

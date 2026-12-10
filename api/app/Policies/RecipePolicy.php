@@ -15,7 +15,8 @@ class RecipePolicy
 
     public function view(?User $user, Recipe $recipe): bool
     {
-        if ($recipe->publication_status === 'published') {
+        // Same rule as Recipe::scopePublished(): a published row with archived_at set is not public.
+        if ($recipe->publication_status === 'published' && $recipe->archived_at === null) {
             return true;
         }
 

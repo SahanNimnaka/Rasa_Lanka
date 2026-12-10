@@ -50,7 +50,8 @@ class CustomerAccountLifecycleTest extends TestCase
         $url = URL::temporarySignedRoute(
             'verification.verify',
             now()->addMinutes(60),
-            ['id' => $user->id, 'hash' => sha1($user->getEmailForVerification())]
+            ['id' => $user->id, 'hash' => sha1($user->getEmailForVerification())],
+            false,
         );
 
         $response = $this->getJson($url);
@@ -95,7 +96,8 @@ class CustomerAccountLifecycleTest extends TestCase
         $url = URL::temporarySignedRoute(
             'verification.verify',
             now()->subMinutes(1),
-            ['id' => $user->id, 'hash' => sha1($user->getEmailForVerification())]
+            ['id' => $user->id, 'hash' => sha1($user->getEmailForVerification())],
+            false,
         );
 
         $response = $this->getJson($url);
@@ -128,7 +130,8 @@ class CustomerAccountLifecycleTest extends TestCase
         $url = URL::temporarySignedRoute(
             'verification.verify',
             now()->addMinutes(60),
-            ['id' => $userA->id, 'hash' => sha1($userA->getEmailForVerification())]
+            ['id' => $userA->id, 'hash' => sha1($userA->getEmailForVerification())],
+            false,
         );
 
         // Replace user A's ID in the URL with user B's ID (signature will be invalid)
@@ -164,7 +167,8 @@ class CustomerAccountLifecycleTest extends TestCase
         $url = URL::temporarySignedRoute(
             'verification.verify',
             now()->addMinutes(60),
-            ['id' => $userA->id, 'hash' => sha1($userA->getEmailForVerification())]
+            ['id' => $userA->id, 'hash' => sha1($userA->getEmailForVerification())],
+            false,
         );
 
         // Attempt to verify user B using user A's signed URL
@@ -193,7 +197,8 @@ class CustomerAccountLifecycleTest extends TestCase
         $url = URL::temporarySignedRoute(
             'verification.verify',
             now()->addMinutes(60),
-            ['id' => $user->id, 'hash' => sha1($user->getEmailForVerification())]
+            ['id' => $user->id, 'hash' => sha1($user->getEmailForVerification())],
+            false,
         );
 
         $response = $this->getJson($url);
@@ -204,17 +209,20 @@ class CustomerAccountLifecycleTest extends TestCase
             ->assertJsonPath('data.message', 'Email already verified.');
     }
 
-    public function test_email_verification_rejects_unknown_user(): void
+    public function test_email_verification_rejects_unknown_user_like_an_invalid_link(): void
     {
         $url = URL::temporarySignedRoute(
             'verification.verify',
             now()->addMinutes(60),
-            ['id' => 999999, 'hash' => sha1('unknown@example.com')]
+            ['id' => 999999, 'hash' => sha1('unknown@example.com')],
+            false,
         );
 
         $response = $this->getJson($url);
 
-        $response->assertNotFound();
+        $response
+            ->assertUnauthorized()
+            ->assertJsonPath('error.code', 'unauthenticated');
     }
 
     public function test_resend_verification_email_sends_for_unverified_user(): void
@@ -233,11 +241,11 @@ class CustomerAccountLifecycleTest extends TestCase
         $response
             ->assertOk()
             ->assertJsonPath('success', true)
-            ->assertJsonPath('data.message', 'Verification email sent.')
+            ->assertJsonPath('data.message', 'If the email address exists, a verification email has been sent.')
             ->assertJsonPath('meta.api_version', 'v1');
     }
 
-    public function test_resend_verification_email_returns_already_verified_for_verified_user(): void
+    public function test_resend_verification_email_does_not_reveal_a_verified_account(): void
     {
         $user = User::query()->create([
             'name' => 'Verified User',
@@ -255,7 +263,7 @@ class CustomerAccountLifecycleTest extends TestCase
         $response
             ->assertOk()
             ->assertJsonPath('success', true)
-            ->assertJsonPath('data.message', 'Email already verified.');
+            ->assertJsonPath('data.message', 'If the email address exists, a verification email has been sent.');
     }
 
     public function test_resend_verification_email_for_unknown_email_does_not_reveal_existence(): void
@@ -286,7 +294,7 @@ class CustomerAccountLifecycleTest extends TestCase
         $response
             ->assertOk()
             ->assertJsonPath('success', true)
-            ->assertJsonPath('data.message', 'Password reset link sent.')
+            ->assertJsonPath('data.message', 'If the email address exists, a password reset link has been sent.')
             ->assertJsonPath('meta.api_version', 'v1');
     }
 
