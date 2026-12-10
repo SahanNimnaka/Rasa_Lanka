@@ -9,10 +9,12 @@ use App\Models\Permission;
 use App\Models\Recipe;
 use App\Models\RecipeCategory;
 use App\Models\Role;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\TotpService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Tests\TestCase;
 
 class AdminSecurityTest extends TestCase
@@ -1302,5 +1304,545 @@ class AdminSecurityTest extends TestCase
 
         $response = $this->stateful()->getJson('/api/v1/auth/me');
         $response->assertOk();
+    }
+
+    // --- Admin session lifetime tests ---
+
+    public function test_admin_session_expires_after_absolute_lifetime(): void
+    {
+        $enrolled = $this->createEnrolledAdmin('content_admin', ['admin.profile.view']);
+
+        $this->postJson('/api/v1/admin/auth/login', [
+            'email' => 'content_admin@example.com',
+            'password' => self::PASSWORD,
+        ]);
+
+        $this->postJson('/api/v1/admin/mfa/verify', [
+            'code' => $this->validTotpCode($enrolled['secret']),
+        ])->assertOk();
+
+        // Set auth_started_at to 9 hours ago (past 8-hour absolute limit).
+        $this->withSession(['auth_started_at' => now()->subHours(9)->timestamp]);
+
+        $response = $this->getJson('/api/v1/admin/me');
+        $response->assertStatus(401)
+            ->assertJsonPath('error.code', 'unauthenticated');
+        $this->assertGuest('web');
+    }
+
+    public function test_admin_session_expires_after_idle_timeout(): void
+    {
+        $enrolled = $this->createEnrolledAdmin('content_admin', ['admin.profile.view']);
+
+        $this->postJson('/api/v1/admin/auth/login', [
+            'email' => 'content_admin@example.com',
+            'password' => self::PASSWORD,
+        ]);
+
+        $this->postJson('/api/v1/admin/mfa/verify', [
+            'code' => $this->validTotpCode($enrolled['secret']),
+        ])->assertOk();
+
+        // Set last_activity to 16 minutes ago (past 15-minute idle limit).
+        $this->withSession([
+            'auth_started_at' => now()->timestamp,
+            'last_activity' => now()->subMinutes(16)->timestamp,
+        ]);
+
+        $response = $this->getJson('/api/v1/admin/me');
+        $response->assertStatus(401)
+            ->assertJsonPath('error.code', 'unauthenticated');
+        $this->assertGuest('web');
+    }
+
+    public function test_admin_session_survives_within_idle_timeout(): void
+    {
+        $enrolled = $this->createEnrolledAdmin('content_admin', ['admin.profile.view']);
+
+        $this->postJson('/api/v1/admin/auth/login', [
+            'email' => 'content_admin@example.com',
+            'password' => self::PASSWORD,
+        ]);
+
+        $this->postJson('/api/v1/admin/mfa/verify', [
+            'code' => $this->validTotpCode($enrolled['secret']),
+        ])->assertOk();
+
+        // Set last_activity to 10 minutes ago (within 15-minute idle limit).
+        $this->withSession([
+            'auth_started_at' => now()->timestamp,
+            'last_activity' => now()->subMinutes(10)->timestamp,
+        ]);
+
+        $response = $this->getJson('/api/v1/admin/me');
+        $response->assertOk()
+            ->assertJsonPath('data.id', $enrolled['user']->id);
+    }
+
+    // --- Admin password change tests ---
+
+    public function test_admin_password_change_success_revokes_sessions(): void
+    {
+        $enrolled = $this->createEnrolledAdmin('content_admin', ['admin.profile.update']);
+
+        $this->postJson('/api/v1/admin/auth/login', [
+            'email' => 'content_admin@example.com',
+            'password' => self::PASSWORD,
+        ]);
+
+        $this->postJson('/api/v1/admin/mfa/verify', [
+            'code' => $this->validTotpCode($enrolled['secret']),
+        ])->assertOk();
+
+        // Verify session works before password change.
+        $this->getJson('/api/v1/admin/me')->assertOk();
+
+        $response = $this->patchJson('/api/v1/admin/me/password', [
+            'current_password' => self::PASSWORD,
+            'password' => 'NewSecurePass456!',
+            'password_confirmation' => 'NewSecurePass456!',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.message', 'Password changed successfully. All sessions have been revoked.');
+
+        // Password is updated in the database.
+        $this->assertTrue(
+            Hash::check('NewSecurePass456!', User::query()->where('id', $enrolled['user']->id)->value('password'))
+        );
+
+        // Sessions are revoked (deleted from the sessions table).
+        $this->assertDatabaseMissing('sessions', ['user_id' => $enrolled['user']->id]);
+
+        // Old password should no longer work.
+        $this->postJson('/api/v1/admin/auth/login', [
+            'email' => 'content_admin@example.com',
+            'password' => self::PASSWORD,
+        ])->assertStatus(422);
+
+        // New password should work.
+        $this->postJson('/api/v1/admin/auth/login', [
+            'email' => 'content_admin@example.com',
+            'password' => 'NewSecurePass456!',
+        ])->assertOk();
+
+        $this->postJson('/api/v1/admin/mfa/verify', [
+            'code' => $this->validTotpCode($enrolled['secret']),
+        ])->assertOk();
+
+        $this->getJson('/api/v1/admin/me')->assertOk();
+
+        // Verify audit log.
+        $this->assertDatabaseHas('admin_activity_logs', [
+            'action' => 'admin.password_change',
+            'target_id' => (string) $enrolled['user']->id,
+        ]);
+    }
+
+    public function test_admin_password_change_rejects_wrong_current_password(): void
+    {
+        $enrolled = $this->createEnrolledAdmin('content_admin', ['admin.profile.update']);
+
+        $this->postJson('/api/v1/admin/auth/login', [
+            'email' => 'content_admin@example.com',
+            'password' => self::PASSWORD,
+        ]);
+
+        $this->postJson('/api/v1/admin/mfa/verify', [
+            'code' => $this->validTotpCode($enrolled['secret']),
+        ])->assertOk();
+
+        $response = $this->patchJson('/api/v1/admin/me/password', [
+            'current_password' => 'WrongPassword',
+            'password' => 'NewSecurePass456!',
+            'password_confirmation' => 'NewSecurePass456!',
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('error.code', 'validation_failed')
+            ->assertJsonStructure(['error' => ['details' => ['current_password']]]);
+
+        // Old password should still work.
+        $this->postJson('/api/v1/admin/auth/login', [
+            'email' => 'content_admin@example.com',
+            'password' => self::PASSWORD,
+        ])->assertOk();
+
+        $this->postJson('/api/v1/admin/mfa/verify', [
+            'code' => $this->validTotpCode($enrolled['secret']),
+        ])->assertOk();
+    }
+
+    public function test_admin_password_change_validates_password_strength(): void
+    {
+        $enrolled = $this->createEnrolledAdmin('content_admin', ['admin.profile.update']);
+
+        $this->postJson('/api/v1/admin/auth/login', [
+            'email' => 'content_admin@example.com',
+            'password' => self::PASSWORD,
+        ]);
+
+        $this->postJson('/api/v1/admin/mfa/verify', [
+            'code' => $this->validTotpCode($enrolled['secret']),
+        ])->assertOk();
+
+        $response = $this->patchJson('/api/v1/admin/me/password', [
+            'current_password' => self::PASSWORD,
+            'password' => 'short',
+            'password_confirmation' => 'short',
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('error.code', 'validation_failed')
+            ->assertJsonStructure(['error' => ['details' => ['password']]]);
+    }
+
+    public function test_admin_password_change_requires_permission(): void
+    {
+        $customer = User::query()->create([
+            'name' => 'Customer User',
+            'email' => 'customer-perm@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => 'customer',
+        ]);
+
+        $this->actingAs($customer, 'web');
+        $this->withSession(['mfa_verified' => true, 'auth_started_at' => now()->timestamp]);
+
+        $response = $this->patchJson('/api/v1/admin/me/password', [
+            'current_password' => self::PASSWORD,
+            'password' => 'NewSecurePass456!',
+            'password_confirmation' => 'NewSecurePass456!',
+        ]);
+
+        $response->assertStatus(403);
+    }
+
+    // --- Admin profile update tests ---
+
+    public function test_admin_profile_update_success(): void
+    {
+        $user = $this->createAdminUser('content_admin', ['admin.profile.update']);
+        $user->update(['mfa_enabled' => true, 'mfa_confirmed_at' => now()]);
+
+        $this->actingAs($user, 'web');
+        $this->withSession(['mfa_verified' => true, 'auth_started_at' => now()->timestamp]);
+
+        $response = $this->patchJson('/api/v1/admin/me', [
+            'name' => 'Updated Name',
+            'email' => 'updated@example.com',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.name', 'Updated Name')
+            ->assertJsonPath('data.email', 'updated@example.com');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'name' => 'Updated Name',
+            'email' => 'updated@example.com',
+        ]);
+
+        $this->assertDatabaseHas('admin_activity_logs', [
+            'action' => 'admin.profile.update',
+            'target_id' => (string) $user->id,
+        ]);
+    }
+
+    public function test_admin_profile_update_requires_permission(): void
+    {
+        $customer = User::query()->create([
+            'name' => 'Customer User',
+            'email' => 'customer-profile@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => 'customer',
+        ]);
+
+        $this->actingAs($customer, 'web');
+        $this->withSession(['mfa_verified' => true, 'auth_started_at' => now()->timestamp]);
+
+        $response = $this->patchJson('/api/v1/admin/me', [
+            'name' => 'Updated Name',
+            'email' => 'updated@example.com',
+        ]);
+
+        $response->assertStatus(403);
+    }
+
+    public function test_admin_profile_update_rejects_duplicate_email(): void
+    {
+        $user = $this->createAdminUser('content_admin', ['admin.profile.update']);
+        User::query()->create([
+            'name' => 'Other User',
+            'email' => 'other@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => 'content_admin',
+        ]);
+
+        $this->actingAs($user, 'web');
+        $this->withSession(['mfa_verified' => true, 'auth_started_at' => now()->timestamp]);
+
+        $response = $this->patchJson('/api/v1/admin/me', [
+            'name' => 'Updated Name',
+            'email' => 'other@example.com',
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('error.code', 'validation_failed');
+    }
+
+    // --- Settings management tests ---
+
+    public function test_settings_index_returns_non_sensitive_settings(): void
+    {
+        Setting::query()->create([
+            'key' => 'site_name',
+            'value' => 'RasaLanka',
+            'is_sensitive' => false,
+        ]);
+
+        $superAdmin = $this->createAdminUser('super_admin', ['settings.view']);
+
+        $this->actingAs($superAdmin, 'web');
+        $this->withSession(['mfa_verified' => true, 'auth_started_at' => now()->timestamp]);
+
+        $response = $this->getJson('/api/v1/admin/settings');
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.site_name', 'RasaLanka');
+    }
+
+    public function test_settings_update_allowed_key(): void
+    {
+        $superAdmin = $this->createAdminUser('super_admin', ['settings.update']);
+
+        $this->actingAs($superAdmin, 'web');
+        $this->withSession(['mfa_verified' => true, 'auth_started_at' => now()->timestamp]);
+
+        $response = $this->patchJson('/api/v1/admin/settings/site_name', [
+            'value' => 'New Site Name',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.key', 'site_name')
+            ->assertJsonPath('data.value', 'New Site Name');
+
+        $this->assertDatabaseHas('settings', [
+            'key' => 'site_name',
+            'value' => 'New Site Name',
+            'is_sensitive' => false,
+        ]);
+
+        $this->assertDatabaseHas('admin_activity_logs', [
+            'action' => 'setting.update',
+            'target_id' => 'site_name',
+        ]);
+    }
+
+    public function test_settings_update_rejects_disallowed_key(): void
+    {
+        $superAdmin = $this->createAdminUser('super_admin', ['settings.update']);
+
+        $this->actingAs($superAdmin, 'web');
+        $this->withSession(['mfa_verified' => true, 'auth_started_at' => now()->timestamp]);
+
+        $response = $this->patchJson('/api/v1/admin/settings/database_password', [
+            'value' => 'secret123',
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('error.code', 'validation_failed');
+    }
+
+    public function test_settings_update_requires_permission(): void
+    {
+        $user = $this->createAdminUser('content_admin'); // no settings.update
+
+        $this->actingAs($user, 'web');
+        $this->withSession(['mfa_verified' => true, 'auth_started_at' => now()->timestamp]);
+
+        $response = $this->patchJson('/api/v1/admin/settings/site_name', [
+            'value' => 'New Site Name',
+        ]);
+
+        $response->assertStatus(403);
+    }
+
+    public function test_settings_update_validates_value_type(): void
+    {
+        $superAdmin = $this->createAdminUser('super_admin', ['settings.update']);
+
+        $this->actingAs($superAdmin, 'web');
+        $this->withSession(['mfa_verified' => true, 'auth_started_at' => now()->timestamp]);
+
+        $response = $this->patchJson('/api/v1/admin/settings/maintenance_mode', [
+            'value' => 'not_a_boolean',
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('error.code', 'validation_failed');
+    }
+
+    // --- Audit log viewing tests ---
+
+    public function test_audit_log_viewing_requires_audit_view_permission(): void
+    {
+        $user = $this->createAdminUser('content_admin'); // no audit.view
+
+        $this->actingAs($user, 'web');
+        $this->withSession(['mfa_verified' => true, 'auth_started_at' => now()->timestamp]);
+
+        $response = $this->getJson('/api/v1/admin/activity');
+        $response->assertStatus(403);
+    }
+
+    public function test_audit_log_viewing_super_admin_only(): void
+    {
+        $superAdmin = $this->createAdminUser('super_admin', ['audit.view']);
+
+        $this->actingAs($superAdmin, 'web');
+        $this->withSession(['mfa_verified' => true, 'auth_started_at' => now()->timestamp]);
+
+        $response = $this->getJson('/api/v1/admin/activity');
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('meta.pagination.total', 0);
+    }
+
+    public function test_audit_log_returns_paginated_entries(): void
+    {
+        $superAdmin = $this->createAdminUser('super_admin', ['audit.view']);
+
+        $actor = $this->createAdminUser('content_admin', ['recipes.create']);
+
+        $this->actingAs($actor, 'web');
+        $this->withSession(['mfa_verified' => true, 'auth_started_at' => now()->timestamp]);
+
+        // Create some audit log entries.
+        AdminActivityLog::create([
+            'actor_id' => $actor->id,
+            'action' => 'recipe.create',
+            'target_type' => 'recipe',
+            'target_id' => '1',
+            'context' => ['source_title' => 'Test Recipe'],
+        ]);
+
+        $this->actingAs($superAdmin, 'web');
+        $this->withSession(['mfa_verified' => true, 'auth_started_at' => now()->timestamp]);
+
+        $response = $this->getJson('/api/v1/admin/activity');
+        $response->assertOk()
+            ->assertJsonPath('meta.pagination.total', 1)
+            ->assertJsonPath('data.0.action', 'recipe.create')
+            ->assertJsonPath('data.0.actor.name', 'Content_admin User');
+    }
+
+    public function test_audit_log_sanitizes_sensitive_context(): void
+    {
+        $superAdmin = $this->createAdminUser('super_admin', ['audit.view']);
+        $actor = User::query()->create([
+            'name' => 'Super Admin Actor',
+            'email' => 'super-admin-actor@example.com',
+            'password' => Hash::make(self::PASSWORD),
+            'role' => 'super_admin',
+        ]);
+
+        AdminActivityLog::create([
+            'actor_id' => $actor->id,
+            'action' => 'admin.password_change',
+            'target_type' => 'user',
+            'target_id' => (string) $actor->id,
+            'context' => [
+                'password' => 'should_not_be_exposed',
+                'current_password' => 'should_not_be_exposed',
+                'sessions_revoked' => true,
+            ],
+        ]);
+
+        $this->actingAs($superAdmin, 'web');
+        $this->withSession(['mfa_verified' => true, 'auth_started_at' => now()->timestamp]);
+
+        $response = $this->getJson('/api/v1/admin/activity');
+        $response->assertOk();
+
+        $context = $response->json('data.0.context');
+        $this->assertArrayNotHasKey('password', $context);
+        $this->assertArrayNotHasKey('current_password', $context);
+        $this->assertArrayHasKey('sessions_revoked', $context);
+    }
+
+    public function test_audit_log_supports_action_filter(): void
+    {
+        $superAdmin = $this->createAdminUser('super_admin', ['audit.view']);
+
+        AdminActivityLog::create([
+            'actor_id' => $superAdmin->id,
+            'action' => 'role.assign',
+            'target_type' => 'user',
+            'target_id' => '1',
+        ]);
+        AdminActivityLog::create([
+            'actor_id' => $superAdmin->id,
+            'action' => 'recipe.create',
+            'target_type' => 'recipe',
+            'target_id' => '2',
+        ]);
+
+        $this->actingAs($superAdmin, 'web');
+        $this->withSession(['mfa_verified' => true, 'auth_started_at' => now()->timestamp]);
+
+        $response = $this->getJson('/api/v1/admin/activity?action=role.assign');
+        $response->assertOk()
+            ->assertJsonPath('meta.pagination.total', 1)
+            ->assertJsonPath('data.0.action', 'role.assign');
+    }
+
+    // --- Rate limiting tests for new endpoints ---
+
+    public function test_password_change_rate_limited(): void
+    {
+        RateLimiter::clear('admin.profile.update');
+
+        $enrolled = $this->createEnrolledAdmin('content_admin', ['admin.profile.update']);
+
+        $this->postJson('/api/v1/admin/auth/login', [
+            'email' => 'content_admin@example.com',
+            'password' => self::PASSWORD,
+        ]);
+
+        $this->postJson('/api/v1/admin/mfa/verify', [
+            'code' => $this->validTotpCode($enrolled['secret']),
+        ])->assertOk();
+
+        // Make 6 requests (limit is 5 per minute).
+        for ($i = 0; $i < 6; $i++) {
+            $response = $this->patchJson('/api/v1/admin/me/password', [
+                'current_password' => self::PASSWORD,
+                'password' => 'NewSecurePass'.$i.'!',
+                'password_confirmation' => 'NewSecurePass'.$i.'!',
+            ]);
+        }
+
+        $response->assertStatus(429);
+    }
+
+    public function test_settings_update_rate_limited(): void
+    {
+        RateLimiter::clear('settings.update');
+
+        $superAdmin = $this->createAdminUser('super_admin', ['settings.update']);
+
+        $this->actingAs($superAdmin, 'web');
+        $this->withSession(['mfa_verified' => true, 'auth_started_at' => now()->timestamp]);
+
+        // Make 11 requests (limit is 10 per minute).
+        for ($i = 0; $i < 11; $i++) {
+            $response = $this->patchJson('/api/v1/admin/settings/site_name', [
+                'value' => 'Value '.$i,
+            ]);
+        }
+
+        $response->assertStatus(429);
     }
 }

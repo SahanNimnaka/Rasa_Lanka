@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Admin\AdminAuthController;
+use App\Http\Controllers\Api\V1\Admin\AuditController;
 use App\Http\Controllers\Api\V1\Admin\CustomerController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController;
+use App\Http\Controllers\Api\V1\Admin\SettingsController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\IngredientController;
@@ -43,7 +45,7 @@ Route::prefix('v1')->group(function () {
     });
 
     // Fully authenticated + MFA-verified session required.
-    Route::middleware([StartSession::class, 'auth', 'mfa.verified'])->group(function () {
+    Route::middleware([StartSession::class, 'auth', 'mfa.verified', EnforceAbsoluteSessionLifetime::class, 'admin.session.idle'])->group(function () {
         Route::get('/admin/dashboard/stats', [DashboardController::class, 'stats'])->middleware('permission:dashboard.view');
 
         Route::post('/admin/auth/logout', [AdminAuthController::class, 'logout'])->middleware('permission:admin.profile.view');
@@ -74,6 +76,22 @@ Route::prefix('v1')->group(function () {
         Route::patch('/ingredients/{ingredient}', [IngredientController::class, 'update'])->middleware('permission:ingredients.update');
         Route::delete('/ingredients/{ingredient}', [IngredientController::class, 'destroy'])->middleware('permission:ingredients.update');
         Route::post('/admin/roles/assign', [AdminAuthController::class, 'assignRole'])->middleware('permission:roles.manage');
+
+        // Admin profile and security
+        Route::patch('/admin/me', [AdminAuthController::class, 'updateProfile'])
+            ->middleware('permission:admin.profile.update', 'throttle:admin.profile.update');
+        Route::patch('/admin/me/password', [AdminAuthController::class, 'changePassword'])
+            ->middleware('permission:admin.profile.update', 'throttle:admin.profile.update');
+
+        // Admin settings (bounded, non-sensitive)
+        Route::get('/admin/settings', [SettingsController::class, 'index'])
+            ->middleware('permission:settings.view');
+        Route::patch('/admin/settings/{key}', [SettingsController::class, 'update'])
+            ->middleware('permission:settings.update', 'throttle:settings.update');
+
+        // Admin audit log (super admin only)
+        Route::get('/admin/activity', [AuditController::class, 'index'])
+            ->middleware('permission:audit.view', 'throttle:audit.view');
     });
 
     Route::middleware(['auth:sanctum', EnforceAbsoluteSessionLifetime::class, 'customer.suspension'])->group(function () {

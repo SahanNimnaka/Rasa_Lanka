@@ -8,11 +8,13 @@ use App\Models\AdminRecoveryCode;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\TotpService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 class AdminAuthController extends Controller
@@ -476,6 +478,98 @@ class AdminAuthController extends Controller
                 'previous_role' => $previousRole,
                 'new_role' => $requestedRole,
             ],
+            'meta' => ['api_version' => 'v1'],
+        ]);
+    }
+
+    public function updateProfile(Request $request): JsonResponse
+    {
+        $user = Auth::user();
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email,'.$user->id],
+        ]);
+
+        $previousName = $user->name;
+        $previousEmail = $user->email;
+
+        $user->update([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+        ]);
+
+        AdminActivityLog::create([
+            'actor_id' => $user->id,
+            'action' => 'admin.profile.update',
+            'target_type' => 'user',
+            'target_id' => (string) $user->id,
+            'context' => [
+                'previous_name' => $previousName,
+                'previous_email' => $previousEmail,
+                'new_name' => $validated['name'],
+                'new_email' => $validated['email'],
+            ],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->role,
+                'mfa_enabled' => (bool) $user->mfa_enabled,
+            ],
+            'meta' => ['api_version' => 'v1'],
+        ]);
+    }
+
+    public function changePassword(Request $request): JsonResponse
+    {
+        $user = Auth::user();
+
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => [
+                'required',
+                'string',
+                'confirmed',
+                Password::min(8)->letters()->numbers(),
+            ],
+            'password_confirmation' => ['required', 'string'],
+        ]);
+
+        if (! Hash::check($validated['current_password'], $user->password)) {
+            AdminActivityLog::create([
+                'actor_id' => $user->id,
+                'action' => 'admin.password_change_failed',
+                'target_type' => 'user',
+                'target_id' => (string) $user->id,
+                'context' => ['reason' => 'incorrect_current_password'],
+            ]);
+
+            throw ValidationException::withMessages([
+                'current_password' => ['The current password is incorrect.'],
+            ]);
+        }
+
+        $user->update(['password' => Hash::make($validated['password'])]);
+
+        // Invalidate ALL sessions for this user, including Sanctum stateful sessions.
+        DB::table('sessions')->where('user_id', $user->id)->delete();
+
+        AdminActivityLog::create([
+            'actor_id' => $user->id,
+            'action' => 'admin.password_change',
+            'target_type' => 'user',
+            'target_id' => (string) $user->id,
+            'context' => ['sessions_revoked' => true],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'data' => ['message' => 'Password changed successfully. All sessions have been revoked.'],
             'meta' => ['api_version' => 'v1'],
         ]);
     }

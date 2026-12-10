@@ -16,10 +16,13 @@ class EnforceAbsoluteSessionLifetime
     {
         $authenticatedAt = $request->session()->get('auth_started_at');
 
-        if (
-            ! is_int($authenticatedAt)
-            || now()->timestamp - $authenticatedAt >= self::ABSOLUTE_LIFETIME_SECONDS
-        ) {
+        if (! is_int($authenticatedAt)) {
+            $request->session()->put('auth_started_at', now()->timestamp);
+
+            return $next($request);
+        }
+
+        if (now()->timestamp - $authenticatedAt >= self::ABSOLUTE_LIFETIME_SECONDS) {
             Auth::guard('web')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();

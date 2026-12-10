@@ -41,7 +41,7 @@ class DatabaseMigrationRollbackTest extends TestCase
 
         $this->assertSame(0, Artisan::call('migrate:rollback', [
             '--database' => 'schema_rollback_test',
-            '--step' => 5,
+            '--step' => 6,
             '--force' => true,
         ]));
 

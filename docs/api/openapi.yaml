@@ -460,6 +460,74 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /api/v1/admin/me:
+    patch:
+      tags: [AdminAuth]
+      summary: Update admin profile
+      description: |
+        Updates the caller's profile name and email address.
+        Requires admin.profile.update permission. Rate-limited.
+      operationId: updateAdminProfile
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileUpdateRequest'
+      responses:
+        '200':
+          description: Profile updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/admin/me/password:
+    patch:
+      tags: [AdminAuth]
+      summary: Change admin password
+      description: |
+        Changes the admin's password after validating the current password.
+        All existing sessions for the account are revoked, including Sanctum
+        stateful sessions. Requires admin.profile.update permission.
+        Rate-limited.
+      operationId: changeAdminPassword
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeRequest'
+      responses:
+        '200':
+          description: Password changed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/v1/admin/roles/assign:
     post:
       tags: [AdminAuth]
@@ -493,6 +561,188 @@ paths:
           $ref: '#/components/responses/CsrfMismatch'
         '422':
           $ref: '#/components/responses/ValidationError'
+  /api/v1/admin/settings:
+    get:
+      tags: [AdminSettings]
+      summary: List admin settings
+      description: |
+        Returns all non-sensitive admin settings. Sensitive settings
+        (e.g. secrets, credentials) are never exposed through this endpoint.
+        Requires settings.view permission.
+      operationId: listAdminSettings
+      responses:
+        '200':
+          description: Settings list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    type: object
+                    additionalProperties:
+                      type: string
+                    description: Key-value map of non-sensitive settings.
+                  meta:
+                    $ref: '#/components/schemas/Meta'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    patch:
+      tags: [AdminSettings]
+      summary: Update an admin setting
+      description: |
+        Updates a single non-sensitive admin setting. Only explicitly
+        approved setting keys may be updated. Requires settings.update
+        permission. Rate-limited.
+      operationId: updateAdminSetting
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+        - name: key
+          in: path
+          required: true
+          description: Setting key (e.g. site_name, maintenance_mode)
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettingUpdateRequest'
+      responses:
+        '200':
+          description: Setting updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    type: object
+                    required: [key, value]
+                    properties:
+                      key:
+                        type: string
+                      value:
+                        type: string
+                  meta:
+                    $ref: '#/components/schemas/Meta'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/admin/activity:
+    get:
+      tags: [AdminAudit]
+      summary: View admin activity log
+      description: |
+        Returns a paginated list of admin activity log entries.
+        Sensitive context fields (passwords, secrets, recovery codes)
+        are stripped from the response.
+        Restricted to super_admin with audit.view permission. Rate-limited.
+      operationId: listAdminActivity
+      parameters:
+        - name: action
+          in: query
+          description: Filter by action name
+          schema:
+            type: string
+        - name: target_type
+          in: query
+          description: Filter by target type
+          schema:
+            type: string
+        - name: actor_id
+          in: query
+          description: Filter by actor user ID
+          schema:
+            type: integer
+        - name: from
+          in: query
+          description: Filter entries from this date/time (ISO 8601)
+          schema:
+            type: string
+        - name: to
+          in: query
+          description: Filter entries to this date/time (ISO 8601)
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: Page number
+          schema:
+            type: integer
+        - name: per_page
+          in: query
+          description: Items per page (max 100)
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Activity log entries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, actor, action, target_type, target_id, created_at]
+                      properties:
+                        id:
+                          type: integer
+                        actor:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            name:
+                              type: string
+                            email:
+                              type: string
+                            role:
+                              type: string
+                        action:
+                          type: string
+                        target_type:
+                          type: string
+                        target_id:
+                          type: string
+                        context:
+                          type: object
+                        created_at:
+                          type: string
+                          format: date-time
+                  meta:
+                    $ref: '#/components/schemas/Meta'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/v1/admin/mfa/verify:
     post:
       tags: [AdminMFA]
@@ -1687,6 +1937,41 @@ components:
           type: string
           minLength: 32
           maxLength: 32
+    PasswordChangeRequest:
+      type: object
+      required: [current_password, password, password_confirmation]
+      properties:
+        current_password:
+          type: string
+          description: The admin's current password.
+        password:
+          type: string
+          minLength: 8
+          description: New password. Must contain at least one letter and one number.
+        password_confirmation:
+          type: string
+          minLength: 8
+          description: Must match the new password.
+    ProfileUpdateRequest:
+      type: object
+      required: [name, email]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          description: Display name.
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          description: Email address.
+    SettingUpdateRequest:
+      type: object
+      required: [value]
+      properties:
+        value:
+          type: string
+          description: New setting value.
     AssignRoleRequest:
       type: object
       required: [target_user_id, role_key]

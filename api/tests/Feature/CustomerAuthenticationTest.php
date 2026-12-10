@@ -343,6 +343,7 @@ class CustomerAuthenticationTest extends TestCase
 
         $this->actingAs($user)
             ->stateful()
+            ->withSession(['auth_started_at' => now()->subHours(9)->timestamp])
             ->getJson('/api/v1/auth/me')
             ->assertUnauthorized()
             ->assertJsonPath('error.code', 'unauthenticated');

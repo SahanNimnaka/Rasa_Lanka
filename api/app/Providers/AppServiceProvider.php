@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Http\Middleware\CheckCustomerSuspension;
+use App\Http\Middleware\EnforceIdleSessionLifetime;
 use App\Http\Middleware\EnsureMfaVerified;
 use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\PendingMfa;
@@ -24,6 +25,7 @@ class AppServiceProvider extends ServiceProvider
         Route::aliasMiddleware('mfa.verified', EnsureMfaVerified::class);
         Route::aliasMiddleware('permission', EnsurePermission::class);
         Route::aliasMiddleware('customer.suspension', CheckCustomerSuspension::class);
+        Route::aliasMiddleware('admin.session.idle', EnforceIdleSessionLifetime::class);
 
         RateLimiter::for('admin.login', function ($request) {
             return [
@@ -62,6 +64,27 @@ class AppServiceProvider extends ServiceProvider
             return [
                 Limit::perMinute(5)->by($request->ip()),
                 Limit::perMinute(5)->by($request->input('email', $request->ip())),
+            ];
+        });
+
+        RateLimiter::for('admin.profile.update', function ($request) {
+            return [
+                Limit::perMinute(5)->by($request->ip()),
+                Limit::perMinute(5)->by($request->user()?->id ?: $request->ip()),
+            ];
+        });
+
+        RateLimiter::for('settings.update', function ($request) {
+            return [
+                Limit::perMinute(10)->by($request->ip()),
+                Limit::perMinute(10)->by($request->user()?->id ?: $request->ip()),
+            ];
+        });
+
+        RateLimiter::for('audit.view', function ($request) {
+            return [
+                Limit::perMinute(30)->by($request->ip()),
+                Limit::perMinute(30)->by($request->user()?->id ?: $request->ip()),
             ];
         });
     }
