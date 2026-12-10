@@ -1,8 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useNavigate } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { AppRoutes } from './App'
+import { apiMockState } from './test/apiMock'
 
 function BrowserBackControl() {
   const navigate = useNavigate()
@@ -33,6 +34,10 @@ function expectActiveStep(step: number) {
 }
 
 describe('RasaLanka onboarding flow', () => {
+  beforeEach(() => {
+    apiMockState.authenticated = false
+  })
+
   it('transitions from the splash screen to the first onboarding step', async () => {
     renderRoutes('/')
 
@@ -108,7 +113,7 @@ describe('RasaLanka onboarding flow', () => {
     ).toBeInTheDocument()
   })
 
-  it('routes Get Started to the temporary login destination', async () => {
+  it('routes Get Started to login', async () => {
     const user = userEvent.setup()
     renderRoutes('/onboarding')
 
@@ -120,6 +125,18 @@ describe('RasaLanka onboarding flow', () => {
       await screen.findByRole('heading', {
         name: 'Welcome Back',
       }),
+    ).toBeInTheDocument()
+  })
+
+  it('sends a signed-in customer from onboarding Skip to home', async () => {
+    apiMockState.authenticated = true
+    const user = userEvent.setup()
+    renderRoutes('/onboarding')
+
+    await user.click(screen.getByRole('button', { name: 'Skip' }))
+
+    expect(
+      await screen.findByRole('heading', { name: 'Welcome, Sahan' }),
     ).toBeInTheDocument()
   })
 })

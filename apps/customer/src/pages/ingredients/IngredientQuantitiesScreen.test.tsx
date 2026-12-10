@@ -75,22 +75,17 @@ describe('IngredientQuantitiesScreen', () => {
     sessionStorage.clear()
   })
 
-  it('uses data-driven default quantities and supports any catalogue ingredient', () => {
+  it('starts every ingredient with the same neutral amount for the customer to edit', () => {
     renderScreen()
 
     expect(
       screen.getByRole('heading', { name: 'Enter Ingredient Quantities' }),
     ).toBeInTheDocument()
-    expect(screen.getByLabelText('Quantity for Red lentils')).toHaveValue('200')
-    expect(screen.getByLabelText('Unit for Red lentils')).toHaveValue('g')
-    expect(screen.getByLabelText('Quantity for Coconut milk')).toHaveValue('1')
-    expect(screen.getByLabelText('Unit for Coconut milk')).toHaveValue('cup')
-    expect(screen.getByLabelText('Quantity for Onion')).toHaveValue('1')
-    expect(screen.getByLabelText('Unit for Onion')).toHaveValue('piece')
-
-    // A manually added catalogue ingredient uses the same reusable card.
-    expect(screen.getByLabelText('Quantity for Turmeric')).toHaveValue('0.5')
-    expect(screen.getByLabelText('Unit for Turmeric')).toHaveValue('tsp')
+    // No ingredient-specific amounts are invented: every row starts at 1 piece.
+    for (const name of ['Red lentils', 'Coconut milk', 'Onion', 'Turmeric']) {
+      expect(screen.getByLabelText(`Quantity for ${name}`)).toHaveValue('1')
+      expect(screen.getByLabelText(`Unit for ${name}`)).toHaveValue('piece')
+    }
     expect(screen.getByText('Catalogue ingredient #81')).toBeInTheDocument()
     expect(screen.getByText('Catalogue ingredient #84')).toBeInTheDocument()
   })

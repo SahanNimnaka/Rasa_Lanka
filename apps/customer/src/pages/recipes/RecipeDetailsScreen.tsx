@@ -1,13 +1,13 @@
 import { useState, type ReactNode } from 'react'
-import { Clock, Heart, Users } from 'lucide-react'
+import { Clock, Info, Tag, Users } from 'lucide-react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { MobileScreen } from '../../components/layout/MobileScreen'
 import { ScreenHeader } from '../../components/layout/ScreenHeader'
 import { ApiRecipeIngredientList } from '../../components/recipes/ApiRecipeIngredientList'
-import { RecipeDataQualityPanel } from '../../components/recipes/RecipeDataQualityPanel'
+import { RecipeMediaPanel } from '../../components/recipes/RecipeMediaPanel'
 import { RecipeSourceList } from '../../components/recipes/RecipeSourceList'
 import { RecipeTabs } from '../../components/recipes/RecipeTabs'
-import { VideoUnavailable } from '../../components/recipes/VideoUnavailable'
+import { SaveRecipeButton } from '../../components/recipes/SaveRecipeButton'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { LoadingIndicator } from '../../components/ui/LoadingIndicator'
@@ -15,200 +15,21 @@ import { WireframeImagePlaceholder } from '../../components/ui/WireframeImagePla
 import { useCookingFlow } from '../../context/cookingFlowStore'
 import { useNavigateBack } from '../../hooks/useNavigateBack'
 import { useRecipe, useToggleSavedRecipe } from '../../hooks/queries'
-import type {
-  RecipeDetailViewModel,
-  RecipeIngredientViewModel,
-  RecipeInstructionViewModel,
-  RecipeMethodSummaryViewModel,
-} from '../../services/mappers/recipeMappers'
+import type { RecipeDetailViewModel } from '../../services/mappers/recipeMappers'
 import { parseApiId } from '../../services/queries/queryKeys'
 import type { RecipeTab } from '../../types/recipe'
-import { cn } from '../../utils/cn'
-import { collectUserQuantities } from '../../utils/cookingRecipe'
+import {
+  basisLabel,
+  cookingSteps,
+  displayValue,
+  findUserIngredient,
+  minuteLabel,
+  recipeYieldLabel,
+} from '../../utils/cookingRecipe'
+import { recipeImageForName } from '../../utils/recipePresentation'
 
 interface RecipeDetailsRouteState {
-  servings?: number
   tab?: RecipeTab
-}
-
-type InstructionViewModel =
-  RecipeInstructionViewModel | RecipeMethodSummaryViewModel
-
-type UserQuantities = Map<string, { quantity: string; unit: string }>
-
-function displayValue(value: string | null): string | null {
-  const trimmed = value?.trim()
-  return trimmed ? trimmed : null
-}
-
-function minuteLabel(minutes: number | null): string {
-  return typeof minutes === 'number' && Number.isFinite(minutes)
-    ? `${minutes} min`
-    : 'Not provided'
-}
-
-function normalizedName(value: string): string {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/\([^)]*\)/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
-}
-
-function ingredientName(ingredient: RecipeIngredientViewModel): string {
-  return (
-    displayValue(ingredient.ingredient?.name ?? null) ??
-    displayValue(ingredient.originalIngredientName) ??
-    'Unnamed ingredient'
-  )
-}
-
-function compactQuantity(
-  ingredient: RecipeIngredientViewModel,
-  userQuantities: UserQuantities,
-): string {
-  const match = userQuantities.get(normalizedName(ingredientName(ingredient)))
-  if (match) {
-    return `${match.quantity} ${match.unit}`.trim()
-  }
-  const quantity = displayValue(ingredient.originalQuantityText)
-  const unit = displayValue(ingredient.originalUnit)
-  return [quantity, unit].filter(Boolean).join(' ') || 'Quantity not provided'
-}
-
-function IngredientGroup({
-  items,
-  title,
-  userQuantities,
-}: {
-  items: RecipeIngredientViewModel[]
-  title: string
-  userQuantities: UserQuantities
-}) {
-  return (
-    <section className="mt-7">
-      <h2 className="font-display text-base font-semibold text-forest-green">
-        {title}
-      </h2>
-      <div className="mt-3 overflow-hidden rounded-card border border-light-border bg-white shadow-card">
-        {items.length === 0 ? (
-          <p className="px-4 py-3 text-xs text-muted">None listed.</p>
-        ) : (
-          items.map((ingredient, index) => (
-            <div
-              className={cn(
-                'flex min-h-11 items-center justify-between gap-3 px-4 py-2 text-sm',
-                index > 0 && 'border-t border-light-border',
-              )}
-              key={`${ingredient.id}-${ingredientName(ingredient)}`}
-            >
-              <span className="min-w-0 truncate font-semibold text-ink">
-                {ingredientName(ingredient)}
-              </span>
-              <span className="shrink-0 text-xs text-muted">
-                Qty {compactQuantity(ingredient, userQuantities)}
-              </span>
-            </div>
-          ))
-        )}
-      </div>
-    </section>
-  )
-}
-
-function summaryParts(instruction: InstructionViewModel) {
-  return [
-    {
-      label: 'Method paragraph',
-      value: displayValue(instruction.cookingMethodParagraph),
-    },
-    {
-      label: 'Ordered steps',
-      value: displayValue(instruction.cookingStepsOrdered),
-    },
-    {
-      label: 'Summary',
-      value: displayValue(instruction.instructionText),
-    },
-  ].filter(
-    (part): part is { label: string; value: string } => part.value !== null,
-  )
-}
-
-function instructionText(instruction: RecipeInstructionViewModel): string {
-  return (
-    displayValue(instruction.instructionText) ??
-    displayValue(instruction.cookingStepsOrdered) ??
-    displayValue(instruction.cookingMethodParagraph) ??
-    'No instruction text is provided.'
-  )
-}
-
-function RecipeInstructions({ recipe }: { recipe: RecipeDetailViewModel }) {
-  const summary = recipe.methodSummary
-
-  return (
-    <div className="grid gap-5">
-      <section aria-labelledby="method-summary-title">
-        <h2
-          className="font-display text-base font-semibold text-forest-green"
-          id="method-summary-title"
-        >
-          Cooking method summary
-        </h2>
-        {summary && summaryParts(summary).length > 0 ? (
-          <Card className="mt-3 rounded-card p-4">
-            {summaryParts(summary).map((part) => (
-              <p className="mt-1 text-xs leading-5 text-muted" key={part.label}>
-                <span className="font-bold text-ink">{part.label}:</span>{' '}
-                {part.value}
-              </p>
-            ))}
-          </Card>
-        ) : (
-          <p className="mt-2 text-sm text-muted">
-            No cooking method summary is provided.
-          </p>
-        )}
-      </section>
-
-      <section aria-labelledby="numbered-instructions-title">
-        <h2
-          className="font-display text-base font-semibold text-forest-green"
-          id="numbered-instructions-title"
-        >
-          Instructions
-        </h2>
-        {recipe.instructions.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">
-            No numbered instructions are provided.
-          </p>
-        ) : (
-          <ol className="mt-3 grid gap-4">
-            {recipe.instructions.map((step) => (
-              <li
-                className="flex gap-3"
-                key={`${step.id}-${step.stepNumber}-${instructionText(step)}`}
-              >
-                <span className="text-sm font-bold text-terracotta">
-                  {String(step.stepNumber).padStart(2, '0')}
-                </span>
-                <div>
-                  <h3 className="text-sm font-semibold text-ink">
-                    Step {step.stepNumber}
-                  </h3>
-                  <p className="mt-1 text-sm leading-6 text-muted">
-                    {instructionText(step)}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
-    </div>
-  )
 }
 
 interface StateCardProps {
@@ -236,12 +57,52 @@ function StateCard({ action, message, onBack, title }: StateCardProps) {
   )
 }
 
-function Fact({ label, value }: { label: string; value: string | null }) {
+function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
       <dt className="font-semibold text-ink">{label}</dt>
-      <dd className="mt-0.5 text-muted">{value ?? 'Not provided'}</dd>
+      <dd className="mt-0.5 text-muted">{value}</dd>
     </div>
+  )
+}
+
+function timeFact(minutes: number | null, basis: string | null | undefined, text: string | null) {
+  const value = minuteLabel(minutes)
+  const qualifier = basisLabel(basis)
+  if (minutes === null && text) {
+    return `${text} (source wording)`
+  }
+  return qualifier && minutes !== null ? `${value} (${qualifier})` : value
+}
+
+function RecipeInstructions({ recipe }: { recipe: RecipeDetailViewModel }) {
+  const steps = cookingSteps(recipe.instructions)
+
+  if (steps.length === 0) {
+    return (
+      <p className="text-sm text-muted">
+        No cooking instructions are provided for this recipe.
+      </p>
+    )
+  }
+
+  return (
+    <ol aria-label="Cooking instructions" className="grid gap-4">
+      {steps.map((step) => (
+        <li className="flex gap-3" key={step.id}>
+          <span
+            aria-hidden="true"
+            className="text-sm font-bold text-terracotta"
+          >
+            {String(step.step).padStart(2, '0')}
+          </span>
+          <div>
+            <h3 className="text-sm font-semibold text-ink">Step {step.step}</h3>
+            <p className="mt-1 text-sm leading-6 text-muted">{step.text}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
   )
 }
 
@@ -251,7 +112,7 @@ export function RecipeDetailsScreen() {
   const { recipeId } = useParams()
   const goBack = useNavigateBack('/recipes/recommendations')
   const flow = useCookingFlow()
-  const toggleSavedRecipe = useToggleSavedRecipe()
+  const saved = useToggleSavedRecipe()
 
   const routeState = location.state as RecipeDetailsRouteState | null
   const [activeTab, setActiveTab] = useState<RecipeTab>(
@@ -265,9 +126,9 @@ export function RecipeDetailsScreen() {
   if (!hasValidId) {
     return (
       <StateCard
-        message="This recipe link does not contain a valid numeric recipe ID."
+        message="This recipe link is not valid."
         onBack={goBack}
-        title="Invalid recipe ID."
+        title="Recipe not found"
       />
     )
   }
@@ -280,7 +141,7 @@ export function RecipeDetailsScreen() {
             <LoadingIndicator label="Loading recipe..." />
           </div>
         }
-        message="Fetching the recipe from the Laravel API."
+        message="Fetching the recipe."
         onBack={goBack}
         title="Loading recipe..."
       />
@@ -288,216 +149,207 @@ export function RecipeDetailsScreen() {
   }
 
   if (recipeQuery.isError) {
-    const isNotFound =
-      recipeQuery.error.status === 404 || recipeQuery.error.code === 'NOT_FOUND'
+    const { status } = recipeQuery.error
+    const isUnavailable = status === 404 || status === 403
 
     return (
       <StateCard
         action={
-          isNotFound ? undefined : (
+          isUnavailable ? (
+            <Button className="mt-4" onClick={() => navigate('/search')} size="sm">
+              Browse recipes
+            </Button>
+          ) : (
             <Button className="mt-4" onClick={retry} size="sm">
               Try again
             </Button>
           )
         }
         message={
-          recipeQuery.error.message ||
-          (isNotFound
-            ? 'The requested recipe does not exist.'
-            : 'The recipe service is temporarily unavailable.')
+          isUnavailable
+            ? 'This recipe does not exist or is not published.'
+            : recipeQuery.error.message
         }
         onBack={goBack}
-        title={isNotFound ? 'Recipe not found.' : 'Recipe could not be loaded.'}
+        title={isUnavailable ? 'Recipe not available' : 'Recipe could not be loaded'}
       />
     )
   }
 
   const recipe = recipeQuery.data
-  if (!recipe) {
-    return (
-      <StateCard
-        action={
-          <Button className="mt-4" onClick={retry} size="sm">
-            Try again
-          </Button>
-        }
-        message="The recipe service returned no recipe data."
-        onBack={goBack}
-        title="Recipe could not be loaded."
-      />
-    )
-  }
-
-  const servings = flow.ingredients.length
-    ? flow.servings
-    : (routeState?.servings ?? flow.servings)
-  const isFavorite = flow.favoriteRecipeIds.includes(recipe.id)
-  const userQuantities = collectUserQuantities(flow.ingredients)
-  const availableIngredients = recipe.recipeIngredients.filter((ingredient) =>
-    userQuantities.has(normalizedName(ingredientName(ingredient))),
-  )
-  const missingIngredients = recipe.recipeIngredients.filter(
-    (ingredient) =>
-      !userQuantities.has(normalizedName(ingredientName(ingredient))),
-  )
+  const image = recipeImageForName(recipe.name)
+  const yieldLabel = recipeYieldLabel(recipe)
+  const hasSelection = flow.ingredients.length > 0
+  const matchedCount = recipe.ingredients.filter(
+    (line) => findUserIngredient(line, flow.ingredients) !== undefined,
+  ).length
+  const steps = cookingSteps(recipe.instructions)
+  const isResuming =
+    flow.selectedRecipeId === recipe.id && flow.stepIndex > 0 && steps.length > 0
 
   function handleStartCooking() {
-    flow.setServings(servings)
     flow.selectRecipe(recipe.id)
-    navigate(`/cooking/${recipe.id}`, {
-      state: { recipeId: recipe.id, servings },
-    })
+    navigate(`/cooking/${recipe.id}`)
   }
 
   return (
     <MobileScreen aria-labelledby="recipe-details-title" className="pb-12">
       <ScreenHeader onBack={goBack} />
 
-      <div className="relative mt-2 overflow-hidden rounded-card">
-        <WireframeImagePlaceholder
-          accessibleLabel={`No image is provided for ${recipe.name}`}
-          className="h-[196px] w-full rounded-card border-0"
-          label="Image not provided"
-        />
-        <button
-          aria-label={
-            isFavorite
-              ? `Remove ${recipe.name} from favourites`
-              : `Add ${recipe.name} to favourites`
-          }
-          aria-pressed={isFavorite}
-          className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full border border-light-border bg-white text-chilli-red shadow-card"
-          onClick={() => void toggleSavedRecipe(recipe.id)}
-          type="button"
-        >
-          <Heart
-            aria-hidden="true"
-            className={cn(isFavorite && 'fill-chilli-red')}
-            size={20}
-          />
-        </button>
-      </div>
-
-      <section className="mt-6">
-        <h1
-          className="font-display text-[2rem] leading-tight font-semibold"
-          id="recipe-details-title"
-        >
-          {recipe.name}
-        </h1>
-
-        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
-          <span className="flex items-center gap-1.5">
-            <Clock aria-hidden="true" size={15} />
-            <span>{minuteLabel(recipe.totalTimeMinutes)} total</span>
-          </span>
-          <span className="flex items-center gap-1.5 font-semibold text-ink">
-            <Users aria-hidden="true" size={15} />
-            <span>
-              {servings} {servings === 1 ? 'serving' : 'servings'}
-            </span>
-          </span>
-        </div>
-
-        <div className="[&>div]:mt-5">
-          <RecipeTabs
-            activeTab={activeTab}
-            idPrefix="recipe-details"
-            onChange={setActiveTab}
-          />
-        </div>
-
-        <div
-          aria-labelledby={`recipe-details-tab-${activeTab}`}
-          className="mt-5"
-          id="recipe-details-panel"
-          role="tabpanel"
-        >
-          {activeTab === 'ingredients' && (
-            <>
-              <IngredientGroup
-                items={availableIngredients}
-                title="Available Ingredients"
-                userQuantities={userQuantities}
+      <div className="lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-10">
+        <div>
+          <div className="relative mt-2 overflow-hidden rounded-card">
+            {image ? (
+              <img
+                alt={recipe.name}
+                className="h-[196px] w-full rounded-card object-cover md:h-[280px]"
+                src={image}
               />
-              <IngredientGroup
-                items={missingIngredients}
-                title="Missing Ingredients"
-                userQuantities={userQuantities}
+            ) : (
+              <WireframeImagePlaceholder
+                accessibleLabel={`No photo is available for ${recipe.name}`}
+                className="h-[196px] w-full rounded-card border-0 md:h-[280px]"
+                label="Photo not available"
               />
-            </>
-          )}
-
-          {activeTab === 'instructions' && (
-            <RecipeInstructions recipe={recipe} />
-          )}
-
-          {activeTab === 'video' && (
-            <VideoUnavailable recipeName={recipe.name} />
-          )}
-        </div>
-
-        <Button
-          className="mt-7 h-[50px] w-full"
-          onClick={handleStartCooking}
-          size="lg"
-        >
-          Start Cooking
-        </Button>
-
-        <section aria-label="Detailed recipe data" className="mt-10">
-          {displayValue(recipe.description) && (
-            <p className="text-sm leading-6 text-muted">{recipe.description}</p>
-          )}
-
-          <dl className="glass-panel mt-5 grid grid-cols-2 gap-4 rounded-card p-4 text-xs">
-            <Fact
-              label="Category"
-              value={recipe.recipeCategory?.name ?? null}
+            )}
+            <SaveRecipeButton
+              className="absolute right-3 top-3"
+              isPending={saved.isPending(recipe.id)}
+              isSaved={saved.isSaved(recipe.id)}
+              onToggle={() => void saved.toggle(recipe.id, recipe.name)}
+              recipeName={recipe.name}
+              size="md"
             />
-            <Fact label="Main ingredient" value={recipe.mainIngredient} />
-            <Fact label="Recipe type" value={recipe.recipeType} />
-            <Fact label="Region" value={recipe.region} />
-            <Fact
-              label="Preparation time"
-              value={minuteLabel(recipe.preparationTimeMinutes)}
-            />
-            <Fact
-              label="Cooking time"
-              value={minuteLabel(recipe.cookingTimeMinutes)}
-            />
-            <Fact
-              label="Total time"
-              value={minuteLabel(recipe.totalTimeMinutes)}
-            />
-            <Fact label="Time arithmetic" value={recipe.timeArithmeticStatus} />
-            <Fact label="Source yield" value={recipe.sourceYield} />
-            <Fact label="Yield people" value={recipe.yieldPeople} />
-            <Fact
-              label="Time estimated"
-              value={recipe.timeIsEstimated ? 'Yes' : 'No'}
-            />
-            <Fact
-              label="Yield estimated"
-              value={recipe.yieldIsEstimated ? 'Yes' : 'No'}
-            />
-          </dl>
+          </div>
 
-          {activeTab === 'ingredients' && (
-            <div className="mt-6">
-              <h2 className="font-display text-base font-semibold text-forest-green">
-                Ingredient data
-              </h2>
-              <div className="mt-3">
-                <ApiRecipeIngredientList
-                  ingredients={recipe.recipeIngredients}
-                  userQuantities={userQuantities}
-                />
-              </div>
+          <section className="mt-6">
+            {recipe.category && (
+              <button
+                className="inline-flex items-center gap-1.5 rounded-full bg-sage px-3 py-1 text-xs font-semibold text-forest-green"
+                onClick={() =>
+                  navigate(`/search?category=${encodeURIComponent(recipe.category!.slug)}`)
+                }
+                type="button"
+              >
+                <Tag aria-hidden="true" size={12} />
+                {recipe.category.name}
+              </button>
+            )}
+            <h1
+              className="mt-3 font-display text-[2rem] leading-tight font-semibold"
+              id="recipe-details-title"
+            >
+              {recipe.name}
+            </h1>
+            {recipe.originLabel && (
+              <p className="mt-1 text-sm text-muted">{recipe.originLabel}</p>
+            )}
+
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
+              <span className="flex items-center gap-1.5">
+                <Clock aria-hidden="true" size={15} />
+                <span>
+                  {recipe.totalMinutes === null
+                    ? 'Total time not provided'
+                    : `${recipe.totalMinutes} min total`}
+                </span>
+              </span>
+              <span className="flex items-center gap-1.5 font-semibold text-ink">
+                <Users aria-hidden="true" size={15} />
+                <span>{yieldLabel ? `Makes ${yieldLabel}` : 'Yield not provided'}</span>
+              </span>
             </div>
+
+            {displayValue(recipe.summary) && (
+              <p className="mt-4 text-sm leading-6 text-muted">{recipe.summary}</p>
+            )}
+
+            <dl className="glass-panel mt-5 grid grid-cols-2 gap-4 rounded-card p-4 text-xs sm:grid-cols-3">
+              <Fact
+                label="Preparation"
+                value={timeFact(recipe.prepMinutes, recipe.timeBasis?.preparation, recipe.timeText.preparation)}
+              />
+              <Fact
+                label="Cooking"
+                value={timeFact(recipe.cookMinutes, recipe.timeBasis?.cooking, recipe.timeText.cooking)}
+              />
+              <Fact
+                label="Total"
+                value={timeFact(recipe.totalMinutes, recipe.timeBasis?.total, recipe.timeText.total)}
+              />
+            </dl>
+
+            {hasSelection && (
+              <div
+                className="mt-4 flex gap-2 rounded-card border border-forest-green/15 bg-sage/50 p-3 text-xs leading-5 text-ink"
+                role="note"
+              >
+                <Info aria-hidden="true" className="mt-0.5 shrink-0 text-forest-green" size={14} />
+                <p>
+                  You are cooking for {flow.servings}{' '}
+                  {flow.servings === 1 ? 'person' : 'people'}. Quantities are
+                  shown as written in the original recipe
+                  {yieldLabel ? ` (${yieldLabel})` : ''} and are not adjusted
+                  for your serving size.
+                </p>
+              </div>
+            )}
+          </section>
+        </div>
+
+        <section className="mt-2 lg:mt-0">
+          <div className="[&>div]:mt-5">
+            <RecipeTabs
+              activeTab={activeTab}
+              idPrefix="recipe-details"
+              onChange={setActiveTab}
+            />
+          </div>
+
+          <div
+            aria-labelledby={`recipe-details-tab-${activeTab}`}
+            className="mt-5"
+            id="recipe-details-panel"
+            role="tabpanel"
+          >
+            {activeTab === 'ingredients' && (
+              <>
+                {hasSelection && recipe.ingredients.length > 0 && (
+                  <p className="mb-3 text-xs font-semibold text-forest-green">
+                    You have {matchedCount} of {recipe.ingredients.length}{' '}
+                    listed ingredients.
+                  </p>
+                )}
+                <ApiRecipeIngredientList
+                  ingredients={recipe.ingredients}
+                  userIngredients={flow.ingredients}
+                />
+              </>
+            )}
+
+            {activeTab === 'instructions' && <RecipeInstructions recipe={recipe} />}
+
+            {activeTab === 'video' && <RecipeMediaPanel recipeName={recipe.name} />}
+          </div>
+
+          <Button
+            className="mt-7 h-[50px] w-full"
+            disabled={steps.length === 0}
+            onClick={handleStartCooking}
+            size="lg"
+          >
+            {isResuming
+              ? `Resume Cooking (step ${Math.min(flow.stepIndex + 1, steps.length)})`
+              : 'Start Cooking'}
+          </Button>
+          {steps.length === 0 && (
+            <p className="mt-2 text-center text-xs text-muted">
+              Cooking mode needs written instructions, which this recipe does
+              not have yet.
+            </p>
           )}
 
-          <section aria-labelledby="recipe-sources-title" className="mt-8">
+          <section aria-labelledby="recipe-sources-title" className="mt-10">
             <h2
               className="font-display text-base font-semibold text-forest-green"
               id="recipe-sources-title"
@@ -505,13 +357,11 @@ export function RecipeDetailsScreen() {
               Recipe sources
             </h2>
             <div className="mt-3">
-              <RecipeSourceList sources={recipe.recipeSources} />
+              <RecipeSourceList sources={recipe.sources} />
             </div>
           </section>
-
-          <RecipeDataQualityPanel issues={recipe.dataQualityIssues} />
         </section>
-      </section>
+      </div>
     </MobileScreen>
   )
 }

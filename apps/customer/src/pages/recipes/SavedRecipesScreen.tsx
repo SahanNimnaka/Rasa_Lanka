@@ -8,53 +8,29 @@ import { Button } from '../../components/ui/Button'
 import { ChoiceChip } from '../../components/ui/ChoiceChip'
 import { LoadingIndicator } from '../../components/ui/LoadingIndicator'
 import { WireframeImagePlaceholder } from '../../components/ui/WireframeImagePlaceholder'
-import { useCookingFlow } from '../../context/cookingFlowStore'
 import { useNavigateBack } from '../../hooks/useNavigateBack'
-import { useSavedRecipes, useUnsaveRecipe } from '../../hooks/queries'
+import {
+  useRecipeCategories,
+  useSavedRecipes,
+  useToggleSavedRecipe,
+} from '../../hooks/queries'
 import type { SavedRecipeViewModel } from '../../services/mappers/savedRecipeMappers'
-import { parseApiId } from '../../services/queries/queryKeys'
 import { recipeImageForName } from '../../utils/recipePresentation'
 
-type SavedFilter = 'all' | 'curry' | 'sambol' | 'other'
-
-const FILTERS: Array<{ id: SavedFilter; label: string }> = [
-  { id: 'all', label: 'All' },
-  { id: 'curry', label: 'Curries' },
-  { id: 'sambol', label: 'Sambols' },
-  { id: 'other', label: 'Others' },
-]
-
-function categoryLabel(item: SavedRecipeViewModel): string {
-  return (
-    item.recipe.recipeCategory?.name?.trim() ||
-    item.recipe.recipeType?.trim() ||
-    'Recipe'
-  )
-}
-
-function itemFilter(item: SavedRecipeViewModel): Exclude<SavedFilter, 'all'> {
-  const label =
-    `${categoryLabel(item)} ${item.recipe.recipeType ?? ''}`.toLowerCase()
-  if (label.includes('curry')) {
-    return 'curry'
-  }
-  if (label.includes('sambol')) {
-    return 'sambol'
-  }
-  return 'other'
-}
+const ALL = 'all'
 
 interface SavedRecipeRowProps {
   item: SavedRecipeViewModel
+  isPending: boolean
   onRemove: () => void
   onSelect: () => void
 }
 
-function SavedRecipeRow({ item, onRemove, onSelect }: SavedRecipeRowProps) {
+function SavedRecipeRow({ isPending, item, onRemove, onSelect }: SavedRecipeRowProps) {
   const image = recipeImageForName(item.recipe.name)
 
   return (
-    <div className="glass-panel mb-3 flex items-center gap-3 rounded-card p-2.5 md:mb-0">
+    <li className="glass-panel flex items-center gap-3 rounded-card p-2.5">
       <button
         className="flex min-w-0 flex-1 items-center gap-4 text-left"
         onClick={onSelect}
@@ -63,78 +39,65 @@ function SavedRecipeRow({ item, onRemove, onSelect }: SavedRecipeRowProps) {
         {image ? (
           <img
             alt=""
-            aria-hidden="true"
             className="h-[92px] w-[92px] shrink-0 rounded-lg object-cover"
             src={image}
           />
         ) : (
-          <WireframeImagePlaceholder className="h-[92px] w-[92px]" />
+          <WireframeImagePlaceholder className="h-[92px] w-[92px] shrink-0" />
         )}
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-display text-sm font-semibold text-ink">
+          <span className="block font-display text-sm font-semibold text-ink">
             {item.recipe.name}
           </span>
           <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-            <span className="truncate">{categoryLabel(item)}</span>
+            <span className="truncate">
+              {item.recipe.category?.name ?? 'Recipe'}
+            </span>
             <span aria-hidden="true">·</span>
             <span className="flex items-center gap-1">
               <Clock aria-hidden="true" size={14} />
-              {item.recipe.durationMinutes === null
+              {item.recipe.totalMinutes === null
                 ? 'Time not provided'
-                : `${item.recipe.durationMinutes} min`}
+                : `${item.recipe.totalMinutes} min`}
             </span>
           </span>
         </span>
       </button>
       <button
-        aria-label={`Remove ${item.recipe.name} from favourites`}
-        className="flex shrink-0 items-center gap-1 rounded-full bg-chilli-red/10 px-2.5 py-2 text-xs font-semibold text-chilli-red"
+        aria-label={`Remove ${item.recipe.name} from saved recipes`}
+        className="flex shrink-0 items-center gap-1 rounded-full bg-chilli-red/10 px-2.5 py-2 text-xs font-semibold text-chilli-red disabled:opacity-50"
+        disabled={isPending}
         onClick={onRemove}
         type="button"
       >
-        <Heart
-          aria-hidden="true"
-          className="fill-chilli-red text-chilli-red"
-          size={17}
-        />
-        Saved
+        <Heart aria-hidden="true" className="fill-chilli-red text-chilli-red" size={17} />
+        {isPending ? 'Removing…' : 'Saved'}
       </button>
-    </div>
+    </li>
   )
 }
 
+/** Screen 17 — the signed-in customer's saved recipes (server-backed). */
 export function SavedRecipesScreen() {
   const navigate = useNavigate()
   const goBack = useNavigateBack('/home')
-  const flow = useCookingFlow()
-  const { mutateAsync: unsaveRecipe } = useUnsaveRecipe()
-  const [filter, setFilter] = useState<SavedFilter>('all')
-  const [status, setStatus] = useState('')
+  const saved = useToggleSavedRecipe()
+  const categoriesQuery = useRecipeCategories()
+  const [filter, setFilter] = useState<string>(ALL)
 
   const savedQuery = useSavedRecipes()
-  const items = savedQuery.data?.pages.flatMap((page) => page.data) ?? []
-
+  // Rows the customer just removed disappear immediately (optimistic).
+  const items = (savedQuery.data?.pages.flatMap((page) => page.data) ?? []).filter(
+    (item) =>
+      !saved.isReady ||
+      saved.isSaved(item.recipeId) ||
+      saved.isPending(item.recipeId),
+  )
+  const categories = categoriesQuery.data ?? []
   const visibleItems =
-    filter === 'all'
+    filter === ALL
       ? items
-      : items.filter((item) => itemFilter(item) === filter)
-
-  async function handleRemove(item: SavedRecipeViewModel) {
-    const recipeId = parseApiId(item.recipeId)
-    if (recipeId === null) {
-      return
-    }
-
-    try {
-      await unsaveRecipe(recipeId)
-      if (flow.favoriteRecipeIds.includes(item.recipeId)) {
-        flow.toggleFavorite(item.recipeId)
-      }
-      setStatus(`${item.recipe.name} removed from saved recipes.`)
-    } catch {
-      setStatus(`Could not remove ${item.recipe.name}. Please try again.`)
-    }
-  }
+      : items.filter((item) => item.recipe.category?.slug === filter)
 
   return (
     <MobileScreen aria-labelledby="saved-title" className="pb-28">
@@ -147,27 +110,34 @@ export function SavedRecipesScreen() {
         Saved Recipes
       </h1>
 
-      <div
-        aria-label="Saved recipe categories"
-        className="glass-panel mt-10 grid grid-cols-4 gap-2 rounded-card p-2"
-        role="group"
-      >
-        {FILTERS.map((item) => (
+      {categories.length > 0 && (
+        <div
+          aria-label="Filter saved recipes by category"
+          className="glass-panel mt-8 flex flex-wrap gap-2 rounded-card p-2"
+          role="group"
+        >
           <ChoiceChip
-            key={item.id}
-            label={item.label}
-            onClick={() => setFilter(item.id)}
-            selected={filter === item.id}
+            label="All"
+            onClick={() => setFilter(ALL)}
+            selected={filter === ALL}
           />
-        ))}
-      </div>
+          {categories.map((category) => (
+            <ChoiceChip
+              key={category.id}
+              label={category.name}
+              onClick={() => setFilter(category.slug)}
+              selected={filter === category.slug}
+            />
+          ))}
+        </div>
+      )}
 
-      {savedQuery.isPending && items.length === 0 ? (
+      {savedQuery.isPending ? (
         <div className="mt-8">
           <LoadingIndicator label="Loading saved recipes..." />
         </div>
       ) : savedQuery.isError && items.length === 0 ? (
-        <div className="glass-panel mt-8 rounded-card p-6 text-center">
+        <div className="glass-panel mt-8 rounded-card p-6 text-center" role="alert">
           <h2 className="font-display text-base font-semibold">
             Saved recipes could not load
           </h2>
@@ -197,7 +167,7 @@ export function SavedRecipesScreen() {
           <Button
             className="mt-5"
             onClick={() =>
-              items.length === 0 ? navigate('/search') : setFilter('all')
+              items.length === 0 ? navigate('/search') : setFilter(ALL)
             }
             size="sm"
           >
@@ -205,23 +175,20 @@ export function SavedRecipesScreen() {
           </Button>
         </div>
       ) : (
-        <div className="mt-8 grid md:grid-cols-2 md:gap-4 lg:grid-cols-3">
-          {visibleItems.map((item) => {
-            const recipeId = parseApiId(item.recipeId)
-            return (
-              <SavedRecipeRow
-                item={item}
-                key={item.id}
-                onRemove={() => void handleRemove(item)}
-                onSelect={() => {
-                  if (recipeId !== null) {
-                    navigate(`/recipes/${recipeId}`)
-                  }
-                }}
-              />
-            )
-          })}
-        </div>
+        <ul
+          aria-label="Saved recipes"
+          className="mt-8 grid gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3"
+        >
+          {visibleItems.map((item) => (
+            <SavedRecipeRow
+              isPending={saved.isPending(item.recipeId)}
+              item={item}
+              key={item.recipeId}
+              onRemove={() => void saved.toggle(item.recipeId, item.recipe.name)}
+              onSelect={() => navigate(`/recipes/${item.recipeId}`)}
+            />
+          ))}
+        </ul>
       )}
 
       {savedQuery.hasNextPage && (
@@ -236,10 +203,6 @@ export function SavedRecipesScreen() {
           </Button>
         </div>
       )}
-
-      <p aria-live="polite" className="sr-only">
-        {status}
-      </p>
 
       <BottomNavigation />
     </MobileScreen>

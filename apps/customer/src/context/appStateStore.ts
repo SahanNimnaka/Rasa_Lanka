@@ -3,17 +3,11 @@ import type {
   AppSettings,
   AppState,
   CookingPreferences,
-  DemoProfile,
-  SearchFilterState,
 } from '../types/appState'
 
 export interface AppStateActions {
-  updateProfile: (profile: DemoProfile) => void
   updatePreferences: (preferences: CookingPreferences) => void
   updateSettings: (update: Partial<AppSettings>) => void
-  recordRecipeView: (recipeId: string) => void
-  clearHistory: () => void
-  setSearchFilters: (filters: SearchFilterState) => void
 }
 
 export type AppStateContextValue = AppState & AppStateActions

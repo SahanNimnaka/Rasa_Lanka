@@ -1,70 +1,49 @@
 import { apiClient, toApiError } from '../api'
 import type {
-  ApiEnvelope,
   ApiListResult,
-  PaginatedApiEnvelope,
+  LaravelPaginatedResponse,
+  LaravelResourceResponse,
 } from '../../types/api'
 import type {
-  IngredientDetailDto,
   IngredientDto,
   IngredientListParams,
-  IngredientShowParams,
 } from '../../types/apiIngredients'
+import { toListResult, unwrapData } from './pagination'
 
-function serializeInclude(
-  include: string | string[] | undefined,
-): string | undefined {
-  if (Array.isArray(include)) {
-    return include.length > 0 ? include.join(',') : undefined
-  }
-
-  const trimmed = include?.trim()
-  return trimmed ? trimmed : undefined
-}
-
+/** `GET /api/v1/ingredients` — supports `search`, `page`, `per_page` (≤100). */
 export async function listIngredients(
   params: IngredientListParams = {},
+  signal?: AbortSignal,
 ): Promise<ApiListResult<IngredientDto>> {
   try {
-    const { include, ...rest } = params
-    const serializedInclude = serializeInclude(include)
-
-    const response = await apiClient.get<PaginatedApiEnvelope<IngredientDto>>(
-      '/ingredients',
-      {
-        params: {
-          ...rest,
-          ...(serializedInclude ? { include: serializedInclude } : {}),
-        },
+    const search = params.search?.trim()
+    const response = await apiClient.get<
+      LaravelPaginatedResponse<IngredientDto>
+    >('/ingredients', {
+      params: {
+        ...(params.page ? { page: params.page } : {}),
+        ...(params.per_page ? { per_page: params.per_page } : {}),
+        ...(search ? { search } : {}),
       },
-    )
-
-    return {
-      data: response.data.data,
-      links: response.data.links,
-      pagination: response.data.meta.pagination,
-      meta: response.data.meta,
-    }
+      signal,
+    })
+    return toListResult(response.data)
   } catch (error) {
     throw toApiError(error)
   }
 }
 
+/** `GET /api/v1/ingredients/{id}`. */
 export async function getIngredient(
   id: number,
-  params: IngredientShowParams = {},
-): Promise<IngredientDetailDto> {
+  signal?: AbortSignal,
+): Promise<IngredientDto> {
   try {
-    const serializedInclude = serializeInclude(params.include)
-
-    const response = await apiClient.get<ApiEnvelope<IngredientDetailDto>>(
+    const response = await apiClient.get<LaravelResourceResponse<IngredientDto>>(
       `/ingredients/${id}`,
-      {
-        params: serializedInclude ? { include: serializedInclude } : undefined,
-      },
+      { signal },
     )
-
-    return response.data.data
+    return unwrapData(response.data)
   } catch (error) {
     throw toApiError(error)
   }

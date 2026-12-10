@@ -1,49 +1,47 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import type { InternalAxiosRequestConfig } from 'axios'
 import { AppStateProvider } from '../../context/AppStateContext'
 import { APP_STATE_STORAGE_KEY } from '../../services/appStateService'
+import { itemEnvelope } from '../../test/queryFixtures'
+import {
+  makeAxiosError,
+  makeAxiosResponse,
+  setApiAdapter,
+} from '../../test/queryTestUtils'
+import { renderPage } from '../../test/pageTestUtils'
 import { SettingsScreen } from './SettingsScreen'
 
 function renderScreen() {
-  return render(
-    <MemoryRouter initialEntries={['/settings']}>
-      <AppStateProvider>
-        <SettingsScreen />
-      </AppStateProvider>
-    </MemoryRouter>,
+  return renderPage(
+    <AppStateProvider>
+      <SettingsScreen />
+    </AppStateProvider>,
+    { path: '/settings' },
   )
 }
 
 describe('SettingsScreen', () => {
   beforeEach(() => {
-    localStorage.clear()
     delete document.documentElement.dataset.theme
     document.documentElement.classList.remove('theme-dark')
   })
 
-  it('shows settings rows, language value and the application version', () => {
+  it('shows honest settings and the application version', () => {
     renderScreen()
 
-    expect(
-      screen.getByRole('heading', { name: 'Settings' }),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('switch', { name: 'Notifications' })).toBeChecked()
+    expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument()
+    const notifications = screen.getByRole('switch', { name: 'Notifications' })
+    expect(notifications).not.toBeChecked()
+    expect(notifications).toBeDisabled()
+    expect(notifications).toHaveAccessibleDescription('Not available yet')
     expect(screen.getByRole('switch', { name: 'Dark Mode' })).not.toBeChecked()
-    expect(screen.getByRole('combobox', { name: 'Language' })).toHaveValue(
-      'English',
-    )
-    expect(
-      screen.getByRole('button', { name: 'Clear History' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('heading', { name: 'Application version' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Language' })).toHaveValue('English')
+    expect(screen.getByRole('option', { name: 'Sinhala (not available yet)' })).toBeDisabled()
+    expect(screen.getByRole('option', { name: 'Tamil (not available yet)' })).toBeDisabled()
+    expect(screen.getByText(/Settings are saved on this device/)).toBeInTheDocument()
     expect(screen.getByText('Version 1.0.0')).toBeInTheDocument()
-    expect(
-      screen.getByText(/Full translations are not available yet/),
-    ).toBeInTheDocument()
   })
 
   it('changes the real theme and persists it', async () => {
@@ -51,59 +49,58 @@ describe('SettingsScreen', () => {
     const { unmount } = renderScreen()
 
     expect(document.documentElement.dataset.theme).toBe('light')
-
     await user.click(screen.getByRole('switch', { name: 'Dark Mode' }))
 
     expect(screen.getByRole('switch', { name: 'Dark Mode' })).toBeChecked()
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(document.documentElement).toHaveClass('theme-dark')
-
-    const stored = JSON.parse(
-      window.localStorage.getItem(APP_STATE_STORAGE_KEY) ?? '{}',
-    )
+    const stored = JSON.parse(localStorage.getItem(APP_STATE_STORAGE_KEY) ?? '{}')
     expect(stored.settings.darkMode).toBe(true)
 
     unmount()
     renderScreen()
-
     expect(screen.getByRole('switch', { name: 'Dark Mode' })).toBeChecked()
-    expect(document.documentElement.dataset.theme).toBe('dark')
   })
 
-  it('saves a language choice without claiming translation', async () => {
-    const user = userEvent.setup()
-    renderScreen()
-
-    await user.selectOptions(
-      screen.getByRole('combobox', { name: 'Language' }),
-      'Sinhala',
-    )
-
-    expect(screen.getByRole('combobox', { name: 'Language' })).toHaveValue(
-      'Sinhala',
-    )
-    const stored = JSON.parse(
-      window.localStorage.getItem(APP_STATE_STORAGE_KEY) ?? '{}',
-    )
-    expect(stored.settings.language).toBe('Sinhala')
-    expect(
-      screen.getByText(/Full translations are not available yet/),
-    ).toBeInTheDocument()
-  })
-
-  it('confirms clearing history', async () => {
+  it('clears the server-side history after confirmation', async () => {
+    const calls: InternalAxiosRequestConfig[] = []
+    setApiAdapter(async (config) => {
+      calls.push(config)
+      return makeAxiosResponse(config, itemEnvelope(null))
+    })
     const user = userEvent.setup()
     renderScreen()
 
     await user.click(screen.getByRole('button', { name: 'Clear History' }))
-    expect(screen.getByText('Clear all history?')).toBeInTheDocument()
-
+    expect(
+      screen.getByRole('alertdialog', { name: 'Clear all history?' }),
+    ).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Clear history' }))
 
-    const stored = JSON.parse(
-      window.localStorage.getItem(APP_STATE_STORAGE_KEY) ?? '{}',
+    await waitFor(() =>
+      expect(
+        calls.some((call) => call.method === 'delete' && call.url === '/recipe-history'),
+      ).toBe(true),
     )
-    expect(stored.history).toEqual([])
-    expect(screen.getByText('History cleared.')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Your recipe history has been cleared.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  it('reports a failed clear and keeps the confirmation open', async () => {
+    setApiAdapter(async (config) => {
+      throw makeAxiosError(config, 500, 'internal_error', 'Clear failed.')
+    })
+    const user = userEvent.setup()
+    renderScreen()
+
+    await user.click(screen.getByRole('button', { name: 'Clear History' }))
+    await user.click(screen.getByRole('button', { name: 'Clear history' }))
+
+    expect(
+      await screen.findAllByText('Could not clear history. Clear failed.'),
+    ).not.toHaveLength(0)
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
   })
 })

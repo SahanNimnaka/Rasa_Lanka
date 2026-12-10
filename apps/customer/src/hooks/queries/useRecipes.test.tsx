@@ -1,11 +1,10 @@
-import { act, renderHook, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
-import { ApiError } from '../../services/api'
+import { renderHook, waitFor } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
 import {
-  itemEnvelope,
-  paginatedEnvelope,
+  laravelPage,
   recipeDetailDto,
   recipeSummaryDto,
+  resourceEnvelope,
 } from '../../test/queryFixtures'
 import {
   createQueryWrapper,
@@ -13,107 +12,66 @@ import {
   makeAxiosResponse,
   setApiAdapter,
 } from '../../test/queryTestUtils'
-import { useRecipe, useRecipes } from './useRecipes'
+import { useRecipe, useRecipeDetails, useRecipes } from './useRecipes'
 
-describe('recipe query hooks', () => {
-  it('loads mapped recipe summaries and caches identical queries', async () => {
-    const wrapper = createQueryWrapper()
-    const adapter = vi.fn(async (config: Parameters<typeof makeAxiosResponse>[0]) =>
-      makeAxiosResponse(config, paginatedEnvelope([recipeSummaryDto])),
+describe('useRecipes', () => {
+  it('maps the recipe list and pagination', async () => {
+    setApiAdapter(async (config) =>
+      makeAxiosResponse(config, laravelPage([recipeSummaryDto], { total: 1 })),
     )
-    setApiAdapter(adapter)
-
-    const first = renderHook(() => useRecipes({ search: 'parippu' }), {
-      wrapper,
+    const { result } = renderHook(() => useRecipes({ page: 1 }), {
+      wrapper: createQueryWrapper(),
     })
-    const second = renderHook(() => useRecipes({ search: 'parippu' }), {
-      wrapper,
-    })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data?.data[0].name).toBe('Sri Lankan Parippu Curry')
+    expect(result.current.data?.pagination.total).toBe(1)
+  })
+})
 
-    await waitFor(() => {
-      expect(first.result.current.data?.data[0].id).toBe('11')
-      expect(second.result.current.data?.data[0].id).toBe('11')
+describe('useRecipe', () => {
+  it('maps a recipe detail', async () => {
+    setApiAdapter(async (config) =>
+      makeAxiosResponse(config, resourceEnvelope(recipeDetailDto)),
+    )
+    const { result } = renderHook(() => useRecipe('11'), {
+      wrapper: createQueryWrapper(),
     })
-
-    expect(adapter).toHaveBeenCalledTimes(1)
-    expect(first.result.current.data?.data[0]).toMatchObject({
-      name: 'Sri Lankan Parippu Curry',
-      durationMinutes: 35,
-      yieldPeople: '2.50',
-      id: '11',
-    })
-    expect(first.result.current.data?.pagination.total).toBe(1)
-
-    await act(async () => {
-      await first.result.current.refetch()
-    })
-
-    expect(adapter).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data?.ingredients).toHaveLength(2)
+    expect(result.current.data?.instructions[0].text).toBe('Wash the lentils.')
   })
 
-  it('loads a mapped recipe detail', async () => {
-    const wrapper = createQueryWrapper()
-    let requestUrl: string | undefined
-
-    setApiAdapter(async (config) => {
-      requestUrl = config.url
-      return makeAxiosResponse(config, itemEnvelope(recipeDetailDto))
+  it('stays idle for invalid ids', () => {
+    const { result } = renderHook(() => useRecipe('not-a-number'), {
+      wrapper: createQueryWrapper(),
     })
-
-    const { result } = renderHook(() => useRecipe('11'), { wrapper })
-
-    await waitFor(() => {
-      expect(result.current.isSuccess).toBe(true)
-    })
-
-    expect(requestUrl).toBe('/recipes/11')
-    expect(result.current.data?.id).toBe('11')
-    expect(result.current.data?.methodSummary).toBeNull()
-    expect(result.current.data?.instructions[0]).toMatchObject({
-      id: '2',
-      stepNumber: 1,
-      instructionText: 'Simmer until tender.',
-    })
-    expect(result.current.data?.recipeIngredients[0]).toMatchObject({
-      id: '67',
-      approvalStatus: 'Pending expert validation',
-      expertApprovedQuantity: null,
-      isExpertApproved: false,
-    })
-  })
-
-  it('disables detail queries for invalid IDs', () => {
-    const wrapper = createQueryWrapper()
-    const adapter = vi.fn(async () => {
-      throw new Error('should not be called')
-    })
-    setApiAdapter(adapter)
-
-    const { result } = renderHook(() => useRecipe('dhal-curry'), { wrapper })
-
     expect(result.current.fetchStatus).toBe('idle')
-    expect(result.current.isFetching).toBe(false)
-    expect(adapter).not.toHaveBeenCalled()
   })
 
-  it('propagates API errors', async () => {
-    const wrapper = createQueryWrapper()
-
+  it('reports 404 as an ApiError', async () => {
     setApiAdapter(async (config) => {
-      throw makeAxiosError(config, 500, 'SERVER_ERROR', 'Backend unavailable')
+      throw makeAxiosError(config, 404, 'not_found', 'Not found.')
     })
-
-    const { result } = renderHook(() => useRecipes(), { wrapper })
-
-    await waitFor(() => {
-      expect(result.current.isError).toBe(true)
+    const { result } = renderHook(() => useRecipe(99), {
+      wrapper: createQueryWrapper(),
     })
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(result.current.error?.status).toBe(404)
+  })
+})
 
-    expect(result.current.error).toBeInstanceOf(ApiError)
-    expect(result.current.error).toMatchObject({
-      status: 500,
-      code: 'SERVER_ERROR',
-      message: 'Backend unavailable',
+describe('useRecipeDetails', () => {
+  it('loads each unique id once', async () => {
+    const urls: string[] = []
+    setApiAdapter(async (config) => {
+      urls.push(config.url ?? '')
+      return makeAxiosResponse(config, resourceEnvelope(recipeDetailDto))
     })
+    const { result } = renderHook(() => useRecipeDetails(['11', 11, 'bad']), {
+      wrapper: createQueryWrapper(),
+    })
+    await waitFor(() => expect(result.current.isPending).toBe(false))
+    expect(urls).toEqual(['/recipes/11'])
+    expect(result.current.data.get('11')?.name).toBe('Sri Lankan Parippu Curry')
   })
 })

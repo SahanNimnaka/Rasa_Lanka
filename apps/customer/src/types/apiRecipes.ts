@@ -1,127 +1,118 @@
-import type { IngredientDto } from './apiIngredients'
+/**
+ * DTOs for the public recipe catalogue. Field names mirror the Laravel
+ * resources in `api/app/Http/Resources/Catalog/*`. Do not add fields here that
+ * the API does not return.
+ */
 
+/** `CategoryResource` / `RecipeCategoryResource` (`GET /categories`). */
 export interface RecipeCategoryDto {
   id: number
+  slug: string
   name: string
   description: string | null
-  recipes_count?: number
+  sort_order: number | null
 }
 
+export type TimeBasis =
+  | 'unknown'
+  | 'source_stated'
+  | 'derived'
+  | 'estimated'
+  | 'conflicting'
+
+export type YieldBasis =
+  | 'unknown'
+  | 'source_stated'
+  | 'assumed'
+  | 'interpreted'
+  | 'conflicting'
+
+export type QuantityKind =
+  | 'exact'
+  | 'range'
+  | 'qualitative'
+  | 'unspecified'
+  | 'missing'
+  | 'ambiguous'
+  | 'unparsed'
+
+/** `RecipeSummaryResource` (`GET /recipes`). */
 export interface RecipeSummaryDto {
   id: number
-  recipe_category_id: number | null
-  recipe_code: string | null
   name: string
-  main_ingredient: string | null
-  recipe_type: string | null
-  cooking_variation: string | null
-  region: string | null
-  description: string | null
-  preparation_time_minutes: number | null
-  cooking_time_minutes: number | null
-  total_time_minutes: number | null
-  source_yield: string | null
-  yield_people: string | null
-  time_is_estimated: boolean
-  yield_is_estimated: boolean
-  time_arithmetic_status: string | null
-  recipe_category?: RecipeCategoryDto | null
-  recipe_ingredients_count?: number
-  recipe_instructions_count?: number
-  recipe_sources_count?: number
-  data_quality_issues_count?: number
+  summary: string | null
+  category?: RecipeCategoryDto | null
+  origin_label: string | null
+  servings_label: string | null
+  base_servings: string | number | null
+  yield_basis: YieldBasis | string | null
+  prep_minutes: number | null
+  cook_minutes: number | null
+  total_minutes: number | null
+  time_basis?: {
+    preparation: TimeBasis | string | null
+    cooking: TimeBasis | string | null
+    total: TimeBasis | string | null
+  }
+  published_at: string | null
 }
 
-export interface RecipeSourceDto {
+export interface MeasurementUnitDto {
   id: number
-  source_name: string | null
-  source_identifier: string | null
-  source_record_identifier: string | null
-  source_location: string | null
-  source_uri: string | null
-  attribution: string | null
-  notes: string | null
+  code: string
+  label: string
+  symbol: string | null
 }
 
-export interface DataQualityIssueDto {
+/** `RecipeIngredientLineResource`. */
+export interface RecipeIngredientLineDto {
   id: number
-  source_file: string | null
-  source_row: number | null
-  entity_type: string | null
-  entity_reference: string | null
-  field_name: string | null
-  severity: string | null
-  issue_type: string | null
-  description: string | null
-  recommended_action: string | null
-  resolution_status: string | null
-  recipe_id: number | null
-  ingredient_id: number | null
-}
-
-export interface RecipeInstructionDto {
-  id: number
-  recipe_id: number
-  step_number: number
-  is_method_summary: boolean
-  cooking_method_paragraph: string | null
-  cooking_steps_ordered: string | null
-  instruction_text: string | null
-}
-
-export interface RecipeIngredientRecipeDto {
-  id: number
-  recipe_code: string | null
+  order: number | null
   name: string
-}
-
-export type RecipeIngredientApprovalStatus = string | null
-
-export interface RecipeIngredientDto {
-  id: number
-  recipe_id: number
-  ingredient_id: number | null
-  recipe?: RecipeIngredientRecipeDto
-  ingredient?: IngredientDto
-  source_identifier: string | null
-  source_record_identifier: string | null
-  original_ingredient_id: string | null
-  original_ingredient_name: string | null
+  ingredient: { id: number; name: string } | null
   original_quantity_text: string | null
-  original_unit: string | null
-  per_person_quantity_min: string | null
-  per_person_quantity_max: string | null
-  per_person_quantity_description: string | null
-  per_person_unit: string | null
-  expert_approved_quantity: string | null
-  expert_approved_unit: string | null
-  approval_status: RecipeIngredientApprovalStatus
-  original_requirement_label: string | null
-  ingredient_preparation: string | null
-  is_required: boolean | null
-  is_main_ingredient: boolean | null
-  ingredient_notes: string | null
-  data_quality_status: string | null
-  quantity_is_derived: boolean
-  quantity_description_is_estimated: boolean
-  quantity_depends_on_estimated_yield: boolean
+  original_unit_text: string | null
+  quantity: {
+    kind: QuantityKind | string
+    value: string | null
+    upper_bound: string | null
+    unit: MeasurementUnitDto | null
+  }
+  preparation_note: string | null
+  required_label: string | null
 }
 
+/** `RecipeInstructionStepResource`. */
+export interface RecipeInstructionStepDto {
+  id: number
+  step: number
+  text: string | null
+}
+
+/** `RecipeSourceReferenceResource`. */
+export interface RecipeSourceReferenceDto {
+  id: number
+  title: string | null
+  url: string | null
+}
+
+/** `RecipeDetailResource` (`GET /recipes/{id}`). */
 export interface RecipeDetailDto extends RecipeSummaryDto {
-  recipe_ingredients: RecipeIngredientDto[]
-  method_summary: RecipeInstructionDto | null
-  instructions: RecipeInstructionDto[]
-  recipe_sources: RecipeSourceDto[]
-  data_quality_issues: DataQualityIssueDto[]
+  time_text: {
+    preparation: string | null
+    cooking: string | null
+    total: string | null
+  }
+  ingredients: RecipeIngredientLineDto[]
+  instructions: RecipeInstructionStepDto[]
+  sources: RecipeSourceReferenceDto[]
 }
 
+/** Query parameters accepted by `RecipeController@index`. */
 export interface RecipeListParams {
   page?: number
   per_page?: number
   search?: string
-  recipe_category_id?: number
-  ingredient_id?: number
-  recipe_type?: string
-  region?: string
-  sort?: 'name' | 'created_at' | 'id'
+  /** Canonical category slug, e.g. `parippu`. */
+  category?: string
 }

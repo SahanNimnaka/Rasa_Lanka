@@ -19,7 +19,6 @@ export interface CookingFlowState {
   ingredients: IngredientWithQuantity[]
   servings: number
   selectedRecipeId?: string
-  favoriteRecipeIds: string[]
   stepIndex: number
 }
 
@@ -33,7 +32,6 @@ export interface CookingFlowActions {
   ) => void
   setServings: (servings: number) => void
   selectRecipe: (recipeId: string) => void
-  toggleFavorite: (recipeId: string) => void
   setStepIndex: (index: number) => void
 }
 
@@ -42,7 +40,6 @@ export type CookingFlowContextValue = CookingFlowState & CookingFlowActions
 export const DEFAULT_COOKING_FLOW_STATE: CookingFlowState = {
   ingredients: [],
   servings: DEFAULT_SERVINGS,
-  favoriteRecipeIds: [],
   stepIndex: 0,
 }
 
@@ -64,9 +61,7 @@ function isIngredientWithQuantity(value: unknown): value is IngredientWithQuanti
     parseApiId(value.id) !== null &&
     typeof value.name === 'string' &&
     value.name.trim().length > 0 &&
-    (value.source === 'demo' ||
-      value.source === 'manual' ||
-      value.source === 'catalogue') &&
+    typeof value.source === 'string' &&
     typeof value.quantity === 'string' &&
     typeof value.unit === 'string'
   )
@@ -80,14 +75,23 @@ function normalizeIngredient(
     throw new Error('Expected a numeric catalogue ingredient ID')
   }
 
+  // Only known fields are kept, so legacy keys from older stored flows
+  // (for example demo-mapping IDs) are dropped.
   return {
-    ...value,
     id: String(numericId),
     name: value.name.trim(),
-    // Persisted selections must refer to real catalogue entries. Demo IDs and
+    // Persisted selections must refer to real numeric catalogue entries;
     // legacy generated IDs are discarded when the flow is loaded.
     source: 'catalogue',
+    quantity: value.quantity,
     unit: normalizeUnit(value.unit),
+    ...(typeof value.preparation === 'string' || value.preparation === null
+      ? { preparation: value.preparation }
+      : {}),
+    ...(typeof value.isRequired === 'boolean' || value.isRequired === null
+      ? { isRequired: value.isRequired }
+      : {}),
+    ...(typeof value.image === 'string' ? { image: value.image } : {}),
   }
 }
 
@@ -134,11 +138,6 @@ export function loadCookingFlowState(): CookingFlowState {
         typeof parsed.selectedRecipeId === 'string'
           ? parsed.selectedRecipeId
           : undefined,
-      favoriteRecipeIds: Array.isArray(parsed.favoriteRecipeIds)
-        ? parsed.favoriteRecipeIds.filter(
-            (id): id is string => typeof id === 'string',
-          )
-        : [],
       stepIndex:
         typeof parsed.stepIndex === 'number' &&
         Number.isInteger(parsed.stepIndex) &&

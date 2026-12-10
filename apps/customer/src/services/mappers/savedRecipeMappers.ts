@@ -1,5 +1,5 @@
 import type {
-  RecipeViewDto,
+  RecipeHistoryEntryDto,
   SavedRecipeDto,
 } from '../../types/apiUserRecipes'
 import {
@@ -8,39 +8,31 @@ import {
 } from './recipeMappers'
 
 export interface SavedRecipeViewModel {
-  id: string
   recipeId: string
   recipe: RecipeSummaryViewModel
-  savedAt: string
-  updatedAt: string
+  savedAt: string | null
 }
 
-export interface RecipeViewViewModel {
-  id: string
+export interface RecipeHistoryEntryViewModel {
   recipeId: string
   recipe: RecipeSummaryViewModel
-  viewedAt: string
-  createdAt: string
-  updatedAt: string
+  viewedAt: string | null
 }
 
 export function mapSavedRecipe(dto: SavedRecipeDto): SavedRecipeViewModel {
   return {
-    id: String(dto.id),
-    recipeId: String(dto.recipe_id),
-    recipe: mapRecipeSummary(dto.recipe),
-    savedAt: dto.created_at,
-    updatedAt: dto.updated_at,
+    recipeId: String(dto.id),
+    recipe: mapRecipeSummary(dto),
+    savedAt: dto.saved_at ?? null,
   }
 }
 
-export function mapRecipeView(dto: RecipeViewDto): RecipeViewViewModel {
+export function mapRecipeHistoryEntry(
+  dto: RecipeHistoryEntryDto,
+): RecipeHistoryEntryViewModel {
   return {
-    id: String(dto.id),
-    recipeId: String(dto.recipe_id),
-    recipe: mapRecipeSummary(dto.recipe),
-    viewedAt: dto.viewed_at,
-    createdAt: dto.created_at,
-    updatedAt: dto.updated_at,
+    recipeId: String(dto.id),
+    recipe: mapRecipeSummary(dto),
+    viewedAt: dto.viewed_at ?? null,
   }
 }

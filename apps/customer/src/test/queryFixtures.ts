@@ -1,44 +1,67 @@
-import type { ApiEnvelope, PaginatedApiEnvelope } from '../types/api'
 import type {
-  IngredientCategoryDto,
-  IngredientDetailDto,
-  IngredientDto,
-} from '../types/apiIngredients'
+  ApiEnvelope,
+  LaravelPaginatedResponse,
+  LaravelResourceResponse,
+  PaginatedApiEnvelope,
+} from '../types/api'
+import type { IngredientDto } from '../types/apiIngredients'
 import type {
   RecipeCategoryDto,
   RecipeDetailDto,
   RecipeSummaryDto,
 } from '../types/apiRecipes'
 import type {
-  RecipeViewDto,
+  RecipeHistoryEntryDto,
   SavedRecipeDto,
 } from '../types/apiUserRecipes'
 
+/**
+ * Fixtures mirror the real Laravel responses (verified against the running
+ * API and `api/app/Http/Resources`). Recipe values are test data only.
+ */
+
+/** `ApiResponse::item()` envelope. */
 export function itemEnvelope<T>(data: T): ApiEnvelope<T> {
-  return {
-    success: true,
-    data,
-    meta: { api_version: 'v1' },
-  }
+  return { success: true, data, meta: { api_version: 'v1' } }
 }
 
-export function paginatedEnvelope<T>(data: T[]): PaginatedApiEnvelope<T> {
+/** `JsonResource` wrapper (`GET /recipes/{id}`, `GET /categories`). */
+export function resourceEnvelope<T>(data: T): LaravelResourceResponse<T> {
+  return { data }
+}
+
+interface PageOptions {
+  currentPage?: number
+  lastPage?: number
+  perPage?: number
+  total?: number
+  path?: string
+}
+
+/** `ApiResponse::paginated()` envelope (saved recipes, history). */
+export function paginatedEnvelope<T>(
+  data: T[],
+  options: PageOptions = {},
+): PaginatedApiEnvelope<T> {
+  const currentPage = options.currentPage ?? 1
+  const lastPage = options.lastPage ?? 1
+  const path = options.path ?? 'http://localhost/api/v1/saved-recipes'
   return {
     success: true,
     data,
     links: {
-      first: 'http://localhost/api/v1/recipes?page=1',
-      last: null,
-      prev: null,
-      next: null,
+      first: `${path}?page=1`,
+      last: `${path}?page=${lastPage}`,
+      prev: currentPage > 1 ? `${path}?page=${currentPage - 1}` : null,
+      next: currentPage < lastPage ? `${path}?page=${currentPage + 1}` : null,
     },
     meta: {
       api_version: 'v1',
       pagination: {
-        current_page: 1,
-        per_page: 15,
-        total: data.length,
-        last_page: 1,
+        current_page: currentPage,
+        per_page: options.perPage ?? 15,
+        total: options.total ?? data.length,
+        last_page: lastPage,
         from: data.length > 0 ? 1 : null,
         to: data.length > 0 ? data.length : null,
       },
@@ -46,118 +69,147 @@ export function paginatedEnvelope<T>(data: T[]): PaginatedApiEnvelope<T> {
   }
 }
 
-export const recipeCategoryDto: RecipeCategoryDto = {
-  id: 5,
-  name: 'Parippu',
-  description: null,
-  recipes_count: 2,
+/** Laravel `JsonResource::collection($paginator)` shape (`GET /recipes`). */
+export function laravelPage<T>(
+  data: T[],
+  options: PageOptions = {},
+): LaravelPaginatedResponse<T> {
+  const currentPage = options.currentPage ?? 1
+  const lastPage = options.lastPage ?? 1
+  const path = options.path ?? 'http://localhost/api/v1/recipes'
+  return {
+    data,
+    links: {
+      first: `${path}?page=1`,
+      last: `${path}?page=${lastPage}`,
+      prev: currentPage > 1 ? `${path}?page=${currentPage - 1}` : null,
+      next: currentPage < lastPage ? `${path}?page=${currentPage + 1}` : null,
+    },
+    meta: {
+      current_page: currentPage,
+      from: data.length > 0 ? 1 : null,
+      last_page: lastPage,
+      links: [],
+      path,
+      per_page: options.perPage ?? 15,
+      to: data.length > 0 ? data.length : null,
+      total: options.total ?? data.length,
+    },
+  }
 }
 
-export const ingredientCategoryDto: IngredientCategoryDto = {
-  id: 13,
-  name: 'Spice',
+export const recipeCategoryDto: RecipeCategoryDto = {
+  id: 4,
+  slug: 'parippu',
+  name: 'Parippu',
   description: null,
-  ingredients_count: 4,
+  sort_order: 4,
 }
+
+export const canonicalCategoryDtos: RecipeCategoryDto[] = [
+  { id: 1, slug: 'brinjal', name: 'Brinjal', description: null, sort_order: 1 },
+  { id: 2, slug: 'chicken', name: 'Chicken', description: null, sort_order: 2 },
+  { id: 3, slug: 'jackfruit', name: 'Jackfruit', description: null, sort_order: 3 },
+  recipeCategoryDto,
+  { id: 5, slug: 'potato', name: 'Potato', description: null, sort_order: 5 },
+  { id: 6, slug: 'pumpkin', name: 'Pumpkin', description: null, sort_order: 6 },
+]
 
 export const recipeSummaryDto: RecipeSummaryDto = {
   id: 11,
-  recipe_category_id: 5,
-  recipe_code: 'PAR-001',
   name: 'Sri Lankan Parippu Curry',
-  main_ingredient: 'Red lentils',
-  recipe_type: 'Dhal curry',
-  cooking_variation: 'Coconut milk and tempering',
-  region: 'Sri Lanka',
-  description: 'A coconut milk dhal curry.',
-  preparation_time_minutes: 10,
-  cooking_time_minutes: 25,
-  total_time_minutes: 35,
-  source_yield: '2.5',
-  yield_people: '2.50',
-  time_is_estimated: true,
-  yield_is_estimated: true,
-  time_arithmetic_status: 'MATCH',
-  recipe_category: recipeCategoryDto,
-  recipe_ingredients_count: 1,
-  recipe_instructions_count: 1,
-  recipe_sources_count: 0,
-  data_quality_issues_count: 0,
+  summary: 'A coconut milk dhal curry.',
+  category: recipeCategoryDto,
+  origin_label: 'Sri Lanka',
+  servings_label: 'Serves 4',
+  base_servings: '4',
+  yield_basis: 'source_stated',
+  prep_minutes: 10,
+  cook_minutes: 25,
+  total_minutes: 35,
+  time_basis: {
+    preparation: 'source_stated',
+    cooking: 'source_stated',
+    total: 'derived',
+  },
+  published_at: '2026-12-01T00:00:00.000000Z',
 }
 
 export const recipeDetailDto: RecipeDetailDto = {
   ...recipeSummaryDto,
-  recipe_ingredients: [
+  time_text: { preparation: '10 minutes', cooking: '25 minutes', total: null },
+  ingredients: [
     {
       id: 67,
-      recipe_id: 11,
-      ingredient_id: 81,
-      source_identifier: 'BOOK',
-      source_record_identifier: 'PAR-001',
-      original_ingredient_id: null,
-      original_ingredient_name: 'Red lentils',
-      original_quantity_text: '200 g',
-      original_unit: 'g',
-      per_person_quantity_min: '0.80000',
-      per_person_quantity_max: '0.80000',
-      per_person_quantity_description: 'Red lentils per person',
-      per_person_unit: 'g',
-      expert_approved_quantity: null,
-      expert_approved_unit: null,
-      approval_status: 'Pending expert validation',
-      original_requirement_label: null,
-      ingredient_preparation: null,
-      is_required: true,
-      is_main_ingredient: true,
-      ingredient_notes: null,
-      data_quality_status: null,
-      quantity_is_derived: true,
-      quantity_description_is_estimated: false,
-      quantity_depends_on_estimated_yield: false,
+      order: 1,
+      name: 'Red lentils',
+      ingredient: { id: 81, name: 'Red lentils (masoor dhal)' },
+      original_quantity_text: '200',
+      original_unit_text: 'g',
+      quantity: {
+        kind: 'exact',
+        value: '200',
+        upper_bound: null,
+        unit: { id: 1, code: 'g', label: 'gram', symbol: 'g' },
+      },
+      preparation_note: 'washed',
+      required_label: null,
     },
-  ],
-  method_summary: null,
-  instructions: [
     {
-      id: 2,
-      recipe_id: 11,
-      step_number: 1,
-      is_method_summary: false,
-      cooking_method_paragraph: null,
-      cooking_steps_ordered: null,
-      instruction_text: 'Simmer until tender.',
+      id: 68,
+      order: 2,
+      name: 'Coconut milk',
+      ingredient: null,
+      original_quantity_text: '1 cup',
+      original_unit_text: null,
+      quantity: { kind: 'unparsed', value: null, upper_bound: null, unit: null },
+      preparation_note: null,
+      required_label: null,
     },
   ],
-  recipe_sources: [],
-  data_quality_issues: [],
+  instructions: [
+    { id: 2, step: 1, text: 'Wash the lentils.' },
+    { id: 3, step: 2, text: 'Simmer until tender.' },
+  ],
+  sources: [{ id: 5, title: 'Family recipe book', url: null }],
 }
 
 export const ingredientDto: IngredientDto = {
   id: 81,
-  name: 'Red lentils (masoor dhal)',
-  ingredient_key: 'red_lentils_masoor_dhal',
+  canonical_name: 'Red lentils (masoor dhal)',
+  normalized_name: 'red lentils masoor dhal',
   description: null,
-  categories: [ingredientCategoryDto],
-  recipes_count: 3,
-}
-
-export const ingredientDetailDto: IngredientDetailDto = {
-  ...ingredientDto,
+  status: 'active',
 }
 
 export const savedRecipeDto: SavedRecipeDto = {
-  id: 42,
-  recipe_id: recipeSummaryDto.id,
-  recipe: recipeSummaryDto,
-  created_at: '2026-11-20T10:15:00+00:00',
-  updated_at: '2026-11-20T10:15:00+00:00',
+  id: recipeSummaryDto.id,
+  name: recipeSummaryDto.name,
+  summary: recipeSummaryDto.summary,
+  category: recipeCategoryDto,
+  origin_label: 'Sri Lanka',
+  servings_label: 'Serves 4',
+  base_servings: '4.000',
+  yield_basis: 'source_stated',
+  prep_minutes: 10,
+  cook_minutes: 25,
+  total_minutes: 35,
+  published_at: '2026-12-01T00:00:00.000000Z',
+  saved_at: '2026-12-05T10:15:00.000000Z',
 }
 
-export const recipeViewDto: RecipeViewDto = {
-  id: 77,
-  recipe_id: recipeSummaryDto.id,
-  recipe: recipeSummaryDto,
-  viewed_at: '2026-11-21T08:30:00+00:00',
-  created_at: '2026-11-21T08:30:00+00:00',
-  updated_at: '2026-11-21T08:30:00+00:00',
+export const recipeHistoryEntryDto: RecipeHistoryEntryDto = {
+  id: recipeSummaryDto.id,
+  name: recipeSummaryDto.name,
+  summary: recipeSummaryDto.summary,
+  category: recipeCategoryDto,
+  origin_label: 'Sri Lanka',
+  servings_label: 'Serves 4',
+  base_servings: '4.000',
+  yield_basis: 'source_stated',
+  prep_minutes: 10,
+  cook_minutes: 25,
+  total_minutes: 35,
+  published_at: '2026-12-01T00:00:00.000000Z',
+  viewed_at: '2026-12-06T08:30:00.000000Z',
 }

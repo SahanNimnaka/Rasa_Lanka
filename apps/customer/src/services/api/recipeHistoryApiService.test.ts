@@ -1,115 +1,58 @@
 // @vitest-environment node
 import type { InternalAxiosRequestConfig } from 'axios'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   itemEnvelope,
   paginatedEnvelope,
-  recipeSummaryDto,
-  recipeViewDto,
+  recipeHistoryEntryDto,
 } from '../../test/queryFixtures'
-import {
-  makeAxiosError,
-  makeAxiosResponse,
-  setApiAdapter,
-} from '../../test/queryTestUtils'
-import { ApiError, csrfClient } from '../api'
+import { makeAxiosError, makeAxiosResponse } from '../../test/queryTestUtils'
+import { apiClient, ApiError } from '../api'
 import {
   clearRecipeHistory,
   listRecipeHistory,
   recordRecipeView,
 } from './recipeHistoryApiService'
 
-function spyOnCsrfBootstrap() {
-  const adapter = vi.fn(async (config: InternalAxiosRequestConfig) =>
-    makeAxiosResponse(config, null, 204),
-  )
-  csrfClient.defaults.adapter = adapter
-  return adapter
-}
-
 describe('recipeHistoryApiService', () => {
-  it('unwraps the paginated recipe history envelope', async () => {
-    const envelope = paginatedEnvelope([recipeViewDto])
-    let capturedConfig: InternalAxiosRequestConfig | undefined
-
-    setApiAdapter(async (config) => {
-      capturedConfig = config
-      return makeAxiosResponse(config, envelope)
-    })
-
-    const result = await listRecipeHistory({ page: 3, per_page: 5 })
-
-    expect(capturedConfig?.url).toBe('/recipe-history')
-    expect(capturedConfig?.method).toBe('get')
-    expect(capturedConfig?.params).toEqual({ page: 3, per_page: 5 })
-    expect(result.data).toEqual([recipeViewDto])
-    expect(result.links).toEqual(envelope.links)
-    expect(result.pagination).toEqual(envelope.meta.pagination)
-    expect(result.meta).toEqual(envelope.meta)
-  })
-
-  it('bootstraps CSRF and posts the recipe id when recording a view', async () => {
-    const calls: string[] = []
-    const csrfAdapter = vi.fn(async (config: InternalAxiosRequestConfig) => {
-      calls.push('csrf')
-      return makeAxiosResponse(config, null, 204)
-    })
-    csrfClient.defaults.adapter = csrfAdapter
-
-    let capturedConfig: InternalAxiosRequestConfig | undefined
-    setApiAdapter(async (config) => {
-      calls.push('api')
-      capturedConfig = config
-      return makeAxiosResponse(config, itemEnvelope(recipeViewDto), 201)
-    })
-
-    const result = await recordRecipeView(recipeSummaryDto.id)
-
-    expect(calls).toEqual(['csrf', 'api'])
-    expect(csrfAdapter.mock.calls[0][0].url).toBe('/sanctum/csrf-cookie')
-    expect(capturedConfig?.url).toBe('/recipe-history')
-    expect(capturedConfig?.method).toBe('post')
-    expect(JSON.parse(String(capturedConfig?.data))).toEqual({
-      recipe_id: recipeSummaryDto.id,
-    })
-    expect(result).toEqual(recipeViewDto)
-  })
-
-  it('clears recipe history after bootstrapping CSRF', async () => {
-    const csrfAdapter = spyOnCsrfBootstrap()
-    let capturedConfig: InternalAxiosRequestConfig | undefined
-
-    setApiAdapter(async (config) => {
-      capturedConfig = config
-      return makeAxiosResponse(config, itemEnvelope({ deleted_count: 1 }))
-    })
-
-    await expect(clearRecipeHistory()).resolves.toBeUndefined()
-
-    expect(csrfAdapter).toHaveBeenCalledTimes(1)
-    expect(csrfAdapter.mock.calls[0][0].url).toBe('/sanctum/csrf-cookie')
-    expect(capturedConfig?.url).toBe('/recipe-history')
-    expect(capturedConfig?.method).toBe('delete')
-  })
-
-  it('throws ApiError with status and code on API failures', async () => {
-    setApiAdapter(async (config) => {
-      throw makeAxiosError(config, 500, 'SERVER_ERROR', 'Backend unavailable')
-    })
-
-    const operations = [
-      () => listRecipeHistory(),
-      () => recordRecipeView(recipeSummaryDto.id),
-      () => clearRecipeHistory(),
-    ]
-
-    for (const operation of operations) {
-      await expect(operation()).rejects.toBeInstanceOf(ApiError)
-      await expect(operation()).rejects.toMatchObject({
-        status: 500,
-        code: 'SERVER_ERROR',
-        message: 'Backend unavailable',
-      })
+  it('lists history', async () => {
+    let captured: InternalAxiosRequestConfig | undefined
+    apiClient.defaults.adapter = async (config) => {
+      captured = config
+      return makeAxiosResponse(config, paginatedEnvelope([recipeHistoryEntryDto]))
     }
+    const result = await listRecipeHistory()
+    expect(captured?.url).toBe('/recipe-history')
+    expect(captured?.params).toBeUndefined()
+    expect(result.data[0].viewed_at).toBe(recipeHistoryEntryDto.viewed_at)
+  })
+
+  it('records a view with recipe_id', async () => {
+    let captured: InternalAxiosRequestConfig | undefined
+    apiClient.defaults.adapter = async (config) => {
+      captured = config
+      return makeAxiosResponse(config, itemEnvelope(recipeHistoryEntryDto), 201)
+    }
+    await recordRecipeView(11)
+    expect(captured?.method).toBe('post')
+    expect(JSON.parse(String(captured?.data))).toEqual({ recipe_id: 11 })
+  })
+
+  it('clears the whole history without an id', async () => {
+    let captured: InternalAxiosRequestConfig | undefined
+    apiClient.defaults.adapter = async (config) => {
+      captured = config
+      return makeAxiosResponse(config, itemEnvelope(null))
+    }
+    await clearRecipeHistory()
+    expect(captured?.method).toBe('delete')
+    expect(captured?.url).toBe('/recipe-history')
+  })
+
+  it('throws ApiError on failure', async () => {
+    apiClient.defaults.adapter = async (config) => {
+      throw makeAxiosError(config, 500, 'internal_server_error', 'Boom')
+    }
+    await expect(clearRecipeHistory()).rejects.toBeInstanceOf(ApiError)
   })
 })

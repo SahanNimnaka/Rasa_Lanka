@@ -6,7 +6,10 @@ import {
   type InternalAxiosRequestConfig,
 } from 'axios'
 import type { ReactNode } from 'react'
+import { MemoryRouter } from 'react-router-dom'
+import { AuthContext, type AuthContextValue } from '../context/authStore'
 import { apiClient } from '../services/api'
+import { createAuthValue } from './authTestUtils'
 
 export function createTestQueryClient(): QueryClient {
   return new QueryClient({
@@ -69,4 +72,31 @@ export function makeAxiosError(
 
 export function setApiAdapter(adapter: AxiosAdapter): void {
   apiClient.defaults.adapter = adapter
+}
+
+/**
+ * Wraps hooks/components with a query client, an auth value and a router —
+ * everything the customer data hooks depend on.
+ */
+export function createProvidersWrapper(
+  options: {
+    queryClient?: QueryClient
+    auth?: Partial<AuthContextValue>
+    initialEntries?: string[]
+  } = {},
+) {
+  const queryClient = options.queryClient ?? createTestQueryClient()
+  const auth = createAuthValue(options.auth)
+
+  return function ProvidersWrapper({ children }: { children: ReactNode }) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <AuthContext value={auth}>
+          <MemoryRouter initialEntries={options.initialEntries ?? ['/']}>
+            {children}
+          </MemoryRouter>
+        </AuthContext>
+      </QueryClientProvider>
+    )
+  }
 }

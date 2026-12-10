@@ -1,93 +1,41 @@
 // @vitest-environment node
-import {
-  type AxiosAdapter,
-  type AxiosResponse,
-  type InternalAxiosRequestConfig,
-} from 'axios'
+import type { InternalAxiosRequestConfig } from 'axios'
 import { describe, expect, it } from 'vitest'
-import { apiClient } from '../api'
-import {
-  listIngredientCategories,
-  listRecipeCategories,
-} from './categoryApiService'
-
-function paginatedResponse<T>(
-  config: InternalAxiosRequestConfig,
-  data: T[],
-): AxiosResponse {
-  return makeResponse(config, {
-    success: true,
-    data,
-    links: {
-      first: 'http://localhost/api/v1/categories?page=1',
-      last: null,
-      prev: null,
-      next: null,
-    },
-    meta: {
-      api_version: 'v1',
-      pagination: {
-        current_page: 1,
-        per_page: 15,
-        total: data.length,
-        last_page: 1,
-        from: data.length > 0 ? 1 : null,
-        to: data.length,
-      },
-    },
-  })
-}
-
-function makeResponse<T>(
-  config: InternalAxiosRequestConfig,
-  data: T,
-): AxiosResponse<T> {
-  return {
-    config,
-    data,
-    headers: {},
-    status: 200,
-    statusText: 'OK',
-  }
-}
+import { canonicalCategoryDtos, resourceEnvelope } from '../../test/queryFixtures'
+import { makeAxiosError, makeAxiosResponse } from '../../test/queryTestUtils'
+import { apiClient, ApiError } from '../api'
+import { listRecipeCategories } from './categoryApiService'
 
 describe('categoryApiService', () => {
-  it('lists recipe categories with counts', async () => {
-    let capturedConfig: InternalAxiosRequestConfig | undefined
-
-    const adapter: AxiosAdapter = async (config) => {
-      capturedConfig = config
-      return paginatedResponse(config, [
-        { id: 5, name: 'Parippu', description: null, recipes_count: 2 },
-      ])
+  it('reads the canonical categories from /categories', async () => {
+    let captured: InternalAxiosRequestConfig | undefined
+    apiClient.defaults.adapter = async (config) => {
+      captured = config
+      return makeAxiosResponse(config, resourceEnvelope(canonicalCategoryDtos))
     }
 
-    apiClient.defaults.adapter = adapter
+    const categories = await listRecipeCategories()
 
-    const result = await listRecipeCategories({ include: ['recipes_count'] })
-
-    expect(capturedConfig?.url).toBe('/recipe-categories')
-    expect(capturedConfig?.params).toEqual({ include: 'recipes_count' })
-    expect(result.data[0]).toMatchObject({ id: 5, recipes_count: 2 })
-    expect(result.pagination.total).toBe(1)
+    expect(captured?.url).toBe('/categories')
+    expect(categories.map((category) => category.name)).toEqual([
+      'Brinjal',
+      'Chicken',
+      'Jackfruit',
+      'Parippu',
+      'Potato',
+      'Pumpkin',
+    ])
   })
 
-  it('lists ingredient categories', async () => {
-    let capturedConfig: InternalAxiosRequestConfig | undefined
+  it('returns an empty list for a malformed body', async () => {
+    apiClient.defaults.adapter = async (config) => makeAxiosResponse(config, {})
+    await expect(listRecipeCategories()).resolves.toEqual([])
+  })
 
-    const adapter: AxiosAdapter = async (config) => {
-      capturedConfig = config
-      return paginatedResponse(config, [
-        { id: 13, name: 'Spice', description: null },
-      ])
+  it('throws ApiError on failure', async () => {
+    apiClient.defaults.adapter = async (config) => {
+      throw makeAxiosError(config, 500, 'internal_server_error', 'Boom')
     }
-
-    apiClient.defaults.adapter = adapter
-
-    const result = await listIngredientCategories({ search: 'spice' })
-
-    expect(capturedConfig?.url).toBe('/ingredient-categories')
-    expect(capturedConfig?.params).toEqual({ search: 'spice' })
-    expect(result.data[0]).toEqual({ id: 13, name: 'Spice', description: null })
+    await expect(listRecipeCategories()).rejects.toBeInstanceOf(ApiError)
   })
 })

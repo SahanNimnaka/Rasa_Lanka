@@ -10,6 +10,7 @@ import {
   invalidCredentialsError,
   testUser,
 } from './authFixtures'
+import { canonicalCategoryDtos, laravelPage, paginatedEnvelope } from './queryFixtures'
 
 interface MockState {
   authenticated: boolean
@@ -83,6 +84,12 @@ function readPayload(
   }
 }
 
+const AUTH_ONLY_PREFIXES = ['/saved-recipes', '/recipe-history']
+
+/**
+ * Default in-memory backend for tests. Mirrors the real response shapes;
+ * individual tests override `apiClient.defaults.adapter` for specific data.
+ */
 export const mockApiAdapter: AxiosAdapter = async (config) => {
   const method = config.method?.toLowerCase() ?? 'get'
   const url = config.url ?? ''
@@ -127,12 +134,12 @@ export const mockApiAdapter: AxiosAdapter = async (config) => {
     }
 
     apiMockState.registeredEmails.add(email)
-    apiMockState.authenticated = true
+    // The real backend does not start a session on registration.
     return makeResponse(
       config,
       {
         success: true,
-        data: testUser,
+        data: { ...testUser, email, email_verified_at: null },
         meta: { api_version: 'v1' },
       },
       201,
@@ -148,16 +155,29 @@ export const mockApiAdapter: AxiosAdapter = async (config) => {
     })
   }
 
-  if (!apiMockState.authenticated) {
-    return errorFromApiError(
-      config,
-      new ApiError('Unauthenticated.', 401, 'unauthenticated'),
-    )
+  if (method === 'get' && url === '/categories') {
+    return makeResponse(config, { data: canonicalCategoryDtos })
+  }
+
+  if (method === 'get' && (url === '/recipes' || url === '/ingredients')) {
+    return makeResponse(config, laravelPage([]))
+  }
+
+  if (AUTH_ONLY_PREFIXES.some((prefix) => url.startsWith(prefix))) {
+    if (!apiMockState.authenticated) {
+      return errorFromApiError(
+        config,
+        new ApiError('Unauthenticated.', 401, 'unauthenticated'),
+      )
+    }
+    if (method === 'get') {
+      return makeResponse(config, paginatedEnvelope([]))
+    }
   }
 
   return makeResponse(config, {
     success: true,
-    data: [],
+    data: null,
     meta: { api_version: 'v1' },
   })
 }

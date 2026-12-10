@@ -16,14 +16,6 @@ export interface AppStateProviderProps {
   children: ReactNode
 }
 
-function createHistoryId(recipeId: string): string {
-  const random =
-    typeof crypto !== 'undefined' && 'randomUUID' in crypto
-      ? crypto.randomUUID()
-      : Math.random().toString(36).slice(2)
-  return `history-${recipeId}-${random}`
-}
-
 export function AppStateProvider({ children }: AppStateProviderProps) {
   const [state, setState] = useState(loadAppState)
 
@@ -42,16 +34,6 @@ export function AppStateProvider({ children }: AppStateProviderProps) {
     }
   }, [state.settings.darkMode])
 
-  const updateProfile: AppStateActions['updateProfile'] = useCallback(
-    (profile) => {
-      setState((current) => ({
-        ...current,
-        profile: { fullName: profile.fullName.trim() },
-      }))
-    },
-    [],
-  )
-
   const updatePreferences: AppStateActions['updatePreferences'] = useCallback(
     (preferences) => {
       setState((current) => ({ ...current, preferences: { ...preferences } }))
@@ -69,59 +51,9 @@ export function AppStateProvider({ children }: AppStateProviderProps) {
     [],
   )
 
-  const recordRecipeView: AppStateActions['recordRecipeView'] = useCallback(
-    (recipeId) => {
-      setState((current) => ({
-        ...current,
-        history: [
-          {
-            id: createHistoryId(recipeId),
-            recipeId,
-            viewedAt: new Date().toISOString(),
-          },
-          ...current.history.filter((entry) => entry.recipeId !== recipeId),
-        ].slice(0, 20),
-      }))
-    },
-    [],
-  )
-
-  const clearHistory: AppStateActions['clearHistory'] = useCallback(() => {
-    setState((current) => ({ ...current, history: [] }))
-  }, [])
-
-  const setSearchFilters: AppStateActions['setSearchFilters'] = useCallback(
-    (filters) => {
-      setState((current) => ({
-        ...current,
-        searchFilters: {
-          ...filters,
-          ingredients: [...filters.ingredients],
-        },
-      }))
-    },
-    [],
-  )
-
   const value = useMemo<AppStateContextValue>(
-    () => ({
-      ...state,
-      clearHistory,
-      recordRecipeView,
-      setSearchFilters,
-      updatePreferences,
-      updateProfile,
-      updateSettings,
-    }),
-    [
-      clearHistory,
-      recordRecipeView,
-      setSearchFilters,
-      state,
-      updatePreferences,
-      updateProfile,
-      updateSettings,
-    ],
+    () => ({ ...state, updatePreferences, updateSettings }),
+    [state, updatePreferences, updateSettings],
   )
 
   return <AppStateContext value={value}>{children}</AppStateContext>

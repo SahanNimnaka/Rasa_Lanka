@@ -5,13 +5,11 @@ import {
   type SelectedIngredient,
 } from '../types/ingredients'
 
-const DEFAULT_QUANTITIES: Record<string, { quantity: string; unit: string }> = {
-  'red lentils': { quantity: '200', unit: 'g' },
-  'coconut milk': { quantity: '1', unit: 'cup' },
-  onion: { quantity: '1', unit: 'piece' },
-  turmeric: { quantity: '0.5', unit: 'tsp' },
-  'curry leaves': { quantity: '1', unit: 'sprig' },
-}
+/**
+ * Neutral starting value for the customer's own quantity entry. No
+ * ingredient-specific amounts are assumed: the customer enters what they have.
+ */
+const NEUTRAL_DEFAULT_QUANTITY = { quantity: '1', unit: 'piece' } as const
 
 export function isMeasurementUnit(value: unknown): value is MeasurementUnit {
   return MEASUREMENT_UNITS.includes(value as MeasurementUnit)
@@ -26,16 +24,11 @@ export function normalizeUnit(value: unknown): string {
   return trimmed || 'piece'
 }
 
-export function getDefaultQuantity(name: string): {
+export function getDefaultQuantity(): {
   quantity: string
   unit: string
 } {
-  return (
-    DEFAULT_QUANTITIES[name.trim().toLowerCase()] ?? {
-      quantity: '1',
-      unit: 'piece',
-    }
-  )
+  return { ...NEUTRAL_DEFAULT_QUANTITY }
 }
 
 export function withDefaultQuantity(
@@ -51,7 +44,7 @@ export function withDefaultQuantity(
 
   return {
     ...ingredient,
-    ...getDefaultQuantity(ingredient.name),
+    ...getDefaultQuantity(),
   }
 }
 

@@ -1,16 +1,12 @@
 import type {
+  RecipeIngredientViewModel,
   RecipeInstructionViewModel,
-  RecipeMethodSummaryViewModel,
+  RecipeSummaryViewModel,
 } from '../services/mappers/recipeMappers'
 
 export interface CookingQuantity {
   quantity: string
   unit: string
-}
-
-export interface MethodSummaryPart {
-  label: string
-  value: string
 }
 
 export function displayValue(value: string | null | undefined): string | null {
@@ -24,64 +20,79 @@ export function minuteLabel(minutes: number | null | undefined): string {
     : 'Not provided'
 }
 
-export function methodSummaryParts(
-  instruction: RecipeInstructionViewModel | RecipeMethodSummaryViewModel | null,
-): MethodSummaryPart[] {
-  if (!instruction) {
-    return []
+const TIME_BASIS_LABELS: Record<string, string> = {
+  source_stated: 'as stated in the source',
+  derived: 'derived from the source',
+  estimated: 'estimated',
+  conflicting: 'sources disagree',
+}
+
+/** Human wording for the API's time/yield basis, or null when not useful. */
+export function basisLabel(basis: string | null | undefined): string | null {
+  return basis ? (TIME_BASIS_LABELS[basis] ?? null) : null
+}
+
+/**
+ * The recipe's own yield exactly as the API provides it. Never scaled or
+ * recalculated: approved serving scaling does not exist yet.
+ */
+export function recipeYieldLabel(
+  recipe: Pick<RecipeSummaryViewModel, 'servingsLabel' | 'baseServings'>,
+): string | null {
+  const label = displayValue(recipe.servingsLabel)
+  if (label) {
+    return label
+  }
+  const base = displayValue(recipe.baseServings)
+  if (!base) {
+    return null
+  }
+  const numeric = Number(base)
+  return Number.isFinite(numeric) && numeric === 1 ? '1 serving' : `${base} servings`
+}
+
+/**
+ * Original quantity wording from the source recipe, e.g. "200 g". Falls back
+ * to the parsed quantity only when no source text exists.
+ */
+export function originalQuantityLabel(
+  ingredient: RecipeIngredientViewModel,
+): string | null {
+  const quantity = displayValue(ingredient.originalQuantityText)
+  const unit = displayValue(ingredient.originalUnitText)
+  if (quantity || unit) {
+    if (quantity && unit && !quantity.toLowerCase().includes(unit.toLowerCase())) {
+      return `${quantity} ${unit}`
+    }
+    return quantity ?? unit
   }
 
-  return [
-    {
-      label: 'Method paragraph',
-      value: displayValue(instruction.cookingMethodParagraph),
-    },
-    {
-      label: 'Ordered steps',
-      value: displayValue(instruction.cookingStepsOrdered),
-    },
-    {
-      label: 'Summary',
-      value: displayValue(instruction.instructionText),
-    },
-  ].filter((part): part is MethodSummaryPart => part.value !== null)
+  const { kind, unit: parsedUnit, upperBound, value } = ingredient.quantity
+  const unitText = parsedUnit?.symbol ?? parsedUnit?.label ?? null
+  if (kind === 'exact' && value) {
+    return [value, unitText].filter(Boolean).join(' ')
+  }
+  if (kind === 'range' && value && upperBound) {
+    return [`${value}–${upperBound}`, unitText].filter(Boolean).join(' ')
+  }
+  return null
 }
 
-export function instructionText(
-  instruction: RecipeInstructionViewModel | RecipeMethodSummaryViewModel,
-): string {
-  return (
-    displayValue(instruction.instructionText) ??
-    displayValue(instruction.cookingStepsOrdered) ??
-    displayValue(instruction.cookingMethodParagraph) ??
-    'No instruction text is provided.'
-  )
+/** Display name for an ingredient line: source wording first. */
+export function ingredientLineName(ingredient: RecipeIngredientViewModel): string {
+  return ingredient.name
 }
 
-export function stepDescription(
-  instruction: RecipeInstructionViewModel,
-): string | null {
-  const title = instructionText(instruction)
-  const descriptions = [
-    instruction.cookingMethodParagraph,
-    instruction.cookingStepsOrdered,
-  ]
-    .map(displayValue)
-    .filter((value): value is string => value !== null && value !== title)
-
-  return descriptions.length > 0 ? descriptions.join(' ') : null
-}
-
-/** Keeps API step numbers intact while excluding a step 0 method summary. */
-export function numberedCookingSteps(
+/** Numbered cooking steps in API order. */
+export function cookingSteps(
   instructions: RecipeInstructionViewModel[],
 ): RecipeInstructionViewModel[] {
-  return instructions
-    .filter((step) => step.stepNumber > 0)
-    .sort((first, second) => first.stepNumber - second.stepNumber)
+  return [...instructions]
+    .filter((step) => displayValue(step.text) !== null)
+    .sort((first, second) => first.step - second.step)
 }
 
-function normalizeName(value: string): string {
+export function normalizeIngredientName(value: string): string {
   return value
     .trim()
     .toLowerCase()
@@ -91,11 +102,11 @@ function normalizeName(value: string): string {
 }
 
 export function collectUserQuantities(
-  ingredients: Array<{ name: string; quantity: string; unit: string }>,
+  ingredients: Array<{ id?: string; name: string; quantity: string; unit: string }>,
 ): Map<string, CookingQuantity> {
   const quantities = new Map<string, CookingQuantity>()
   for (const ingredient of ingredients) {
-    const key = normalizeName(ingredient.name)
+    const key = normalizeIngredientName(ingredient.name)
     if (key && !quantities.has(key)) {
       quantities.set(key, {
         quantity: ingredient.quantity,
@@ -104,4 +115,25 @@ export function collectUserQuantities(
     }
   }
   return quantities
+}
+
+/**
+ * Finds the customer's own entry for a recipe ingredient line. Lines linked
+ * to a catalogue ingredient match by ID; otherwise by normalised name.
+ */
+export function findUserIngredient<
+  T extends { id: string; name: string },
+>(line: RecipeIngredientViewModel, userIngredients: T[]): T | undefined {
+  if (line.ingredientId) {
+    const byId = userIngredients.find((item) => item.id === line.ingredientId)
+    if (byId) {
+      return byId
+    }
+  }
+  const names = [line.ingredientName, line.name]
+    .filter((name): name is string => Boolean(name))
+    .map(normalizeIngredientName)
+  return userIngredients.find((item) =>
+    names.includes(normalizeIngredientName(item.name)),
+  )
 }

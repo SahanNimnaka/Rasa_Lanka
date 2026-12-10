@@ -6,6 +6,7 @@ export const testUser: AuthUser = {
   name: 'Sahan Perera',
   email: 'sahan@example.com',
   role: 'customer',
+  email_verified_at: '2026-11-20T00:05:00.000000Z',
   created_at: '2026-11-20T00:00:00.000000Z',
   updated_at: '2026-11-20T00:00:00.000000Z',
 }

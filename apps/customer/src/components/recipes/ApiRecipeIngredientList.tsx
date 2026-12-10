@@ -1,221 +1,130 @@
-import { Check, Info } from 'lucide-react'
+import { Check, Circle } from 'lucide-react'
 import { Card } from '../ui/Card'
 import type { RecipeIngredientViewModel } from '../../services/mappers/recipeMappers'
+import {
+  displayValue,
+  findUserIngredient,
+  originalQuantityLabel,
+} from '../../utils/cookingRecipe'
+import { cn } from '../../utils/cn'
 
-export interface UserQuantity {
+export interface UserIngredientQuantity {
+  id: string
+  name: string
   quantity: string
   unit: string
 }
 
 export interface ApiRecipeIngredientListProps {
   ingredients: RecipeIngredientViewModel[]
-  userQuantities: Map<string, UserQuantity>
+  /** The customer's own ingredients from the cooking flow. */
+  userIngredients?: UserIngredientQuantity[]
+  /** Enables a tickable checklist (cooking mode). */
+  checkedIds?: ReadonlySet<string>
+  onToggleChecked?: (ingredientId: string) => void
 }
 
-function normalizeName(value: string): string {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/\([^)]*\)/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
-}
-
-function displayValue(value: string | null): string | null {
-  const trimmed = value?.trim()
-  return trimmed ? trimmed : null
-}
-
-function joinValues(values: Array<string | null>): string | null {
-  const present = values.filter((value): value is string => value !== null)
-  return present.length > 0 ? present.join(' ') : null
-}
-
-function sourceQuantity(ingredient: RecipeIngredientViewModel): string | null {
-  const quantity = displayValue(ingredient.originalQuantityText)
-  const unit = displayValue(ingredient.originalUnit)
-  if (quantity && unit && !quantity.toLowerCase().includes(unit.toLowerCase())) {
-    return `${quantity} ${unit}`
-  }
-  return quantity ?? unit
-}
-
-function perPersonQuantity(
-  ingredient: RecipeIngredientViewModel,
-): string | null {
-  const min = displayValue(ingredient.perPersonQuantityMin)
-  const max = displayValue(ingredient.perPersonQuantityMax)
-  const unit = displayValue(ingredient.perPersonUnit)
-
-  const value =
-    min && max ? (min === max ? min : `${min}–${max}`) : (min ?? max)
-
-  return joinValues([value, unit])
-}
-
-function expertQuantity(
-  ingredient: RecipeIngredientViewModel,
-): string | null {
-  const quantity = displayValue(ingredient.expertApprovedQuantity)
-  const unit = displayValue(ingredient.expertApprovedUnit)
-  return joinValues([quantity, unit])
-}
-
-function requirement(ingredient: RecipeIngredientViewModel): string {
-  if (ingredient.isRequired === true) {
-    return 'Required'
-  }
-  if (ingredient.isRequired === false) {
-    return 'Optional'
-  }
-  return 'Requirement not stated'
-}
-
-function DetailRow({ label, value }: { label: string; value: string | null }) {
-  if (!value) {
-    return null
-  }
-
-  return (
-    <div className="flex flex-wrap items-baseline gap-x-2 text-xs leading-5">
-      <span className="font-bold text-ink">{label}:</span>
-      <span className="text-muted">{value}</span>
-    </div>
-  )
-}
-
+/**
+ * Recipe ingredients exactly as the API provides them: source wording and
+ * original quantities. Quantities are never scaled.
+ */
 export function ApiRecipeIngredientList({
+  checkedIds,
   ingredients,
-  userQuantities,
+  onToggleChecked,
+  userIngredients = [],
 }: ApiRecipeIngredientListProps) {
   if (ingredients.length === 0) {
     return (
       <Card className="text-sm text-muted">
-        No ingredient rows are provided for this recipe.
+        No ingredients are listed for this recipe.
       </Card>
     )
   }
 
+  const isChecklist = checkedIds !== undefined && onToggleChecked !== undefined
+
   return (
-    <div className="grid gap-3">
-      {ingredients.map((ingredient) => {
-        const name =
-          displayValue(ingredient.ingredient?.name ?? null) ??
-          displayValue(ingredient.originalIngredientName) ??
-          'Unnamed ingredient'
-        const originalName = displayValue(ingredient.originalIngredientName)
-        const matchedQuantity = userQuantities.get(normalizeName(name))
-        const expertValue = expertQuantity(ingredient)
-        const approvalStatus =
-          displayValue(ingredient.approvalStatus) ??
-          'Approval status not provided'
-        const estimatedFlags = [
-          ingredient.quantityIsDerived ? 'Quantity derived' : null,
-          ingredient.quantityDescriptionIsEstimated
-            ? 'Estimated quantity description'
-            : null,
-          ingredient.quantityDependsOnEstimatedYield
-            ? 'Derived from estimated yield'
-            : null,
-        ].filter((flag): flag is string => flag !== null)
+    <ul aria-label="Recipe ingredients" className="overflow-hidden rounded-card border border-light-border bg-white shadow-card">
+      {ingredients.map((ingredient, index) => {
+        const quantity = originalQuantityLabel(ingredient)
+        const userMatch = findUserIngredient(ingredient, userIngredients)
+        const canonical =
+          ingredient.ingredientName &&
+          ingredient.ingredientName.toLowerCase() !== ingredient.name.toLowerCase()
+            ? ingredient.ingredientName
+            : null
+        const notes = [
+          displayValue(ingredient.preparationNote),
+          displayValue(ingredient.requiredLabel),
+        ].filter((value): value is string => value !== null)
+        const isChecked = checkedIds?.has(ingredient.id) ?? false
+
+        const body = (
+          <>
+            <span
+              aria-hidden="true"
+              className={cn(
+                'mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full',
+                isChecklist
+                  ? isChecked
+                    ? 'bg-fresh-green text-white'
+                    : 'border border-forest-green/25 text-transparent'
+                  : userMatch
+                    ? 'bg-fresh-green/15 text-fresh-green'
+                    : 'bg-warm-cream text-forest-green/40',
+              )}
+            >
+              {isChecklist || userMatch ? <Check size={14} /> : <Circle size={10} />}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span
+                className={cn(
+                  'block text-sm font-semibold text-ink',
+                  isChecked && 'text-muted line-through',
+                )}
+              >
+                {ingredient.name}
+              </span>
+              {canonical && (
+                <span className="block text-[11px] text-muted">Catalogue: {canonical}</span>
+              )}
+              {notes.length > 0 && (
+                <span className="block text-[11px] text-muted">{notes.join(' · ')}</span>
+              )}
+              {userMatch && (
+                <span className="block text-[11px] font-semibold text-forest-green">
+                  You have: {`${userMatch.quantity} ${userMatch.unit}`.trim()}
+                </span>
+              )}
+            </span>
+            <span className="shrink-0 text-right text-xs font-semibold text-ink">
+              {quantity ?? <span className="font-normal text-muted">Amount not given</span>}
+            </span>
+          </>
+        )
 
         return (
-          <Card
-            className="rounded-2xl p-4"
-            key={`${ingredient.id}-${name}-${sourceQuantity(ingredient) ?? ''}`}
+          <li
+            className={cn(index > 0 && 'border-t border-light-border')}
+            key={ingredient.id}
           >
-            <div className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-fresh-green/15 text-fresh-green">
-                {ingredient.isRequired === false ? (
-                  <Info aria-hidden="true" size={14} />
-                ) : (
-                  <Check aria-hidden="true" size={14} />
-                )}
-              </span>
-              <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-bold text-ink">{name}</h3>
-                <div className="mt-2 grid gap-1">
-                  <DetailRow
-                    label="Source name"
-                    value={
-                      originalName && originalName !== name ? originalName : null
-                    }
-                  />
-                  <DetailRow
-                    label="Original quantity"
-                    value={sourceQuantity(ingredient)}
-                  />
-                  <DetailRow
-                    label="Original unit"
-                    value={displayValue(ingredient.originalUnit)}
-                  />
-                  <DetailRow
-                    label="Calculated per person"
-                    value={perPersonQuantity(ingredient)}
-                  />
-                  <DetailRow
-                    label="Calculation"
-                    value={displayValue(
-                      ingredient.perPersonQuantityDescription,
-                    )}
-                  />
-                  {expertValue && (
-                    <DetailRow
-                      label={
-                        ingredient.isExpertApproved
-                          ? 'Expert approved'
-                          : 'Expert values, not approved'
-                      }
-                      value={expertValue}
-                    />
-                  )}
-                  <DetailRow label="Approval" value={approvalStatus} />
-                  <DetailRow
-                    label="Requirement label"
-                    value={displayValue(ingredient.originalRequirementLabel)}
-                  />
-                  <DetailRow label="Status" value={requirement(ingredient)} />
-                  <DetailRow
-                    label="Preparation"
-                    value={displayValue(ingredient.ingredientPreparation)}
-                  />
-                  <DetailRow
-                    label="Notes"
-                    value={displayValue(ingredient.ingredientNotes)}
-                  />
-                  <DetailRow
-                    label="Data quality"
-                    value={displayValue(ingredient.dataQualityStatus)}
-                  />
-                  <DetailRow
-                    label="Your quantity"
-                    value={
-                      matchedQuantity
-                        ? `${matchedQuantity.quantity} ${matchedQuantity.unit}`.trim()
-                        : null
-                    }
-                  />
-                </div>
-                {estimatedFlags.length > 0 && (
-                  <div
-                    aria-label="Quantity uncertainty flags"
-                    className="mt-3 flex flex-wrap gap-2"
-                  >
-                    {estimatedFlags.map((flag) => (
-                      <span
-                        className="rounded-full bg-spice-orange/12 px-2.5 py-1 text-[10px] font-bold text-spice-orange"
-                        key={flag}
-                      >
-                        {flag}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </Card>
+            {isChecklist ? (
+              <button
+                aria-pressed={isChecked}
+                className="flex w-full items-start gap-3 px-4 py-3 text-left"
+                onClick={() => onToggleChecked(ingredient.id)}
+                type="button"
+              >
+                <span className="sr-only">{isChecked ? 'Unmark ' : 'Mark '}</span>
+                {body}
+              </button>
+            ) : (
+              <div className="flex items-start gap-3 px-4 py-3">{body}</div>
+            )}
+          </li>
         )
       })}
-    </div>
+    </ul>
   )
 }

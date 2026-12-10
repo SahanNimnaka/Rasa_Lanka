@@ -1,4 +1,4 @@
-import { skipToken, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query'
 import type { ApiError } from '../../services/api'
 import {
   getIngredient,
@@ -6,17 +6,13 @@ import {
 } from '../../services/api/ingredientApiService'
 import {
   mapIngredient,
-  mapIngredientDetail,
-  type IngredientDetailViewModel,
   type IngredientViewModel,
 } from '../../services/mappers/ingredientMappers'
 import { parseApiId, queryKeys } from '../../services/queries/queryKeys'
 import type { ApiListResult } from '../../types/api'
 import type {
-  IngredientDetailDto,
   IngredientDto,
   IngredientListParams,
-  IngredientShowParams,
 } from '../../types/apiIngredients'
 
 export type IngredientIdInput = number | string | null | undefined
@@ -28,7 +24,8 @@ export function useIngredients(params: IngredientListParams = {}) {
     ApiListResult<IngredientViewModel>
   >({
     queryKey: queryKeys.ingredients.list(params),
-    queryFn: () => listIngredients(params),
+    queryFn: ({ signal }) => listIngredients(params, signal),
+    placeholderData: keepPreviousData,
     select: (result) => ({
       ...result,
       data: result.data.map(mapIngredient),
@@ -36,24 +33,18 @@ export function useIngredients(params: IngredientListParams = {}) {
   })
 }
 
-export function useIngredient(
-  id: IngredientIdInput,
-  params: IngredientShowParams = {},
-) {
+export function useIngredient(id: IngredientIdInput) {
   const ingredientId = parseApiId(id)
 
-  return useQuery<
-    IngredientDetailDto,
-    ApiError,
-    IngredientDetailViewModel
-  >({
+  return useQuery<IngredientDto, ApiError, IngredientViewModel>({
     queryKey:
       ingredientId === null
-        ? queryKeys.ingredients.invalidDetail(params)
-        : queryKeys.ingredients.detail(ingredientId, params),
+        ? queryKeys.ingredients.invalidDetail()
+        : queryKeys.ingredients.detail(ingredientId),
     queryFn:
-      ingredientId === null ? skipToken : () => getIngredient(ingredientId, params),
-    enabled: ingredientId !== null,
-    select: mapIngredientDetail,
+      ingredientId === null
+        ? skipToken
+        : ({ signal }) => getIngredient(ingredientId, signal),
+    select: mapIngredient,
   })
 }

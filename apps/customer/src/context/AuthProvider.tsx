@@ -1,4 +1,5 @@
 import {
+  use,
   useCallback,
   useEffect,
   useMemo,
@@ -6,8 +7,10 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { QueryClientContext } from '@tanstack/react-query'
 import { authService } from '../services/authService'
 import { setUnauthorizedHandler } from '../services/api'
+import { queryKeys } from '../services/queries/queryKeys'
 import type { AuthUser, LoginPayload, RegisterPayload } from '../types/auth'
 import {
   AuthContext,
@@ -20,21 +23,47 @@ export interface AuthProviderProps {
 }
 
 export function AuthProvider({ children }: AuthProviderProps) {
+  const queryClient = use(QueryClientContext)
   const [user, setUser] = useState<AuthUser | null>(null)
   const [status, setStatus] = useState<AuthStatus>('loading')
+  const [sessionExpired, setSessionExpired] = useState(false)
   const requestId = useRef(0)
+  const statusRef = useRef<AuthStatus>('loading')
+
+  useEffect(() => {
+    statusRef.current = status
+  }, [status])
+
+  /** Customer-specific cache must never survive a change of account. */
+  const clearCustomerCache = useCallback(() => {
+    queryClient?.removeQueries({ queryKey: queryKeys.savedRecipes.all() })
+    queryClient?.removeQueries({ queryKey: queryKeys.recipeHistory.all() })
+  }, [queryClient])
 
   const clearUser = useCallback(() => {
     requestId.current += 1
     setUser(null)
     setStatus('unauthenticated')
-  }, [])
+    clearCustomerCache()
+  }, [clearCustomerCache])
 
-  const setAuthenticatedUser = useCallback((authenticatedUser: AuthUser) => {
-    requestId.current += 1
-    setUser(authenticatedUser)
-    setStatus('authenticated')
-  }, [])
+  const handleUnauthorized = useCallback(() => {
+    if (statusRef.current === 'authenticated') {
+      setSessionExpired(true)
+    }
+    clearUser()
+  }, [clearUser])
+
+  const setAuthenticatedUser = useCallback(
+    (authenticatedUser: AuthUser) => {
+      requestId.current += 1
+      clearCustomerCache()
+      setSessionExpired(false)
+      setUser(authenticatedUser)
+      setStatus('authenticated')
+    },
+    [clearCustomerCache],
+  )
 
   const refresh = useCallback(async () => {
     const currentRequestId = ++requestId.current
@@ -67,22 +96,24 @@ export function AuthProvider({ children }: AuthProviderProps) {
       })
       .catch(() => {
         if (active && requestId.current === initialRequestId) {
-          clearUser()
+          requestId.current += 1
+          setUser(null)
+          setStatus('unauthenticated')
         }
       })
 
     return () => {
       active = false
     }
-  }, [clearUser])
+  }, [])
 
   useEffect(() => {
-    setUnauthorizedHandler(clearUser)
+    setUnauthorizedHandler(handleUnauthorized)
 
     return () => {
       setUnauthorizedHandler(null)
     }
-  }, [clearUser])
+  }, [handleUnauthorized])
 
   const login = useCallback(
     async (payload: LoginPayload) => {
@@ -93,17 +124,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
     [setAuthenticatedUser],
   )
 
+  // Registration does not create a session on the backend: the customer must
+  // verify their email address and then log in.
   const register = useCallback(
-    async (payload: RegisterPayload) => {
-      const registeredUser = await authService.register(payload)
-      setAuthenticatedUser(registeredUser)
-      return registeredUser
-    },
-    [setAuthenticatedUser],
+    (payload: RegisterPayload) => authService.register(payload),
+    [],
   )
 
   const logout = useCallback(async () => {
     await authService.logout()
+    setSessionExpired(false)
     clearUser()
   }, [clearUser])
 
@@ -112,12 +142,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
       user,
       status,
       isAuthenticated: status === 'authenticated',
+      sessionExpired,
       login,
       register,
       logout,
       refresh,
     }),
-    [login, logout, refresh, register, status, user],
+    [login, logout, refresh, register, sessionExpired, status, user],
   )
 
   return <AuthContext value={value}>{children}</AuthContext>

@@ -12,27 +12,21 @@ export interface RecommendationOptions {
   filters: RecipeFilterOptions
 }
 
-/**
- * The local ranking only needs these fields. API-backed candidates can supply
- * them without fabricating the rest of the legacy mock `Recipe` shape.
- */
+/** The ranking only needs these fields. */
 export interface RecommendationCandidate {
   id: string
   name: string
   durationMinutes: number | null
-  rating?: number | null
   matchPercent?: number | null
 }
 
 export const DEFAULT_SORT_OPTION: RecipeSortOption = 'best-match'
 
+export const HIGH_MATCH_THRESHOLD = 80
+
 export const DEFAULT_RECIPE_FILTERS: RecipeFilterOptions = {
   highMatchOnly: false,
   underThirtyMinutesOnly: false,
-}
-
-function ratingOf(recipe: RecommendationCandidate): number {
-  return recipe.rating ?? 0
 }
 
 function scoreOf(recipe: RecommendationCandidate): number {
@@ -47,21 +41,20 @@ function compareRecipes<T extends RecommendationCandidate>(
   sort: RecipeSortOption,
 ): (a: T, b: T) => number {
   switch (sort) {
-    case 'rating':
-      return (a, b) => ratingOf(b) - ratingOf(a)
     case 'prep-time':
-      return (a, b) => durationOf(a) - durationOf(b)
+      return (a, b) => durationOf(a) - durationOf(b) || a.name.localeCompare(b.name)
     case 'name':
       return (a, b) => a.name.localeCompare(b.name)
     case 'best-match':
     default:
-      return (a, b) => scoreOf(b) - scoreOf(a)
+      return (a, b) => scoreOf(b) - scoreOf(a) || a.name.localeCompare(b.name)
   }
 }
 
 /**
- * Recommendation ranking remains local and deterministic. It sorts and filters
- * the supplied candidate catalogue; no backend recommendation endpoint is used.
+ * Deterministic local ranking of published recipes by how many of their
+ * listed ingredients the customer selected. This is NOT an AI or backend
+ * recommendation; no recommendation endpoint exists in the API.
  */
 export function getRecommendedRecipes<T extends RecommendationCandidate>(
   recipes: T[],
@@ -71,13 +64,12 @@ export function getRecommendedRecipes<T extends RecommendationCandidate>(
 
   return recipes
     .filter((recipe) => {
-      if (options.filters.highMatchOnly && scoreOf(recipe) < 80) {
+      if (options.filters.highMatchOnly && scoreOf(recipe) < HIGH_MATCH_THRESHOLD) {
         return false
       }
       if (
         options.filters.underThirtyMinutesOnly &&
-        (recipe.durationMinutes === null ||
-          recipe.durationMinutes >= 30)
+        (recipe.durationMinutes === null || recipe.durationMinutes >= 30)
       ) {
         return false
       }

@@ -28,8 +28,9 @@ export function AboutScreen() {
             AI-powered recipe recommendation for Sri Lankan cuisine.
           </span>
           <p className="mt-[17px] max-w-[300px] text-[13px] leading-[1.55] text-secondary-text">
-            A frontend demonstration of Sri Lankan recipe discovery. No AI model
-            is connected; recipe data is illustrative.
+            Sri Lankan recipe discovery from the ingredients you have. Recipes
+            come from the RasaLanka catalogue. Automatic ingredient recognition
+            is not available in the app yet.
           </p>
         </div>
 

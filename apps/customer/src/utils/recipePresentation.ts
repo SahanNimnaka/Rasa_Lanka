@@ -1,8 +1,9 @@
 import type { RecipeSummaryViewModel } from '../services/mappers/recipeMappers'
 
 /**
- * Maps the three catalogue recipes that have credited project photographs to
- * their local image assets. Other recipes keep the neutral placeholder.
+ * Three credited project photographs (see `public/images/recipes/CREDITS.md`).
+ * The customer API does not publish recipe media yet, so these are matched by
+ * recipe name; every other recipe shows the neutral placeholder.
  */
 const RECIPE_IMAGES: Record<string, string> = {
   'dhal curry': '/images/recipes/dhal-curry.jpg',
@@ -28,16 +29,7 @@ export function recipeDurationLabel(
 }
 
 export function recipeMetaLabel(
-  recipe: Pick<
-    RecipeSummaryViewModel,
-    'recipeCategory' | 'region' | 'mainIngredient' | 'recipeType'
-  >,
+  recipe: Pick<RecipeSummaryViewModel, 'category' | 'originLabel'>,
 ): string | null {
-  return (
-    recipe.recipeCategory?.name ??
-    recipe.region ??
-    recipe.mainIngredient ??
-    recipe.recipeType ??
-    null
-  )
+  return recipe.category?.name ?? recipe.originLabel ?? null
 }

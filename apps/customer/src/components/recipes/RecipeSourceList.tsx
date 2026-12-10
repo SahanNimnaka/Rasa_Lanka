@@ -6,86 +6,55 @@ export interface RecipeSourceListProps {
   sources: RecipeSourceViewModel[]
 }
 
-function displayValue(value: string | null): string | null {
-  const trimmed = value?.trim()
-  return trimmed ? trimmed : null
-}
-
-function SourceRow({ label, value }: { label: string; value: string | null }) {
-  if (!value) {
+function safeUrl(url: string | null): string | null {
+  if (!url) {
     return null
   }
-
-  return (
-    <p className="mt-1 text-xs leading-5 text-muted">
-      <span className="font-bold text-ink">{label}:</span> {value}
-    </p>
-  )
+  try {
+    const parsed = new URL(url)
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:'
+      ? parsed.toString()
+      : null
+  } catch {
+    return null
+  }
 }
 
 export function RecipeSourceList({ sources }: RecipeSourceListProps) {
   if (sources.length === 0) {
     return (
-      <Card className="text-sm text-muted">
-        No recipe sources are provided.
-      </Card>
+      <Card className="text-sm text-muted">No recipe sources are listed.</Card>
     )
   }
 
   return (
-    <div className="grid gap-3">
+    <ul className="grid gap-3">
       {sources.map((source) => {
-        const label =
-          displayValue(source.sourceName) ??
-          displayValue(source.sourceIdentifier) ??
-          'Untitled source'
-        const uri = displayValue(source.sourceUri)
-
+        const href = safeUrl(source.url)
+        const title = source.title ?? 'Untitled source'
         return (
-          <Card
-            className="rounded-2xl p-4"
-            key={`${source.id}-${label}-${uri ?? ''}`}
-          >
-            <div className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-forest-green/8 text-fresh-green">
-                <FileText aria-hidden="true" size={15} />
-              </span>
-              <div className="min-w-0 flex-1">
-                {uri ? (
+          <li key={source.id}>
+            <Card className="flex items-start gap-3 rounded-2xl p-4">
+              <FileText aria-hidden="true" className="mt-0.5 shrink-0 text-forest-green" size={18} />
+              <div className="min-w-0 flex-1 text-sm">
+                <p className="font-semibold text-ink">{title}</p>
+                {href && (
                   <a
-                    className="inline-flex items-center gap-1 text-sm font-bold text-ink underline decoration-forest-green/30 underline-offset-2 hover:text-fresh-green"
-                    href={uri}
-                    rel="noreferrer"
+                    className="mt-1 inline-flex items-center gap-1 break-all text-xs font-semibold text-terracotta underline underline-offset-2"
+                    href={href}
+                    rel="noopener noreferrer"
                     target="_blank"
                   >
-                    {label}
-                    <ExternalLink aria-hidden="true" size={13} />
+                    View source
+                    <ExternalLink aria-hidden="true" size={12} />
+                    <span className="sr-only"> (opens in a new tab)</span>
                   </a>
-                ) : (
-                  <h3 className="text-sm font-bold text-ink">{label}</h3>
                 )}
-                <SourceRow
-                  label="Identifier"
-                  value={displayValue(source.sourceIdentifier)}
-                />
-                <SourceRow
-                  label="Record"
-                  value={displayValue(source.sourceRecordIdentifier)}
-                />
-                <SourceRow
-                  label="Location"
-                  value={displayValue(source.sourceLocation)}
-                />
-                <SourceRow
-                  label="Attribution"
-                  value={displayValue(source.attribution)}
-                />
-                <SourceRow label="Notes" value={displayValue(source.notes)} />
               </div>
-            </div>
-          </Card>
+            </Card>
+          </li>
         )
       })}
-    </div>
+    </ul>
   )
 }

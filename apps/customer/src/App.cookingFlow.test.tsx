@@ -6,13 +6,11 @@ import { AppRoutes } from './App'
 import { COOKING_FLOW_STORAGE_KEY } from './context/cookingFlowStore'
 import { mockApiAdapter } from './test/apiMock'
 import {
-  ingredientCategoryDto,
-  ingredientDetailDto,
   ingredientDto,
-  itemEnvelope,
-  paginatedEnvelope,
+  laravelPage,
   recipeDetailDto,
   recipeSummaryDto,
+  resourceEnvelope,
 } from './test/queryFixtures'
 import { makeAxiosResponse, setApiAdapter } from './test/queryTestUtils'
 
@@ -62,39 +60,18 @@ describe('Screens 11–15 cooking flow', () => {
     setApiAdapter(async (config) => {
       const url = config.url ?? ''
       if (url === '/ingredients') {
-        return makeAxiosResponse(config, paginatedEnvelope([ingredientDto]))
-      }
-      if (url === '/ingredient-categories') {
-        return makeAxiosResponse(
-          config,
-          paginatedEnvelope([ingredientCategoryDto]),
-        )
-      }
-      if (url === '/ingredients/81') {
-        return makeAxiosResponse(config, itemEnvelope(ingredientDetailDto))
+        return makeAxiosResponse(config, laravelPage([ingredientDto]))
       }
       if (url === '/recipes') {
         return makeAxiosResponse(
           config,
-          paginatedEnvelope([
-            {
-              ...recipeSummaryDto,
-              id: 11,
-              name: 'Dhal Curry',
-              total_time_minutes: 25,
-            },
-          ]),
+          laravelPage([{ ...recipeSummaryDto, name: 'Dhal Curry' }]),
         )
       }
       if (url === '/recipes/11') {
         return makeAxiosResponse(
           config,
-          itemEnvelope({
-            ...recipeDetailDto,
-            id: 11,
-            name: 'Dhal Curry',
-            total_time_minutes: 25,
-          }),
+          resourceEnvelope({ ...recipeDetailDto, name: 'Dhal Curry' }),
         )
       }
       return mockApiAdapter(config)
@@ -103,18 +80,16 @@ describe('Screens 11–15 cooking flow', () => {
     const user = userEvent.setup()
     renderFlow()
 
-    // Demo detections are no longer auto-selected. A real catalogue ID is
-    // required before the flow can continue.
-    await user.click(
-      screen.getByRole('button', { name: 'Add Ingredient Manually' }),
-    )
+    // Recognition is not available, so nothing is pre-selected. A real
+    // catalogue ID is required before the flow can continue.
+    expect(screen.getByRole('button', { name: 'Confirm & Continue' })).toBeDisabled()
     const catalogueCheckbox = await screen.findByRole('checkbox', {
       name: 'Select Red lentils (masoor dhal)',
     })
     await user.click(catalogueCheckbox)
     expect(catalogueCheckbox).toBeChecked()
     expect(
-      screen.getByRole('heading', { name: 'Final selection (1)' }),
+      screen.getByRole('heading', { name: 'Selected (1)' }),
     ).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Confirm & Continue' }))
@@ -136,7 +111,7 @@ describe('Screens 11–15 cooking flow', () => {
 
     await user.click(screen.getByRole('button', { name: 'History back' }))
     expect(
-      await screen.findByRole('heading', { name: 'Detected Ingredients' }),
+      await screen.findByRole('heading', { name: 'Your Ingredients' }),
     ).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'History forward' }))
@@ -159,14 +134,17 @@ describe('Screens 11–15 cooking flow', () => {
     expect(
       await screen.findByRole('heading', { name: 'Recommended Recipes' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('Recipes for 3 people')).toBeInTheDocument()
+    expect(screen.getByText(/cooking for 3 people/)).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /^Dhal Curry/ }))
+    await user.click(await screen.findByRole('heading', { name: 'Dhal Curry' }))
     expect(
       await screen.findByRole('button', { name: 'Start Cooking' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('250 g')).toBeInTheDocument()
-    expect(screen.getByText('3 servings')).toBeInTheDocument()
+    // The customer's amount is shown next to the recipe's original amount,
+    // which is never scaled to the chosen servings.
+    expect(screen.getByText('You have: 250 g')).toBeInTheDocument()
+    expect(screen.getByText('200 g')).toBeInTheDocument()
+    expect(screen.getByText(/You are cooking for 3 people/)).toBeInTheDocument()
 
     const storedFlow = JSON.parse(
       sessionStorage.getItem(COOKING_FLOW_STORAGE_KEY) ?? '{}',
@@ -191,9 +169,9 @@ describe('Screens 11–15 cooking flow', () => {
 
     await user.click(screen.getByRole('button', { name: 'History back' }))
     expect(
-      await screen.findByRole('button', { name: 'Start Cooking' }),
+      await screen.findByRole('button', { name: /Start Cooking|Resume Cooking/ }),
     ).toBeInTheDocument()
-    expect(screen.getByText('3 servings')).toBeInTheDocument()
+    expect(screen.getByText(/You are cooking for 3 people/)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'History forward' }))
     expect(

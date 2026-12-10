@@ -1,15 +1,21 @@
 import { useId } from 'react'
-import type { RecipeFilterOptions } from '../../services/recommendationService'
+import {
+  HIGH_MATCH_THRESHOLD,
+  type RecipeFilterOptions,
+} from '../../services/recommendationService'
 import { Button } from '../ui/Button'
 
 export interface RecipeFiltersProps {
   filters: RecipeFilterOptions
   onChange: (filters: RecipeFilterOptions) => void
   onClear: () => void
+  /** The match filter needs a selection of ingredients to compare against. */
+  matchFilterAvailable?: boolean
 }
 
 export function RecipeFilters({
   filters,
+  matchFilterAvailable = true,
   onChange,
   onClear,
 }: RecipeFiltersProps) {
@@ -24,19 +30,20 @@ export function RecipeFilters({
       <h2 className="text-sm font-bold text-ink">Filter recipes</h2>
       <div className="mt-3 grid gap-3">
         <label
-          className="flex items-center gap-2 text-sm text-ink"
+          className="flex items-center gap-2 text-sm text-ink has-[:disabled]:text-muted"
           htmlFor={highMatchId}
         >
           <input
             checked={filters.highMatchOnly}
             className="h-4 w-4 accent-fresh-green"
+            disabled={!matchFilterAvailable}
             id={highMatchId}
             onChange={(event) =>
               onChange({ ...filters, highMatchOnly: event.target.checked })
             }
             type="checkbox"
           />
-          High match (80% or more)
+          High match ({HIGH_MATCH_THRESHOLD}% or more)
         </label>
         <label
           className="flex items-center gap-2 text-sm text-ink"
@@ -54,7 +61,7 @@ export function RecipeFilters({
             }
             type="checkbox"
           />
-          Under 30 minutes
+          Under 30 minutes total
         </label>
       </div>
       <Button className="mt-3" onClick={onClear} size="sm" variant="ghost">

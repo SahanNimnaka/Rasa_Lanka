@@ -1,6 +1,5 @@
 import {
   ArrowRight,
-  Bell,
   Bookmark,
   Camera,
   Clock,
@@ -8,7 +7,12 @@ import {
   UtensilsCrossed,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import { useRecipeCategories, useRecipes } from '../../hooks/queries'
+import {
+  useRecipeCategories,
+  useRecipes,
+  useToggleSavedRecipe,
+} from '../../hooks/queries'
+import { useAuth } from '../../context/authStore'
 import { MobileScreen } from '../../components/layout/MobileScreen'
 import { BottomNavigation } from '../../components/navigation/BottomNavigation'
 import { RecipeCard } from '../../components/recipes/RecipeCard'
@@ -42,37 +46,42 @@ const shortcuts = [
   },
 ] as const
 
+const HOME_RECIPE_COUNT = 4
+
+function firstName(name: string | undefined): string | null {
+  const first = name?.trim().split(/\s+/)[0]
+  return first ? first : null
+}
+
 export function HomeScreen() {
   const navigate = useNavigate()
-  const recipesQuery = useRecipes({ page: 1, per_page: 4, sort: 'name' })
-  const categoriesQuery = useRecipeCategories({ page: 1, per_page: 100 })
+  const { user } = useAuth()
+  const saved = useToggleSavedRecipe()
+  const recipesQuery = useRecipes({ page: 1, per_page: HOME_RECIPE_COUNT })
+  const categoriesQuery = useRecipeCategories()
 
   const recipes = recipesQuery.data?.data ?? []
-  const categoryNames = new Map(
-    (categoriesQuery.data?.data ?? []).map((category) => [
-      category.id,
-      category.name,
-    ]),
-  )
+  const categories = categoriesQuery.data ?? []
+  const greetingName = firstName(user?.name)
 
   return (
     <MobileScreen aria-labelledby="home-title" className="pb-28">
-      <header className="flex min-h-14 items-center justify-between pt-[50px] md:justify-end md:pt-0">
+      <header className="flex min-h-14 items-center justify-between pt-[50px] md:hidden">
         <BrandLogo
           imageAlt="RasaLanka logo"
-          className="md:hidden"
           size="sm"
           src="/rasalanka-logo.png"
         />
-        <Button
-          aria-label="Notifications"
-          className="h-10 w-10 rounded-full border border-light-border bg-white p-0 shadow-none"
-          onClick={() => navigate('/notifications')}
-          size="sm"
-          variant="ghost"
-        >
-          <Bell aria-hidden="true" size={20} />
-        </Button>
+        {!user && (
+          <Button
+            className="min-h-9 px-3 text-sm"
+            onClick={() => navigate('/login')}
+            size="sm"
+            variant="secondary"
+          >
+            Log in
+          </Button>
+        )}
       </header>
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-8 lg:items-start">
@@ -82,7 +91,7 @@ export function HomeScreen() {
               className="font-display text-[1.8rem] leading-tight"
               id="home-title"
             >
-              Welcome, Sahan
+              {greetingName ? `Welcome, ${greetingName}` : 'Welcome'}
             </h1>
             <p className="mt-2 text-sm leading-[1.55] text-secondary-text">
               Discover Sri Lankan recipes from
@@ -106,7 +115,7 @@ export function HomeScreen() {
                     Scan Ingredients
                   </span>
                   <span className="mt-1 block text-xs leading-4 text-white/80">
-                    Use your camera to identify ingredients
+                    Photograph your ingredients, then confirm them
                   </span>
                 </span>
                 <ArrowRight
@@ -160,26 +169,84 @@ export function HomeScreen() {
         </div>
 
         <div>
-          <section aria-labelledby="popular-title" className="mt-[39px]">
+          <section aria-labelledby="categories-title" className="mt-[39px]">
             <h2
               className="font-display text-lg font-semibold"
-              id="popular-title"
+              id="categories-title"
             >
-              Popular Sri Lankan Recipes
+              Browse by Category
             </h2>
+            {categoriesQuery.isPending ? (
+              <div className="mt-4">
+                <LoadingIndicator label="Loading categories..." />
+              </div>
+            ) : categoriesQuery.isError ? (
+              <p className="mt-3 text-xs text-secondary-text">
+                Categories are unavailable right now.{' '}
+                <button
+                  className="font-semibold text-terracotta underline"
+                  onClick={() => void categoriesQuery.refetch()}
+                  type="button"
+                >
+                  Retry
+                </button>
+              </p>
+            ) : (
+              <ul
+                aria-label="Recipe categories"
+                className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-3"
+              >
+                {categories.map((category) => (
+                  <li key={category.id}>
+                    <button
+                      className="flex min-h-11 w-full items-center justify-center rounded-card border border-light-border bg-white px-2 text-xs font-semibold text-forest-green shadow-card transition-colors hover:border-terracotta/40 hover:bg-warm-cream"
+                      onClick={() =>
+                        navigate(`/search?category=${encodeURIComponent(category.slug)}`)
+                      }
+                      type="button"
+                    >
+                      {category.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section aria-labelledby="recipes-title" className="mt-8">
+            <div className="flex items-center justify-between gap-3">
+              <h2
+                className="font-display text-lg font-semibold"
+                id="recipes-title"
+              >
+                Sri Lankan Recipes
+              </h2>
+              {recipes.length > 0 && (
+                <Button
+                  className="min-h-8 px-2 text-xs"
+                  onClick={() => navigate('/search')}
+                  size="sm"
+                  variant="ghost"
+                >
+                  See all
+                </Button>
+              )}
+            </div>
 
             {recipesQuery.isPending ? (
               <div className="mt-5">
                 <LoadingIndicator label="Loading recipes..." />
               </div>
             ) : recipesQuery.isError ? (
-              <div className="mt-4 rounded-card border border-light-border bg-white p-5 text-center">
+              <div
+                className="mt-4 rounded-card border border-light-border bg-white p-5 text-center"
+                role="alert"
+              >
                 <h3 className="text-sm font-bold text-dark-text">
                   Recipes could not be loaded.
                 </h3>
                 <p className="mt-1 text-xs leading-5 text-secondary-text">
-                  {recipesQuery.error?.message ??
-                    'The recipe service is temporarily unavailable.'}
+                  {recipesQuery.error.message}
                 </p>
                 <Button
                   className="mt-3"
@@ -195,24 +262,24 @@ export function HomeScreen() {
                   No recipes are available yet.
                 </h3>
                 <p className="mt-1 text-xs leading-5 text-secondary-text">
-                  Check back after the recipe catalogue has been updated.
+                  Recipes appear here once they have been reviewed and
+                  published.
                 </p>
               </div>
             ) : (
               <div className="mt-4 grid grid-cols-2 gap-[11px]">
-                {recipes.slice(0, 2).map((recipe) => (
+                {recipes.map((recipe) => (
                   <RecipeCard
                     compact
                     duration={recipeDurationLabel(recipe.durationMinutes)}
                     image={recipeImageForName(recipe.name)}
+                    isSavePending={saved.isPending(recipe.id)}
+                    isSaved={saved.isSaved(recipe.id)}
                     key={recipe.id}
-                    meta={
-                      recipe.recipeCategory?.name ??
-                      categoryNames.get(recipe.recipeCategoryId ?? '') ??
-                      recipeMetaLabel(recipe)
-                    }
+                    meta={recipeMetaLabel(recipe)}
                     name={recipe.name}
                     onSelect={() => navigate(`/recipes/${recipe.id}`)}
+                    onToggleSaved={() => void saved.toggle(recipe.id, recipe.name)}
                   />
                 ))}
               </div>

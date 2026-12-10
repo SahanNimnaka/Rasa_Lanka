@@ -75,7 +75,10 @@ function shouldIgnoreUnauthorized(url: string): boolean {
   return (
     url.includes('/auth/me') ||
     url.includes('/auth/login') ||
-    url.includes('/auth/register')
+    url.includes('/auth/register') ||
+    // Invalid verification/reset links answer 401 but are not session expiry.
+    url.includes('/auth/verify-email') ||
+    url.includes('/auth/password/')
   )
 }
 
@@ -108,8 +111,20 @@ export function toApiError(error: unknown): ApiError {
     return error
   }
 
+  if (axios.isCancel(error)) {
+    return new ApiError('The request was cancelled.', 0, 'REQUEST_CANCELLED')
+  }
+
   if (axios.isAxiosError<ApiErrorPayload>(error)) {
-    const payload = error.response?.data
+    if (!error.response) {
+      return new ApiError(
+        'Unable to reach the RasaLanka server. Check your connection and try again.',
+        0,
+        'NETWORK_ERROR',
+      )
+    }
+
+    const payload = error.response.data
 
     return new ApiError(
       payload?.error?.message ??

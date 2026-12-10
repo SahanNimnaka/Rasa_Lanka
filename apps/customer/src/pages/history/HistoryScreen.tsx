@@ -7,7 +7,7 @@ import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { LoadingIndicator } from '../../components/ui/LoadingIndicator'
 import { WireframeImagePlaceholder } from '../../components/ui/WireframeImagePlaceholder'
-import { useAppState } from '../../context/appStateStore'
+import { useToast } from '../../context/toastStore'
 import { useNavigateBack } from '../../hooks/useNavigateBack'
 import { useClearRecipeHistory, useRecipeHistory } from '../../hooks/queries'
 import { formatViewedAt } from '../../services/appStateService'
@@ -17,7 +17,7 @@ import { recipeImageForName } from '../../utils/recipePresentation'
 export function HistoryScreen() {
   const navigate = useNavigate()
   const goBack = useNavigateBack('/home')
-  const { clearHistory } = useAppState()
+  const { notify } = useToast()
   const historyQuery = useRecipeHistory()
   const { mutateAsync: clearHistoryApi, isPending: isClearing } =
     useClearRecipeHistory()
@@ -29,11 +29,14 @@ export function HistoryScreen() {
   async function handleClearHistory() {
     try {
       await clearHistoryApi()
-      clearHistory()
       setShowConfirmation(false)
       setStatus('History cleared.')
-    } catch {
-      setStatus('Could not clear history. Please try again.')
+      notify('Your recipe history has been cleared.', 'success')
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Please try again.'
+      setStatus(`Could not clear history. ${message}`)
+      notify(`Could not clear history. ${message}`, 'error')
     }
   }
 
@@ -89,7 +92,7 @@ export function HistoryScreen() {
             </p>
             <Button
               className="mt-4"
-              onClick={() => navigate('/recipes/recommendations')}
+              onClick={() => navigate('/search')}
               size="sm"
             >
               Find recipes
@@ -103,7 +106,7 @@ export function HistoryScreen() {
               return (
                 <button
                   className="paper-panel flex w-full items-center gap-4 rounded-card px-2.5 py-4 text-left shadow-card transition-colors hover:border-sage-dark"
-                  key={item.id}
+                  key={item.recipeId}
                   onClick={() => {
                     if (recipeId !== null) {
                       navigate(`/recipes/${recipeId}`)
@@ -127,7 +130,12 @@ export function HistoryScreen() {
                     <span className="block truncate font-display text-[15px] font-semibold text-dark-text">
                       {item.recipe.name}
                     </span>
-                    <span className="mt-[16px] flex items-center gap-1 text-xs text-secondary-text">
+                    {item.recipe.category && (
+                      <span className="mt-1 block text-xs text-secondary-text">
+                        {item.recipe.category.name}
+                      </span>
+                    )}
+                    <span className="mt-[10px] flex items-center gap-1 text-xs text-secondary-text">
                       <Clock3 aria-hidden="true" size={13} />
                       {formatViewedAt(item.viewedAt)}
                     </span>
@@ -155,7 +163,7 @@ export function HistoryScreen() {
       </section>
 
       <div className="mt-[106px]">
-        {!showConfirmation ? (
+        {items.length === 0 ? null : !showConfirmation ? (
           <Button
             className="h-[46px] w-full text-sm"
             disabled={isClearing}
@@ -169,13 +177,22 @@ export function HistoryScreen() {
         ) : (
           <Card
             className="rounded-card border-chilli-red/40 bg-chilli-red/5 shadow-none"
+            aria-describedby="delete-history-description"
+            aria-labelledby="delete-history-title"
             role="alertdialog"
           >
-            <h2 className="font-display text-base font-semibold">
+            <h2
+              className="font-display text-base font-semibold"
+              id="delete-history-title"
+            >
               Delete all history?
             </h2>
-            <p className="mt-2 text-sm leading-6 text-secondary-text">
-              This removes every recipe from your saved history.
+            <p
+              className="mt-2 text-sm leading-6 text-secondary-text"
+              id="delete-history-description"
+            >
+              This permanently removes every recipe from your viewing history.
+              Saved recipes are not affected.
             </p>
             <div className="mt-4 grid grid-cols-2 gap-3">
               <Button

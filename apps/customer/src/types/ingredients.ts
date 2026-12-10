@@ -1,12 +1,15 @@
-export type IngredientSource = 'demo' | 'catalogue' | 'manual'
+/**
+ * - `catalogue`: chosen from the Laravel ingredient catalogue
+ * - `recognition`: suggested by a real recognition service (not yet available)
+ * - `manual`: legacy free-text entry
+ */
+export type IngredientSource = 'recognition' | 'catalogue' | 'manual'
 
 export interface SelectedIngredient {
   id: string
   name: string
   confidence?: number
   source: IngredientSource
-  /** Set when a demo detection has been corrected to a catalogue ingredient. */
-  mappedFromDemoId?: string
   preparation?: string | null
   isRequired?: boolean | null
 }
@@ -46,7 +49,6 @@ export interface ImagePreviewData {
 
 export interface IngredientRecognitionState {
   image?: ImagePreviewData
-  initialIngredients?: SelectedIngredient[]
 }
 
 export interface IngredientQuantitiesState {

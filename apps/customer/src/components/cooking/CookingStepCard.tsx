@@ -2,10 +2,7 @@ import { Card } from '../ui/Card'
 import type { RecipeStep } from '../../types/recipe'
 import { cn } from '../../utils/cn'
 
-export type CookingStepCardStep = Pick<
-  RecipeStep,
-  'id' | 'number' | 'title' | 'description'
->
+export type CookingStepCardStep = RecipeStep
 
 export interface CookingStepCardProps {
   step: CookingStepCardStep
@@ -43,7 +40,9 @@ export function CookingStepCard({
       </span>
       <div className="min-w-0 flex-1">
         <h3 className="text-sm font-bold text-ink">{step.title}</h3>
-        <p className="mt-1 text-xs leading-5 text-muted">{step.description}</p>
+        {step.description && (
+          <p className="mt-1 text-xs leading-5 text-muted">{step.description}</p>
+        )}
       </div>
       {isCurrent && onNext && (
         <button

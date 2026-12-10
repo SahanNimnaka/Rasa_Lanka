@@ -1,71 +1,77 @@
 import { useState } from 'react'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm } from 'react-hook-form'
-import { ChevronRight, LogOut } from 'lucide-react'
+import { BadgeCheck, ChevronRight, KeyRound, LogOut, MailWarning, UserRound } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { MobileScreen } from '../../components/layout/MobileScreen'
 import { BottomNavigation } from '../../components/navigation/BottomNavigation'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
-import { Input } from '../../components/ui/Input'
-import { WireframeImagePlaceholder } from '../../components/ui/WireframeImagePlaceholder'
-import { useAppState } from '../../context/appStateStore'
 import { useAuth } from '../../context/authStore'
-import { profileSchema, type ProfileValues } from '../../services/validation'
+import { useToast } from '../../context/toastStore'
+import { toApiError } from '../../services/api'
+import { authService } from '../../services/authService'
 
 const MENU_ITEMS = [
-  {
-    id: 'preferences',
-    label: 'Cooking Preferences',
-    to: '/preferences',
-  },
   { id: 'saved', label: 'Saved Recipes', to: '/saved' },
   { id: 'history', label: 'History', to: '/history' },
+  { id: 'preferences', label: 'Cooking Preferences', to: '/preferences' },
   { id: 'settings', label: 'Settings', to: '/settings' },
   { id: 'about', label: 'About', to: '/about' },
 ] as const
 
+function memberSince(value: string | null | undefined): string | null {
+  if (!value) {
+    return null
+  }
+  const date = new Date(value)
+  return Number.isNaN(date.getTime())
+    ? null
+    : new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(date)
+}
+
+/**
+ * Screen 20 — profile. Shows the account returned by `GET /auth/me`. The API
+ * has no customer profile-update or password-change endpoint, so the name and
+ * email are read-only; password changes use the email reset flow.
+ */
 export function ProfileScreen() {
   const navigate = useNavigate()
-  const { profile, updateProfile } = useAppState()
-  const { user, logout } = useAuth()
-  const [isEditing, setIsEditing] = useState(false)
+  const { logout, user } = useAuth()
+  const { notify } = useToast()
   const [isLoggingOut, setIsLoggingOut] = useState(false)
-  const [status, setStatus] = useState('')
+  const [isSendingReset, setIsSendingReset] = useState(false)
 
-  const {
-    formState: { errors },
-    handleSubmit,
-    register,
-    reset,
-  } = useForm<ProfileValues>({
-    resolver: zodResolver(profileSchema),
-    defaultValues: { fullName: profile.fullName },
-  })
-
-  function openEditor() {
-    reset({ fullName: profile.fullName })
-    setIsEditing(true)
-    setStatus('')
-  }
-
-  function saveProfile(values: ProfileValues) {
-    updateProfile(values)
-    setIsEditing(false)
-    setStatus('Profile updated locally.')
-  }
+  const isVerified = Boolean(user?.email_verified_at)
+  const since = memberSince(user?.created_at)
 
   async function handleSignOut() {
-    setStatus('')
     setIsLoggingOut(true)
-
     try {
       await logout()
       navigate('/login', { replace: true })
     } catch {
-      setStatus('Could not sign out. Please try again.')
-    } finally {
+      notify('Could not sign out. Please try again.', 'error')
       setIsLoggingOut(false)
+    }
+  }
+
+  async function handlePasswordReset() {
+    if (!user) {
+      return
+    }
+    setIsSendingReset(true)
+    try {
+      await authService.requestPasswordReset(user.email)
+      notify(`A password reset link has been sent to ${user.email}.`, 'success')
+    } catch (error) {
+      const apiError = toApiError(error)
+      notify(
+        apiError.status === 429
+          ? 'Too many requests. Please wait a minute and try again.'
+          : `Could not send the reset link. ${apiError.message}`,
+        'error',
+      )
+    } finally {
+      setIsSendingReset(false)
     }
   }
 
@@ -80,57 +86,54 @@ export function ProfileScreen() {
         Profile
       </h1>
 
-      <div className="mt-[9px] grid gap-[43px] lg:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.2fr)] lg:items-start">
+      <div className="mt-[9px] grid gap-8 lg:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.2fr)] lg:items-start">
         <div>
-          <div className="hero-card flex flex-col items-center rounded-card px-4 py-4 text-center">
-            <div className="rounded-full bg-sage p-1.5">
-              <WireframeImagePlaceholder
-                accessibleLabel="Profile image placeholder"
-                className="h-[92px] w-[92px] border-forest-green/15 bg-white text-muted"
-                label="Profile image"
-              />
-            </div>
-            <p className="mt-[10px] font-display text-[1.25rem] font-semibold leading-tight">
-              {user?.name ?? profile.fullName}
+          <div className="hero-card flex flex-col items-center rounded-card px-4 py-5 text-center">
+            <span className="flex h-[92px] w-[92px] items-center justify-center rounded-full bg-sage text-forest-green">
+              <UserRound aria-hidden="true" size={40} />
+            </span>
+            <p className="mt-3 font-display text-[1.25rem] font-semibold leading-tight">
+              {user?.name}
             </p>
-            <p className="sr-only">{user?.email ?? 'Local demo profile'}</p>
-            {user ? (
-              <p className="sr-only">Signed in as {user.email}.</p>
-            ) : (
-              <p className="sr-only">Demo profile — no account is signed in.</p>
+            <p className="mt-1 break-all text-sm text-secondary-text">{user?.email}</p>
+            <p
+              className={
+                isVerified
+                  ? 'mt-2 flex items-center gap-1 text-xs font-semibold text-forest-green'
+                  : 'mt-2 flex items-center gap-1 text-xs font-semibold text-spice-orange'
+              }
+            >
+              {isVerified ? (
+                <BadgeCheck aria-hidden="true" size={14} />
+              ) : (
+                <MailWarning aria-hidden="true" size={14} />
+              )}
+              {isVerified ? 'Email verified' : 'Email not verified'}
+            </p>
+            {since && (
+              <p className="mt-1 text-xs text-secondary-text">Member since {since}</p>
             )}
           </div>
 
-          {!isEditing ? (
+          <Card className="mt-4 rounded-card p-4 shadow-none">
+            <h2 className="text-sm font-bold text-ink">Account security</h2>
+            <p className="mt-1 text-xs leading-5 text-secondary-text">
+              To change your password, we&apos;ll email you a secure reset link.
+            </p>
             <Button
-              aria-label="Edit profile"
-              className="mx-auto mt-[7px] block h-[38px] w-[180px] text-xs"
-              onClick={openEditor}
+              className="mt-3 w-full"
+              disabled={isSendingReset}
+              onClick={() => void handlePasswordReset()}
+              size="sm"
               variant="secondary"
             >
-              Edit Profile
+              <KeyRound aria-hidden="true" size={15} />
+              {isSendingReset ? 'Sending link…' : 'Email me a password reset link'}
             </Button>
-          ) : (
-            <Card className="mt-5 rounded-card border-progress-track/50 p-4 shadow-none">
-              <form className="grid gap-3" onSubmit={handleSubmit(saveProfile)}>
-                <Input
-                  autoComplete="name"
-                  error={errors.fullName?.message}
-                  label="Full name"
-                  {...register('fullName')}
-                />
-                <div className="grid grid-cols-2 gap-3">
-                  <Button
-                    onClick={() => setIsEditing(false)}
-                    variant="secondary"
-                  >
-                    Cancel
-                  </Button>
-                  <Button type="submit">Save</Button>
-                </div>
-              </form>
-            </Card>
-          )}
+            <p className="mt-3 text-[11px] leading-4 text-muted">
+              Editing your name or email is not available in the app yet.
+            </p>
+          </Card>
         </div>
 
         <div className="paper-panel overflow-hidden rounded-card">
@@ -153,22 +156,18 @@ export function ProfileScreen() {
             ))}
             <li>
               <button
-                className="flex min-h-[48px] w-full items-center gap-2 px-4 text-left text-xs font-semibold text-chilli-red transition-colors hover:bg-chilli-red/5 disabled:opacity-50"
+                className="flex min-h-[52px] w-full items-center gap-2 px-4 text-left text-sm font-semibold text-chilli-red transition-colors hover:bg-chilli-red/5 disabled:opacity-50"
                 disabled={isLoggingOut}
-                onClick={handleSignOut}
+                onClick={() => void handleSignOut()}
                 type="button"
               >
-                <LogOut aria-hidden="true" size={15} />
+                <LogOut aria-hidden="true" size={16} />
                 {isLoggingOut ? 'Signing out…' : 'Sign out'}
               </button>
             </li>
           </ul>
         </div>
       </div>
-
-      <p aria-live="polite" className="sr-only">
-        {status}
-      </p>
 
       <BottomNavigation />
     </MobileScreen>

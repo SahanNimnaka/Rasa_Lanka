@@ -1,229 +1,171 @@
-import { act } from 'react'
-import { beforeEach, describe, expect, it } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { CookingFlowProvider } from '../../context/CookingFlowContext'
+import type { InternalAxiosRequestConfig } from 'axios'
 import {
-  createQueryWrapper,
+  canonicalCategoryDtos,
+  itemEnvelope,
+  paginatedEnvelope,
+  resourceEnvelope,
+  savedRecipeDto,
+} from '../../test/queryFixtures'
+import {
   makeAxiosError,
   makeAxiosResponse,
   setApiAdapter,
 } from '../../test/queryTestUtils'
-import { mockApiAdapter } from '../../test/apiMock'
-import { paginatedEnvelope, recipeSummaryDto } from '../../test/queryFixtures'
+import { renderPage } from '../../test/pageTestUtils'
 import type { SavedRecipeDto } from '../../types/apiUserRecipes'
 import { SavedRecipesScreen } from './SavedRecipesScreen'
 
-function savedDto(
-  id: number,
-  name: string,
-  categoryName: string,
-  recipeType: string,
-): SavedRecipeDto {
-  return {
-    id,
-    recipe_id: id,
-    recipe: {
-      ...recipeSummaryDto,
-      id,
-      name,
-      recipe_type: recipeType,
-      recipe_category: {
-        id: 5,
-        name: categoryName,
-        description: null,
-      },
-    },
-    created_at: '2026-11-21T08:00:00.000000Z',
-    updated_at: '2026-11-21T08:00:00.000000Z',
-  }
+const chickenCurry: SavedRecipeDto = {
+  ...savedRecipeDto,
+  id: 21,
+  name: 'Chicken Curry',
+  category: canonicalCategoryDtos[1],
+  total_minutes: null,
+}
+
+interface ServeOptions {
+  pages?: SavedRecipeDto[][]
+  failDelete?: boolean
+  failList?: number
+}
+
+function serve({ failDelete = false, failList = 0, pages = [[savedRecipeDto, chickenCurry]] }: ServeOptions = {}) {
+  const calls: InternalAxiosRequestConfig[] = []
+  let listFailures = failList
+  setApiAdapter(async (config) => {
+    calls.push(config)
+    if (config.url === '/categories') {
+      return makeAxiosResponse(config, resourceEnvelope(canonicalCategoryDtos))
+    }
+    if (config.url === '/saved-recipes' && config.method === 'get') {
+      if (listFailures-- > 0) {
+        throw makeAxiosError(config, 500, 'internal_error', 'Saved list offline.')
+      }
+      const page = Number(config.params?.page ?? 1)
+      return makeAxiosResponse(
+        config,
+        paginatedEnvelope(pages[page - 1] ?? [], {
+          currentPage: page,
+          lastPage: pages.length,
+        }),
+      )
+    }
+    if (config.method === 'delete') {
+      if (failDelete) {
+        throw makeAxiosError(config, 500, 'internal_error', 'Delete failed.')
+      }
+      return makeAxiosResponse(config, itemEnvelope(null))
+    }
+    throw makeAxiosError(config, 404, 'not_found', 'Not found.')
+  })
+  return calls
 }
 
 function renderScreen() {
-  return render(
-    <MemoryRouter initialEntries={['/saved']}>
-      <CookingFlowProvider>
-        <Routes>
-          <Route element={<SavedRecipesScreen />} path="/saved" />
-          <Route element={<p>Search destination</p>} path="/search" />
-          <Route
-            element={<p>Recipe destination</p>}
-            path="/recipes/:recipeId"
-          />
-        </Routes>
-      </CookingFlowProvider>
-    </MemoryRouter>,
-    { wrapper: createQueryWrapper() },
-  )
-}
-
-function mockSavedApi(items: SavedRecipeDto[]) {
-  const stored = [...items]
-
-  setApiAdapter(async (config) => {
-    const method = config.method?.toLowerCase() ?? 'get'
-    const url = config.url ?? ''
-
-    if (method === 'get' && url === '/saved-recipes') {
-      return makeAxiosResponse(config, paginatedEnvelope(stored))
-    }
-
-    if (method === 'delete' && url.startsWith('/saved-recipes/')) {
-      const recipeId = Number(url.split('/').pop())
-      const index = stored.findIndex((item) => item.recipe_id === recipeId)
-      if (index >= 0) {
-        stored.splice(index, 1)
-      }
-      return makeAxiosResponse(config, {
-        success: true,
-        data: null,
-        meta: { api_version: 'v1' },
-      })
-    }
-
-    return mockApiAdapter(config)
-  })
-
-  return stored
+  return renderPage(<SavedRecipesScreen />, { path: '/saved' })
 }
 
 describe('SavedRecipesScreen', () => {
-  beforeEach(() => {
-    sessionStorage.clear()
-  })
-
-  it('shows category filters, an empty state and bottom navigation', async () => {
-    mockSavedApi([])
+  it('lists the customer saved recipes from the API', async () => {
+    serve()
     renderScreen()
 
-    expect(
-      await screen.findByText('No saved recipes yet'),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
-    for (const label of ['Curries', 'Sambols', 'Others']) {
-      expect(screen.getByRole('button', { name: label })).toBeInTheDocument()
-    }
-    expect(
-      screen.getByRole('navigation', { name: 'Primary navigation' }),
-    ).toBeInTheDocument()
+    const list = await screen.findByRole('list', { name: 'Saved recipes' })
+    expect(within(list).getByText('Sri Lankan Parippu Curry')).toBeInTheDocument()
+    expect(within(list).getByText('Chicken Curry')).toBeInTheDocument()
+    expect(within(list).getByText('Time not provided')).toBeInTheDocument()
+    expect(within(list).getByText('35 min')).toBeInTheDocument()
   })
 
-  it('loads saved recipes from Laravel and filters them by category', async () => {
+  it('filters by canonical category', async () => {
+    serve()
     const user = userEvent.setup()
-    mockSavedApi([
-      savedDto(11, 'Parippu Curry', 'Curry', 'Dhal curry'),
-      savedDto(12, 'Pol Sambol', 'Sambol', 'Sambol'),
-      savedDto(13, 'Coconut Roti', 'Roti', 'Bread'),
-    ])
     renderScreen()
 
-    expect(await screen.findByText('Parippu Curry')).toBeInTheDocument()
-    expect(screen.getByText('Pol Sambol')).toBeInTheDocument()
-    expect(screen.getByText('Coconut Roti')).toBeInTheDocument()
-    expect(
-      screen.getAllByRole('button', {
-        name: /^Remove .* from favourites$/,
-      }),
-    ).toHaveLength(3)
+    await screen.findByRole('list', { name: 'Saved recipes' })
+    const group = screen.getByRole('group', { name: 'Filter saved recipes by category' })
+    await user.click(within(group).getByRole('button', { name: 'Chicken' }))
+    expect(screen.queryByText('Sri Lankan Parippu Curry')).not.toBeInTheDocument()
+    expect(screen.getByText('Chicken Curry')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Sambols' }))
-    expect(screen.getByText('Pol Sambol')).toBeInTheDocument()
-    expect(screen.queryByText('Parippu Curry')).not.toBeInTheDocument()
-    expect(screen.queryByText('Coconut Roti')).not.toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Others' }))
-    expect(screen.getByText('Coconut Roti')).toBeInTheDocument()
-    expect(screen.queryByText('Pol Sambol')).not.toBeInTheDocument()
+    await user.click(within(group).getByRole('button', { name: 'Pumpkin' }))
+    expect(screen.getByText('No saved recipes in this category')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Show all saved' }))
+    expect(screen.getByText('Sri Lankan Parippu Curry')).toBeInTheDocument()
   })
 
-  it('removes a saved recipe through the API', async () => {
+  it('removes a recipe by recipe ID and updates the list immediately', async () => {
+    const calls = serve()
     const user = userEvent.setup()
-    mockSavedApi([
-      savedDto(11, 'Parippu Curry', 'Curry', 'Dhal curry'),
-      savedDto(12, 'Pol Sambol', 'Sambol', 'Sambol'),
-    ])
     renderScreen()
-
-    expect(await screen.findByText('Pol Sambol')).toBeInTheDocument()
 
     await user.click(
-      screen.getByRole('button', {
-        name: 'Remove Pol Sambol from favourites',
-      }),
+      await screen.findByRole('button', { name: 'Remove Chicken Curry from saved recipes' }),
     )
-
-    await waitFor(() => {
-      expect(screen.queryByText('Pol Sambol')).not.toBeInTheDocument()
-    })
-    expect(screen.getByText('Parippu Curry')).toBeInTheDocument()
-    expect(
-      screen.getByText('Pol Sambol removed from saved recipes.'),
-    ).toBeInTheDocument()
+    await waitFor(() =>
+      expect(calls.some((call) => call.method === 'delete')).toBe(true),
+    )
+    expect(calls.find((call) => call.method === 'delete')?.url).toBe('/saved-recipes/21')
+    expect(await screen.findByText('Chicken Curry removed from saved recipes.')).toBeInTheDocument()
   })
 
-  it('shows an error with a working retry action', async () => {
+  it('restores a recipe when removal fails', async () => {
+    serve({ failDelete: true })
     const user = userEvent.setup()
-    let shouldFail = true
-
-    setApiAdapter(async (config) => {
-      if (config.url === '/saved-recipes' && shouldFail) {
-        shouldFail = false
-        throw makeAxiosError(
-          config,
-          500,
-          'INTERNAL_SERVER_ERROR',
-          'Saved recipes are temporarily unavailable.',
-        )
-      }
-      if (config.url === '/saved-recipes') {
-        shouldFail = false
-        return makeAxiosResponse(config, paginatedEnvelope([]))
-      }
-      return mockApiAdapter(config)
-    })
-
     renderScreen()
 
+    await user.click(
+      await screen.findByRole('button', { name: 'Remove Chicken Curry from saved recipes' }),
+    )
     expect(
-      await screen.findByText('Saved recipes could not load'),
+      await screen.findByText('Could not remove Chicken Curry. Delete failed.'),
     ).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Try again' }))
-
-    expect(
-      await screen.findByText('No saved recipes yet'),
-    ).toBeInTheDocument()
+    const list = screen.getByRole('list', { name: 'Saved recipes' })
+    expect(within(list).getByText('Chicken Curry')).toBeInTheDocument()
   })
 
-  it('shows a loading state while the first page is in flight', async () => {
-    let releaseRequest: (() => void) | undefined
-
-    setApiAdapter(async (config) => {
-      if (config.url === '/saved-recipes') {
-        await new Promise<void>((resolve) => {
-          releaseRequest = resolve
-        })
-        return makeAxiosResponse(config, paginatedEnvelope([]))
-      }
-      return mockApiAdapter(config)
-    })
-
+  it('shows an empty state with a link to browse', async () => {
+    serve({ pages: [[]] })
+    const user = userEvent.setup()
     renderScreen()
 
-    expect(
-      screen.getByText('Loading saved recipes...'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('No saved recipes yet')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Browse recipes' }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/search')
+  })
 
-    await act(async () => {
-      releaseRequest?.()
-    })
+  it('loads more pages on request', async () => {
+    serve({ pages: [[savedRecipeDto], [chickenCurry]] })
+    const user = userEvent.setup()
+    renderScreen()
 
-    expect(
-      await screen.findByText('No saved recipes yet'),
-    ).toBeInTheDocument()
+    await screen.findByText('Sri Lankan Parippu Curry')
+    await user.click(await screen.findByRole('button', { name: 'Load more' }))
+    expect(await screen.findByText('Chicken Curry')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument(),
+    )
+  })
+
+  it('shows an error and retries', async () => {
+    serve({ failList: 2 })
+    const user = userEvent.setup()
+    renderScreen()
+
+    expect(await screen.findByText('Saved recipes could not load')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('Chicken Curry')).toBeInTheDocument()
+  })
+
+  it('opens a saved recipe', async () => {
+    serve()
+    const user = userEvent.setup()
+    renderScreen()
+
+    await user.click(await screen.findByText('Chicken Curry'))
+    expect(screen.getByTestId('location')).toHaveTextContent('/recipes/21')
   })
 })

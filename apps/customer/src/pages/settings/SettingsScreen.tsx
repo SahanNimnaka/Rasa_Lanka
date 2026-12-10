@@ -6,20 +6,33 @@ import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { ToggleSwitch } from '../../components/ui/ToggleSwitch'
 import { useAppState } from '../../context/appStateStore'
+import { useToast } from '../../context/toastStore'
+import { useClearRecipeHistory } from '../../hooks/queries'
 import { useNavigateBack } from '../../hooks/useNavigateBack'
 import { APP_VERSION } from '../../services/appStateService'
 import type { AppLanguage } from '../../types/appState'
 
 export function SettingsScreen() {
   const goBack = useNavigateBack('/profile')
-  const { clearHistory, settings, updateSettings } = useAppState()
+  const { settings, updateSettings } = useAppState()
+  const { notify } = useToast()
+  const { mutateAsync: clearHistory, isPending: isClearing } =
+    useClearRecipeHistory()
   const [showClearConfirmation, setShowClearConfirmation] = useState(false)
   const [status, setStatus] = useState('')
 
-  function handleClearHistory() {
-    clearHistory()
-    setShowClearConfirmation(false)
-    setStatus('History cleared.')
+  async function handleClearHistory() {
+    try {
+      await clearHistory()
+      setShowClearConfirmation(false)
+      setStatus('History cleared.')
+      notify('Your recipe history has been cleared.', 'success')
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Please try again.'
+      setStatus(`Could not clear history. ${message}`)
+      notify(`Could not clear history. ${message}`, 'error')
+    }
   }
 
   return (
@@ -36,15 +49,20 @@ export function SettingsScreen() {
       <div className="mt-[41px] grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.7fr)] lg:items-start">
         <div className="paper-panel divide-y divide-light-border overflow-hidden rounded-card">
           <div className="flex items-center justify-between gap-4 px-4 py-[25px]">
-            <h2 className="font-display text-[1rem] font-semibold text-dark-text">
-              Notifications
-            </h2>
+            <div>
+              <h2 className="font-display text-[1rem] font-semibold text-dark-text">
+                Notifications
+              </h2>
+              <p className="mt-1 text-xs text-secondary-text" id="notifications-hint">
+                Not available yet
+              </p>
+            </div>
             <ToggleSwitch
-              checked={settings.notificationsEnabled}
+              checked={false}
+              describedBy="notifications-hint"
+              disabled
               label="Notifications"
-              onChange={(checked) =>
-                updateSettings({ notificationsEnabled: checked })
-              }
+              onChange={() => undefined}
             />
           </div>
 
@@ -78,8 +96,12 @@ export function SettingsScreen() {
                 value={settings.language}
               >
                 <option value="English">English</option>
-                <option value="Sinhala">Sinhala</option>
-                <option value="Tamil">Tamil</option>
+                <option disabled value="Sinhala">
+                  Sinhala (not available yet)
+                </option>
+                <option disabled value="Tamil">
+                  Tamil (not available yet)
+                </option>
               </select>
             </div>
             <ChevronRight
@@ -90,12 +112,16 @@ export function SettingsScreen() {
           </div>
         </div>
 
-        <p className="sr-only">Full translations are not available yet.</p>
+        <p className="text-xs leading-5 text-secondary-text lg:col-span-2">
+          Settings are saved on this device. Translations and notifications are
+          not available yet.
+        </p>
 
         <div className="mt-0">
           {!showClearConfirmation ? (
             <Button
               className="h-[46px] w-full text-sm"
+              disabled={isClearing}
               onClick={() => setShowClearConfirmation(true)}
               size="lg"
               variant="secondary"
@@ -105,13 +131,17 @@ export function SettingsScreen() {
           ) : (
             <Card
               className="rounded-card border-chilli-red/40 bg-chilli-red/5 shadow-none"
+              aria-labelledby="clear-history-title"
               role="alertdialog"
             >
-              <h2 className="font-display text-base font-semibold">
+              <h2
+                className="font-display text-base font-semibold"
+                id="clear-history-title"
+              >
                 Clear all history?
               </h2>
               <p className="mt-2 text-sm leading-6 text-secondary-text">
-                This removes every recipe from this local history list.
+                This permanently removes every recipe from your viewing history.
               </p>
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <Button
@@ -120,8 +150,12 @@ export function SettingsScreen() {
                 >
                   Cancel
                 </Button>
-                <Button onClick={handleClearHistory} variant="danger">
-                  Clear history
+                <Button
+                  disabled={isClearing}
+                  onClick={() => void handleClearHistory()}
+                  variant="danger"
+                >
+                  {isClearing ? 'Clearing…' : 'Clear history'}
                 </Button>
               </div>
             </Card>

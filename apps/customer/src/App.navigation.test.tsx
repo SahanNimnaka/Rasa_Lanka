@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useNavigate } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { AppRoutes } from './App'
+import { apiMockState } from './test/apiMock'
 
 function HistoryControls() {
   const navigate = useNavigate()
@@ -21,6 +22,7 @@ function HistoryControls() {
 
 describe('screen navigation', () => {
   it('navigates between login and registration without authenticating', async () => {
+    apiMockState.authenticated = false
     const user = userEvent.setup()
     render(
       <MemoryRouter initialEntries={['/login']}>
@@ -66,7 +68,8 @@ describe('screen navigation', () => {
     ).toBeInTheDocument()
   })
 
-  it('opens the Home frontend preview from the authentication placeholder', async () => {
+  it('lets a guest browse recipes from the login screen', async () => {
+    apiMockState.authenticated = false
     const user = userEvent.setup()
     render(
       <MemoryRouter initialEntries={['/login']}>
@@ -74,10 +77,12 @@ describe('screen navigation', () => {
       </MemoryRouter>,
     )
 
-    await user.click(screen.getByRole('button', { name: 'Open Home preview' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Browse recipes as a guest' }),
+    )
 
     expect(
-      await screen.findByRole('heading', { name: 'Welcome, Sahan' }),
+      await screen.findByRole('heading', { name: 'Welcome' }),
     ).toBeInTheDocument()
   })
 })

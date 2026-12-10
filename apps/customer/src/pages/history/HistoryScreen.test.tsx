@@ -1,230 +1,161 @@
-import { act } from 'react'
-import { beforeEach, describe, expect, it } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { AppStateProvider } from '../../context/AppStateContext'
-import { formatViewedAt } from '../../services/appStateService'
-import { mockApiAdapter } from '../../test/apiMock'
-import { paginatedEnvelope, recipeSummaryDto } from '../../test/queryFixtures'
+import type { InternalAxiosRequestConfig } from 'axios'
 import {
-  createQueryWrapper,
+  itemEnvelope,
+  paginatedEnvelope,
+  recipeHistoryEntryDto,
+} from '../../test/queryFixtures'
+import {
   makeAxiosError,
   makeAxiosResponse,
   setApiAdapter,
 } from '../../test/queryTestUtils'
-import type { RecipeViewDto } from '../../types/apiUserRecipes'
+import { renderPage } from '../../test/pageTestUtils'
+import type { RecipeHistoryEntryDto } from '../../types/apiUserRecipes'
 import { HistoryScreen } from './HistoryScreen'
 
-const newestViewedAt = new Date(Date.now() - 60_000).toISOString()
-const olderViewedAt = new Date(Date.now() - 86_400_000).toISOString()
+const older: RecipeHistoryEntryDto = {
+  ...recipeHistoryEntryDto,
+  id: 30,
+  name: 'Polos Curry',
+  viewed_at: '2026-11-01T08:30:00.000000Z',
+}
 
-function viewDto(
-  id: number,
-  name: string,
-  viewedAt: string,
-): RecipeViewDto {
-  return {
-    id,
-    recipe_id: id,
-    recipe: {
-      ...recipeSummaryDto,
-      id,
-      name,
-    },
-    viewed_at: viewedAt,
-    created_at: viewedAt,
-    updated_at: viewedAt,
-  }
+interface ServeOptions {
+  pages?: RecipeHistoryEntryDto[][]
+  failList?: number
+  failClear?: boolean
+}
+
+function serve({ failClear = false, failList = 0, pages = [[recipeHistoryEntryDto, older]] }: ServeOptions = {}) {
+  const calls: InternalAxiosRequestConfig[] = []
+  let failures = failList
+  let cleared = false
+  setApiAdapter(async (config) => {
+    calls.push(config)
+    if (config.url === '/recipe-history' && config.method === 'get') {
+      if (failures-- > 0) {
+        throw makeAxiosError(config, 500, 'internal_error', 'History offline.')
+      }
+      const page = Number(config.params?.page ?? 1)
+      return makeAxiosResponse(
+        config,
+        paginatedEnvelope(cleared ? [] : (pages[page - 1] ?? []), {
+          currentPage: page,
+          lastPage: cleared ? 1 : pages.length,
+          path: 'http://localhost/api/v1/recipe-history',
+        }),
+      )
+    }
+    if (config.url === '/recipe-history' && config.method === 'delete') {
+      if (failClear) {
+        throw makeAxiosError(config, 500, 'internal_error', 'Clear failed.')
+      }
+      cleared = true
+      return makeAxiosResponse(config, itemEnvelope(null))
+    }
+    throw makeAxiosError(config, 404, 'not_found', 'Not found.')
+  })
+  return calls
 }
 
 function renderScreen() {
-  return render(
-    <MemoryRouter initialEntries={['/history']}>
-      <AppStateProvider>
-        <Routes>
-          <Route element={<HistoryScreen />} path="/history" />
-          <Route
-            element={<p>Recipe destination</p>}
-            path="/recipes/:recipeId"
-          />
-        </Routes>
-      </AppStateProvider>
-    </MemoryRouter>,
-    { wrapper: createQueryWrapper() },
-  )
-}
-
-function mockHistoryApi(items: RecipeViewDto[]) {
-  const stored = [...items]
-
-  setApiAdapter(async (config) => {
-    const method = config.method?.toLowerCase() ?? 'get'
-    const url = config.url ?? ''
-
-    if (method === 'get' && url === '/recipe-history') {
-      return makeAxiosResponse(config, paginatedEnvelope(stored))
-    }
-
-    if (method === 'delete' && url === '/recipe-history') {
-      stored.splice(0, stored.length)
-      return makeAxiosResponse(config, {
-        success: true,
-        data: { deleted_count: items.length },
-        meta: { api_version: 'v1' },
-      })
-    }
-
-    return mockApiAdapter(config)
-  })
-
-  return stored
+  return renderPage(<HistoryScreen />, { path: '/history' })
 }
 
 describe('HistoryScreen', () => {
-  beforeEach(() => {
-    localStorage.clear()
-  })
+  it('lists the server history in API order', async () => {
+    serve()
+    renderScreen()
 
-  it('loads and displays API-backed viewing history in order', async () => {
-    mockHistoryApi([
-      viewDto(11, 'Parippu Curry', newestViewedAt),
-      viewDto(12, 'Pol Sambol', olderViewedAt),
+    const buttons = await screen.findAllByRole('button', { name: /Curry/ })
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      expect.stringContaining('Sri Lankan Parippu Curry'),
+      expect.stringContaining('Polos Curry'),
     ])
-    renderScreen()
-
-    expect(
-      await screen.findByRole('heading', { name: 'History' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('heading', { name: 'Recently Viewed' }),
-    ).toBeInTheDocument()
-    expect(screen.getByText('Recipes you explored recently.')).toBeInTheDocument()
-
-    expect(await screen.findByText('Parippu Curry')).toBeInTheDocument()
-    expect(screen.getByText('Pol Sambol')).toBeInTheDocument()
-
-    const entries = screen.getAllByRole('button', {
-      name: /Parippu Curry|Pol Sambol/,
-    })
-    expect(entries[0]).toHaveTextContent('Parippu Curry')
-    expect(entries[0]).toHaveTextContent(formatViewedAt(newestViewedAt))
-    expect(entries[1]).toHaveTextContent('Pol Sambol')
-    expect(entries[1]).toHaveTextContent(formatViewedAt(olderViewedAt))
+    expect(buttons[0]).toHaveTextContent('Parippu')
   })
 
-  it('confirms deletion and clears history through the API', async () => {
+  it('confirms before clearing the history through the API', async () => {
+    const calls = serve()
     const user = userEvent.setup()
-    mockHistoryApi([viewDto(11, 'Parippu Curry', newestViewedAt)])
     renderScreen()
 
-    expect(await screen.findByText('Parippu Curry')).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Delete History' }))
-    expect(screen.getByText('Delete all history?')).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Delete History' }))
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete all history?' })
+    expect(dialog).toHaveAccessibleDescription(/Saved recipes are not affected/)
 
     await user.click(screen.getByRole('button', { name: 'Clear history' }))
-
+    await waitFor(() =>
+      expect(calls.some((call) => call.method === 'delete')).toBe(true),
+    )
     expect(await screen.findByText('Your history is empty')).toBeInTheDocument()
-    expect(screen.getByText('History cleared.')).toBeInTheDocument()
-    expect(screen.queryByText('Parippu Curry')).not.toBeInTheDocument()
+    expect(screen.getByText('Your recipe history has been cleared.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete History' })).not.toBeInTheDocument()
   })
 
-  it('can cancel the deletion confirmation', async () => {
+  it('can cancel the confirmation', async () => {
+    const calls = serve()
     const user = userEvent.setup()
-    mockHistoryApi([viewDto(11, 'Parippu Curry', newestViewedAt)])
     renderScreen()
 
-    expect(await screen.findByText('Parippu Curry')).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Delete History' }))
+    await user.click(await screen.findByRole('button', { name: 'Delete History' }))
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    expect(
-      screen.queryByText('Delete all history?'),
-    ).not.toBeInTheDocument()
-    expect(screen.getByText('Parippu Curry')).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(calls.some((call) => call.method === 'delete')).toBe(false)
   })
 
-  it('shows an error with a working retry action', async () => {
+  it('reports a failed clear and keeps the history', async () => {
+    serve({ failClear: true })
     const user = userEvent.setup()
-    let shouldFail = true
+    renderScreen()
 
-    setApiAdapter(async (config) => {
-      if (config.url === '/recipe-history' && config.method === 'get') {
-        if (shouldFail) {
-          shouldFail = false
-          throw makeAxiosError(
-            config,
-            500,
-            'INTERNAL_SERVER_ERROR',
-            'History is temporarily unavailable.',
-          )
-        }
-        return makeAxiosResponse(config, paginatedEnvelope([]))
-      }
-      return mockApiAdapter(config)
-    })
+    await user.click(await screen.findByRole('button', { name: 'Delete History' }))
+    await user.click(screen.getByRole('button', { name: 'Clear history' }))
 
+    expect(
+      await screen.findAllByText('Could not clear history. Clear failed.'),
+    ).not.toHaveLength(0)
+    expect(screen.getByText('Polos Curry')).toBeInTheDocument()
+  })
+
+  it('shows an empty state linking to search', async () => {
+    serve({ pages: [[]] })
+    const user = userEvent.setup()
+    renderScreen()
+
+    await user.click(await screen.findByRole('button', { name: 'Find recipes' }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/search')
+  })
+
+  it('shows an error with a working retry', async () => {
+    serve({ failList: 1 })
+    const user = userEvent.setup()
     renderScreen()
 
     expect(await screen.findByText('History could not load')).toBeInTheDocument()
-
     await user.click(screen.getByRole('button', { name: 'Try again' }))
-
-    expect(await screen.findByText('Your history is empty')).toBeInTheDocument()
+    expect(await screen.findByText('Polos Curry')).toBeInTheDocument()
   })
 
-  it('shows a loading state while the first page is in flight', async () => {
-    let releaseRequest: (() => void) | undefined
-
-    setApiAdapter(async (config) => {
-      if (config.url === '/recipe-history' && config.method === 'get') {
-        await new Promise<void>((resolve) => {
-          releaseRequest = resolve
-        })
-        return makeAxiosResponse(config, paginatedEnvelope([]))
-      }
-      return mockApiAdapter(config)
-    })
-
-    renderScreen()
-
-    expect(screen.getByText('Loading recipe history...')).toBeInTheDocument()
-
-    await act(async () => {
-      releaseRequest?.()
-    })
-
-    expect(await screen.findByText('Your history is empty')).toBeInTheDocument()
-  })
-
-  it('loads additional pages when requested', async () => {
+  it('loads more pages on request', async () => {
+    serve({ pages: [[recipeHistoryEntryDto], [older]] })
     const user = userEvent.setup()
-    const pageOne = paginatedEnvelope([viewDto(11, 'Parippu Curry', newestViewedAt)])
-    pageOne.links.next = 'http://localhost/api/v1/recipe-history?page=2'
-    pageOne.meta.pagination.last_page = 2
-
-    const pageTwo = paginatedEnvelope([viewDto(12, 'Pol Sambol', olderViewedAt)])
-    pageTwo.meta.pagination.current_page = 2
-
-    setApiAdapter(async (config) => {
-      if (config.url === '/recipe-history' && config.method === 'get') {
-        const page = Number((config.params as { page?: number } | undefined)?.page ?? 1)
-        return makeAxiosResponse(config, page === 1 ? pageOne : pageTwo)
-      }
-      return mockApiAdapter(config)
-    })
-
     renderScreen()
 
-    expect(await screen.findByText('Parippu Curry')).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Load more' }))
+    expect(await screen.findByText('Polos Curry')).toBeInTheDocument()
+  })
 
-    await user.click(screen.getByRole('button', { name: 'Load more' }))
+  it('opens a recipe from the history', async () => {
+    serve()
+    const user = userEvent.setup()
+    renderScreen()
 
-    await waitFor(() => {
-      expect(screen.getByText('Pol Sambol')).toBeInTheDocument()
-    })
-    expect(screen.getByText('Parippu Curry')).toBeInTheDocument()
+    await user.click(await screen.findByText('Polos Curry'))
+    expect(screen.getByTestId('location')).toHaveTextContent('/recipes/30')
   })
 })

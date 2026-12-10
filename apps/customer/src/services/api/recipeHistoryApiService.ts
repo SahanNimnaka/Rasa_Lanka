@@ -5,46 +5,49 @@ import type {
   PaginatedApiEnvelope,
 } from '../../types/api'
 import type {
+  RecipeHistoryEntryDto,
   RecipeHistoryListParams,
-  RecipeViewDto,
 } from '../../types/apiUserRecipes'
+import { toListResult } from './pagination'
 
+/** `GET /api/v1/recipe-history` — 15 per page, most recently viewed first. */
 export async function listRecipeHistory(
   params: RecipeHistoryListParams = {},
-): Promise<ApiListResult<RecipeViewDto>> {
+  signal?: AbortSignal,
+): Promise<ApiListResult<RecipeHistoryEntryDto>> {
   try {
-    const response = await apiClient.get<PaginatedApiEnvelope<RecipeViewDto>>(
-      '/recipe-history',
-      { params },
-    )
-
-    return {
-      data: response.data.data,
-      links: response.data.links,
-      pagination: response.data.meta.pagination,
-      meta: response.data.meta,
-    }
+    const response = await apiClient.get<
+      PaginatedApiEnvelope<RecipeHistoryEntryDto>
+    >('/recipe-history', {
+      params: params.page ? { page: params.page } : undefined,
+      signal,
+    })
+    return toListResult(response.data)
   } catch (error) {
     throw toApiError(error)
   }
 }
 
+/**
+ * `POST /api/v1/recipe-history` `{ recipe_id }` — the backend upserts one row
+ * per customer and recipe, refreshing `viewed_at`.
+ */
 export async function recordRecipeView(
   recipeId: number,
-): Promise<RecipeViewDto> {
+): Promise<RecipeHistoryEntryDto> {
   try {
     await bootstrapCsrf()
-    const response = await apiClient.post<ApiEnvelope<RecipeViewDto>>(
+    const response = await apiClient.post<ApiEnvelope<RecipeHistoryEntryDto>>(
       '/recipe-history',
       { recipe_id: recipeId },
     )
-
     return response.data.data
   } catch (error) {
     throw toApiError(error)
   }
 }
 
+/** `DELETE /api/v1/recipe-history` — clears the whole history (no ID). */
 export async function clearRecipeHistory(): Promise<void> {
   try {
     await bootstrapCsrf()

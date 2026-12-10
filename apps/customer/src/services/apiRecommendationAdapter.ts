@@ -3,91 +3,53 @@ import type {
   RecipeSummaryViewModel,
 } from './mappers/recipeMappers'
 import type { RecommendationCandidate } from './recommendationService'
+import { findUserIngredient } from '../utils/cookingRecipe'
+
+export interface SelectedIngredientRef {
+  id: string
+  name: string
+}
 
 export interface ApiRecommendationCandidate extends RecommendationCandidate {
   summary: RecipeSummaryViewModel
   detail?: RecipeDetailViewModel
-  ingredientNames: string[]
+  /** Number of recipe ingredient lines. 0 until the detail has loaded. */
+  ingredientCount: number
+  /** Recipe ingredient lines the customer selected (source wording). */
   matchedIngredientNames: string[]
 }
 
-function normalizeIngredientName(value: string): string {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/\([^)]*\)/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
-}
-
-function uniqueNormalized(values: Array<string | null | undefined>): string[] {
-  const names = new Set<string>()
-  for (const value of values) {
-    if (!value) {
-      continue
-    }
-    const normalized = normalizeIngredientName(value)
-    if (normalized) {
-      names.add(normalized)
-    }
-  }
-  return [...names]
-}
-
-function detailIngredientNames(detail: RecipeDetailViewModel): string[] {
-  return uniqueNormalized(
-    detail.recipeIngredients.flatMap((item) => [
-      item.ingredient?.name ?? null,
-      item.originalIngredientName,
-    ]),
-  )
-}
-
-function namesMatch(selected: string, recipeIngredient: string): boolean {
-  return (
-    selected === recipeIngredient ||
-    selected.includes(recipeIngredient) ||
-    recipeIngredient.includes(selected)
-  )
-}
-
-function overlapScore(
-  selectedNames: string[],
-  recipeIngredientNames: string[],
-): number {
-  if (selectedNames.length === 0 || recipeIngredientNames.length === 0) {
-    return 0
-  }
-
-  const matched = recipeIngredientNames.filter((ingredient) =>
-    selectedNames.some((selected) => namesMatch(selected, ingredient)),
-  )
-
-  return Math.round((matched.length / recipeIngredientNames.length) * 100)
-}
-
+/**
+ * Builds ranking candidates from published recipes. The match percentage is
+ * simply matched lines ÷ listed lines, using catalogue IDs where the recipe
+ * line is linked and names otherwise. Quantities are not considered.
+ */
 export function createApiRecommendationCandidates(
   summaries: RecipeSummaryViewModel[],
   details: Map<string, RecipeDetailViewModel>,
-  selectedIngredientNames: string[],
+  selectedIngredients: SelectedIngredientRef[],
 ): ApiRecommendationCandidate[] {
-  const selectedNames = uniqueNormalized(selectedIngredientNames)
-
   return summaries.map((summary) => {
     const detail = details.get(summary.id)
-    const ingredientNames = detail ? detailIngredientNames(detail) : []
-    const matchedIngredientNames = ingredientNames.filter((ingredient) =>
-      selectedNames.some((selected) => namesMatch(selected, ingredient)),
-    )
+    const lines = detail?.ingredients ?? []
+    const matchedIngredientNames =
+      selectedIngredients.length === 0
+        ? []
+        : lines
+            .filter((line) => findUserIngredient(line, selectedIngredients) !== undefined)
+            .map((line) => line.name)
 
     return {
       id: summary.id,
       name: summary.name,
       durationMinutes: summary.durationMinutes,
-      matchPercent: overlapScore(selectedNames, ingredientNames),
+      matchPercent:
+        lines.length === 0
+          ? 0
+          : Math.round((matchedIngredientNames.length / lines.length) * 100),
       summary,
       ...(detail ? { detail } : {}),
-      ingredientNames,
+      ingredientCount: lines.length,
       matchedIngredientNames,
     }
   })

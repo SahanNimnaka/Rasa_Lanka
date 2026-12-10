@@ -1,9 +1,4 @@
-import type {
-  IngredientCategoryListParams,
-  IngredientListParams,
-  IngredientShowParams,
-  RecipeCategoryListParams,
-} from '../../types/apiIngredients'
+import type { IngredientListParams } from '../../types/apiIngredients'
 import type { RecipeListParams } from '../../types/apiRecipes'
 import type {
   RecipeHistoryListParams,
@@ -79,17 +74,7 @@ export const queryKeys = {
 
   recipeCategories: {
     all: () => [...queryKeys.all, 'recipe-categories'] as const,
-    lists: () => [...queryKeys.recipeCategories.all(), 'list'] as const,
-    list: (params: RecipeCategoryListParams = {}) =>
-      [...queryKeys.recipeCategories.lists(), normalizeParams(params)] as const,
-  },
-
-  ingredientCategories: {
-    all: () => [...queryKeys.all, 'ingredient-categories'] as const,
-    lists: () =>
-      [...queryKeys.ingredientCategories.all(), 'list'] as const,
-    list: (params: IngredientCategoryListParams = {}) =>
-      [...queryKeys.ingredientCategories.lists(), normalizeParams(params)] as const,
+    list: () => [...queryKeys.recipeCategories.all(), 'list'] as const,
   },
 
   recipes: {
@@ -108,6 +93,8 @@ export const queryKeys = {
     lists: () => [...queryKeys.savedRecipes.all(), 'list'] as const,
     list: (params: SavedRecipesListParams = {}) =>
       [...queryKeys.savedRecipes.lists(), normalizeParams(params)] as const,
+    /** Every saved recipe ID for the signed-in customer. */
+    ids: () => [...queryKeys.savedRecipes.all(), 'ids'] as const,
   },
 
   recipeHistory: {
@@ -123,9 +110,8 @@ export const queryKeys = {
     list: (params: IngredientListParams = {}) =>
       [...queryKeys.ingredients.lists(), normalizeParams(params)] as const,
     details: () => [...queryKeys.ingredients.all(), 'detail'] as const,
-    detail: (id: number, params: IngredientShowParams = {}) =>
-      [...queryKeys.ingredients.details(), { id, params: normalizeParams(params) }] as const,
-    invalidDetail: (params: IngredientShowParams = {}) =>
-      [...queryKeys.ingredients.details(), 'invalid', normalizeParams(params)] as const,
+    detail: (id: number) => [...queryKeys.ingredients.details(), { id }] as const,
+    invalidDetail: () =>
+      [...queryKeys.ingredients.details(), 'invalid'] as const,
   },
 }

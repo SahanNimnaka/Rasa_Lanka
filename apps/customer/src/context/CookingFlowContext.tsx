@@ -116,16 +116,9 @@ export function CookingFlowProvider({ children }: { children: ReactNode }) {
     setState((current) => ({
       ...current,
       selectedRecipeId: recipeId,
-      stepIndex: 0,
-    }))
-  }, [])
-
-  const toggleFavorite = useCallback((recipeId: string) => {
-    setState((current) => ({
-      ...current,
-      favoriteRecipeIds: current.favoriteRecipeIds.includes(recipeId)
-        ? current.favoriteRecipeIds.filter((id) => id !== recipeId)
-        : [...current.favoriteRecipeIds, recipeId],
+      // Re-selecting the same recipe keeps cooking progress so customers can
+      // leave the cooking screen and resume where they stopped.
+      stepIndex: current.selectedRecipeId === recipeId ? current.stepIndex : 0,
     }))
   }, [])
 
@@ -143,7 +136,6 @@ export function CookingFlowProvider({ children }: { children: ReactNode }) {
       updateIngredientQuantity,
       setServings,
       selectRecipe,
-      toggleFavorite,
       setStepIndex,
     }),
     [
@@ -152,7 +144,6 @@ export function CookingFlowProvider({ children }: { children: ReactNode }) {
       updateIngredientQuantity,
       setServings,
       selectRecipe,
-      toggleFavorite,
       setStepIndex,
     ],
   )

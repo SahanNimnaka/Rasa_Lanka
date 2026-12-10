@@ -1,7 +1,8 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
+import { ApiError } from '../../services/api'
 import type { AuthContextValue } from '../../context/authStore'
 import type { AuthUser } from '../../types/auth'
 import {
@@ -12,6 +13,15 @@ import {
 import { renderWithAuth } from '../../test/authTestUtils'
 import { LoginScreen } from './LoginScreen'
 import { RegisterScreen } from './RegisterScreen'
+
+function VerifyDestination() {
+  const state = useLocation().state as { email?: string; registered?: boolean } | null
+  return (
+    <p>
+      Destination: /verify-email {state?.email} {state?.registered ? 'registered' : ''}
+    </p>
+  )
+}
 
 interface RenderOptions {
   initialEntry?: string | { pathname: string; state?: Record<string, unknown> }
@@ -31,6 +41,8 @@ function renderScreen(
         <Route element={<ScreenComponent />} path="/register" />
         <Route element={<p>Destination: /home</p>} path="/home" />
         <Route element={<p>Destination: /profile</p>} path="/profile" />
+        <Route element={<VerifyDestination />} path="/verify-email" />
+        <Route element={<p>Destination: /forgot-password</p>} path="/forgot-password" />
       </Routes>
     </MemoryRouter>,
     authOverrides,
@@ -126,8 +138,8 @@ describe('LoginScreen', () => {
     await fillLoginForm(user)
     await user.click(screen.getByRole('button', { name: 'Login' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'The provided credentials are incorrect.',
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The email or password is incorrect.',
     )
     expect(screen.queryByText('Destination: /home')).not.toBeInTheDocument()
   })
@@ -148,7 +160,7 @@ describe('LoginScreen', () => {
     await user.click(submit)
 
     expect(submit).toBeDisabled()
-    expect(screen.getByRole('status')).toHaveTextContent('Signing in…')
+    expect(submit).toHaveTextContent('Signing in…')
     expect(login).toHaveBeenCalledTimes(1)
 
     resolveLogin(testUser)
@@ -173,15 +185,75 @@ describe('LoginScreen', () => {
     expect(password).toHaveAttribute('type', 'password')
   })
 
-  it('does not pretend that social authentication is configured', async () => {
+  it('does not show social sign-in that is not configured', () => {
+    renderLogin()
+
+    expect(screen.queryByRole('button', { name: /google|apple/i })).not.toBeInTheDocument()
+  })
+
+  it('explains an unverified email and links to resend verification', async () => {
+    const user = userEvent.setup()
+    const login = vi
+      .fn()
+      .mockRejectedValue(
+        new ApiError('Email address not verified. Please verify your email.', 403, 'unauthenticated'),
+      )
+    renderLogin({ authOverrides: { login } })
+
+    await fillLoginForm(user)
+    await user.click(screen.getByRole('button', { name: 'Login' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Your email address has not been verified yet.',
+    )
+    await user.click(screen.getByRole('button', { name: 'Resend verification email' }))
+    expect(
+      screen.getByText(/Destination: \/verify-email sahan@example.com/),
+    ).toBeInTheDocument()
+  })
+
+  it('explains rate limiting', async () => {
+    const user = userEvent.setup()
+    const login = vi
+      .fn()
+      .mockRejectedValue(new ApiError('Too Many Attempts.', 429, 'too_many_requests'))
+    renderLogin({ authOverrides: { login } })
+
+    await fillLoginForm(user)
+    await user.click(screen.getByRole('button', { name: 'Login' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Too many login attempts. Please wait a minute and try again.',
+    )
+  })
+
+  it('tells the customer when their session has ended', () => {
+    renderLogin({ authOverrides: { sessionExpired: true, isAuthenticated: false, user: null, status: 'unauthenticated' } })
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Your session has ended. Please log in again to continue.',
+    )
+  })
+
+  it('shows a success notice passed by the previous screen', () => {
+    renderLogin({
+      initialEntry: {
+        pathname: '/login',
+        state: { notice: 'Email verified. You can now log in.' },
+      },
+    })
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Email verified. You can now log in.',
+    )
+  })
+
+  it('opens the forgot password screen', async () => {
     const user = userEvent.setup()
     renderLogin()
 
-    await user.click(screen.getByRole('button', { name: 'Google sign-in' }))
-
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Google sign-in is unavailable until its OAuth provider is configured.',
-    )
+    await user.click(screen.getByRole('button', { name: 'Forgot Password' }))
+    expect(screen.getByText('Destination: /forgot-password')).toBeInTheDocument()
   })
 })
 
@@ -232,7 +304,7 @@ describe('RegisterScreen', () => {
     expect(register).not.toHaveBeenCalled()
   })
 
-  it('creates an account through auth context and navigates home', async () => {
+  it('creates an account and asks the customer to verify their email', async () => {
     const user = userEvent.setup()
     const register = vi.fn().mockResolvedValue(testUser)
     renderRegister({ authOverrides: { register } })
@@ -240,7 +312,9 @@ describe('RegisterScreen', () => {
     await fillRegisterForm(user)
     await user.click(screen.getByRole('button', { name: 'Sign up' }))
 
-    expect(await screen.findByText('Destination: /home')).toBeInTheDocument()
+    expect(
+      await screen.findByText(/Destination: \/verify-email sahan@example.com registered/),
+    ).toBeInTheDocument()
     expect(register).toHaveBeenCalledWith({
       name: 'Sahan Perera',
       email: 'sahan@example.com',
@@ -283,7 +357,7 @@ describe('RegisterScreen', () => {
     expect(register).toHaveBeenCalledTimes(1)
 
     resolveRegister(testUser)
-    expect(await screen.findByText('Destination: /home')).toBeInTheDocument()
+    expect(await screen.findByText(/Destination: \/verify-email/)).toBeInTheDocument()
   })
 
   it('toggles both password fields independently', async () => {

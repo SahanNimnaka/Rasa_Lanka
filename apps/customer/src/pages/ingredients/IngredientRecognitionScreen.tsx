@@ -1,5 +1,6 @@
-import { useDeferredValue, useId, useMemo, useState } from 'react'
-import { Plus, X } from 'lucide-react'
+import { useDeferredValue, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { Info, Search, X } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useCookingFlow } from '../../context/cookingFlowStore'
 import { IngredientRow } from '../../components/ingredients/IngredientRow'
@@ -9,633 +10,345 @@ import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { LoadingIndicator } from '../../components/ui/LoadingIndicator'
 import { useNavigateBack } from '../../hooks/useNavigateBack'
-import { useIngredientCategories } from '../../hooks/queries/useCategories'
-import {
-  useIngredient,
-  useIngredients,
-} from '../../hooks/queries/useIngredients'
+import { useIngredients } from '../../hooks/queries/useIngredients'
 import type { IngredientViewModel } from '../../services/mappers/ingredientMappers'
 import { parseApiId } from '../../services/queries/queryKeys'
 import {
-  DEMO_RECOGNITION_NOTICE,
-  getDemoRecognitionResults,
+  getRecognitionProvider,
+  RECOGNITION_UNAVAILABLE_NOTICE,
+  type RecognitionResult,
 } from '../../services/recognitionService'
 import type {
   IngredientRecognitionState,
   SelectedIngredient,
 } from '../../types/ingredients'
 
+const CATALOGUE_PAGE_SIZE = 10
+
 function toCatalogueSelection(
   ingredient: IngredientViewModel,
-  mappedFromDemoId?: string,
 ): SelectedIngredient | null {
   const numericId = parseApiId(ingredient.id)
-  if (numericId === null) {
-    return null
-  }
-
-  return {
-    id: String(numericId),
-    name: ingredient.name,
-    source: 'catalogue',
-    ...(mappedFromDemoId ? { mappedFromDemoId } : {}),
-  }
+  return numericId === null
+    ? null
+    : { id: String(numericId), name: ingredient.name, source: 'catalogue' }
 }
 
+/**
+ * Ingredient identification (Screen 10). Recognition is deferred, so the
+ * customer selects ingredients from the Laravel catalogue. If a real
+ * recognition provider is registered, its suggestions are shown for the
+ * customer to confirm or correct; nothing is ever pre-selected silently.
+ */
 export function IngredientRecognitionScreen() {
   const navigate = useNavigate()
   const location = useLocation()
-  const categorySelectId = useId()
   const goBack = useNavigateBack('/ingredients/upload')
   const flow = useCookingFlow()
-  const navigationState = location.state as IngredientRecognitionState | null
+  const image = (location.state as IngredientRecognitionState | null)?.image
+  const provider = getRecognitionProvider()
 
-  const recognized = useMemo(
-    () =>
-      navigationState?.initialIngredients?.length
-        ? navigationState.initialIngredients
-        : getDemoRecognitionResults(),
-    [navigationState],
+  const [selected, setSelected] = useState<SelectedIngredient[]>(() =>
+    flow.ingredients
+      .filter((ingredient) => parseApiId(ingredient.id) !== null)
+      .map((ingredient) => ({
+        id: ingredient.id,
+        name: ingredient.name,
+        source: 'catalogue',
+      })),
   )
-
-  const savedCatalogueIngredients = useMemo(
-    () =>
-      flow.ingredients.filter(
-        (ingredient) =>
-          ingredient.source !== 'demo' && parseApiId(ingredient.id) !== null,
-      ),
-    [flow.ingredients],
-  )
-
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => {
-    const ids = new Set(savedCatalogueIngredients.map((item) => item.id))
-    for (const item of flow.ingredients) {
-      if (item.mappedFromDemoId && parseApiId(item.id) !== null) {
-        ids.add(item.mappedFromDemoId)
-        ids.add(item.id)
-      }
-    }
-    return ids
-  })
-  const [selectedCatalogue, setSelectedCatalogue] = useState<
-    SelectedIngredient[]
-  >(() =>
-    savedCatalogueIngredients.map((item) => ({ ...item, source: 'catalogue' })),
-  )
-  const [demoMappings, setDemoMappings] = useState<
-    Record<string, SelectedIngredient>
-  >(() => {
-    const mappings: Record<string, SelectedIngredient> = {}
-    for (const item of flow.ingredients) {
-      if (item.mappedFromDemoId && parseApiId(item.id) !== null) {
-        mappings[item.mappedFromDemoId] = {
-          ...item,
-          source: 'catalogue',
-        }
-      }
-    }
-    return mappings
-  })
-
-  const [isAddingManual, setIsAddingManual] = useState(false)
-  const [mappingTarget, setMappingTarget] = useState<string | null>(null)
   const [search, setSearch] = useState('')
-  const deferredSearch = useDeferredValue(search)
-  const [categoryId, setCategoryId] = useState('')
+  const deferredSearch = useDeferredValue(search.trim())
   const [page, setPage] = useState(1)
-  const [lookupValue, setLookupValue] = useState('')
 
-  const numericCategoryId = categoryId ? parseApiId(categoryId) : null
-  const catalogueParams = useMemo(
-    () => ({
-      page,
-      per_page: 10,
-      ...(deferredSearch.trim() ? { search: deferredSearch.trim() } : {}),
-      ...(numericCategoryId !== null
-        ? { ingredient_category_id: numericCategoryId }
-        : {}),
-    }),
-    [deferredSearch, numericCategoryId, page],
+  const recognition = useQuery<RecognitionResult>({
+    queryKey: ['rasalanka', 'recognition', provider.id, image?.dataUrl ?? null],
+    queryFn: ({ signal }) =>
+      image
+        ? provider.recognize(image, signal)
+        : Promise.resolve({
+            status: 'unavailable',
+            reason: RECOGNITION_UNAVAILABLE_NOTICE,
+          }),
+    enabled: provider.isAvailable && image !== undefined,
+    retry: false,
+    staleTime: Infinity,
+  })
+
+  const catalogueQuery = useIngredients({
+    page,
+    per_page: CATALOGUE_PAGE_SIZE,
+    ...(deferredSearch ? { search: deferredSearch } : {}),
+  })
+
+  const selectedIds = useMemo(
+    () => new Set(selected.map((ingredient) => ingredient.id)),
+    [selected],
   )
-  const catalogueQuery = useIngredients(catalogueParams)
-  const categoriesQuery = useIngredientCategories({ page: 1, per_page: 100 })
 
-  const lookupId = parseApiId(lookupValue)
-  const lookupQuery = useIngredient(lookupId)
-  const lookupSelection =
-    lookupId !== null &&
-    lookupQuery.data !== undefined &&
-    String(lookupQuery.data.id) === String(lookupId)
-      ? toCatalogueSelection(lookupQuery.data)
-      : null
-
-  const showCatalogue = isAddingManual || mappingTarget !== null
-
-  const finalSelection = useMemo(() => {
-    const result: SelectedIngredient[] = []
-    const seen = new Set<string>()
-
-    const add = (ingredient: SelectedIngredient) => {
-      if (parseApiId(ingredient.id) === null || seen.has(ingredient.id)) {
-        return
-      }
-      seen.add(ingredient.id)
-      result.push({ ...ingredient, source: 'catalogue' })
-    }
-
-    for (const demo of recognized) {
-      if (!selectedIds.has(demo.id)) {
-        continue
-      }
-      const mapped = demoMappings[demo.id]
-      if (mapped) {
-        add(mapped)
-      }
-    }
-
-    for (const ingredient of selectedCatalogue) {
-      if (selectedIds.has(ingredient.id)) {
-        add(ingredient)
-      }
-    }
-
-    return result
-  }, [demoMappings, recognized, selectedCatalogue, selectedIds])
-
-  const unmappedSelectedCount = recognized.filter(
-    (ingredient) =>
-      selectedIds.has(ingredient.id) &&
-      demoMappings[ingredient.id] === undefined,
-  ).length
-
-  function handleToggle(id: string, isSelected: boolean) {
-    setSelectedIds((current) => {
-      const next = new Set(current)
-      if (isSelected) {
-        next.add(id)
-      } else {
-        next.delete(id)
-      }
-      return next
-    })
-  }
-
-  function handleCatalogueToggle(
+  function setIngredientSelected(
     ingredient: SelectedIngredient,
     isSelected: boolean,
   ) {
-    setSelectedCatalogue((current) => {
+    setSelected((current) => {
       if (!isSelected) {
         return current.filter((item) => item.id !== ingredient.id)
       }
-      if (current.some((item) => item.id === ingredient.id)) {
-        return current.map((item) =>
-          item.id === ingredient.id ? { ...item, ...ingredient } : item,
-        )
-      }
-      return [...current, ingredient]
+      return current.some((item) => item.id === ingredient.id)
+        ? current
+        : [...current, ingredient]
     })
-    handleToggle(ingredient.id, isSelected)
-  }
-
-  function handleRemoveCatalogue(id: string) {
-    setSelectedCatalogue((current) => current.filter((item) => item.id !== id))
-    setSelectedIds((current) => {
-      const next = new Set(current)
-      next.delete(id)
-      return next
-    })
-  }
-
-  function openMapping(demoId: string) {
-    setMappingTarget(demoId)
-    setIsAddingManual(false)
-    setSearch('')
-    setCategoryId('')
-    setPage(1)
-    setLookupValue('')
-  }
-
-  function openManualCatalogue() {
-    setIsAddingManual((current) => !current)
-    setMappingTarget(null)
-    setSearch('')
-    setCategoryId('')
-    setPage(1)
-    setLookupValue('')
-  }
-
-  function closeCatalogue() {
-    setIsAddingManual(false)
-    setMappingTarget(null)
-    setLookupValue('')
-  }
-
-  function applyMapping(ingredient: SelectedIngredient) {
-    const target = mappingTarget
-    if (!target || parseApiId(ingredient.id) === null) {
-      return
-    }
-
-    const mapped: SelectedIngredient = {
-      ...ingredient,
-      source: 'catalogue',
-      mappedFromDemoId: target,
-    }
-    setDemoMappings((current) => ({ ...current, [target]: mapped }))
-    setSelectedCatalogue((current) => {
-      if (current.some((item) => item.id === mapped.id)) {
-        return current.map((item) =>
-          item.id === mapped.id ? { ...item, ...mapped } : item,
-        )
-      }
-      return [...current, mapped]
-    })
-    setSelectedIds((current) => new Set(current).add(target).add(mapped.id))
-    setMappingTarget(null)
-    setLookupValue('')
   }
 
   function handleConfirm() {
-    flow.setIngredients(finalSelection)
-    navigate('/ingredients/quantities', {
-      state: { ingredients: finalSelection },
-    })
+    if (selected.length === 0) {
+      return
+    }
+    flow.setIngredients(selected)
+    navigate('/ingredients/quantities', { state: { ingredients: selected } })
   }
+
+  const suggestions =
+    recognition.data?.status === 'completed' ? recognition.data.suggestions : []
+  const pagination = catalogueQuery.data?.pagination
+  const lastPage = pagination?.last_page ?? 1
 
   return (
     <MobileScreen aria-labelledby="recognition-title">
       <ScreenHeader className="pt-[54px]" onBack={goBack} />
 
-      <section>
+      <section className="lg:mx-auto lg:max-w-3xl">
         <h1
           className="font-display text-[1.7rem] leading-tight"
           id="recognition-title"
         >
-          Detected Ingredients
+          Your Ingredients
         </h1>
 
-        <div className="relative mt-5 h-[160px] overflow-hidden rounded-card border border-light-border bg-warm-cream">
-          {navigationState?.image?.dataUrl ? (
+        {image?.dataUrl && (
+          <figure className="relative mt-5 h-[160px] overflow-hidden rounded-card border border-light-border bg-warm-cream">
             <img
-              alt="Uploaded ingredients"
+              alt="Your ingredient photo"
               className="h-full w-full object-cover"
-              src={navigationState.image.dataUrl}
+              src={image.dataUrl}
             />
-          ) : (
-            <img
-              alt=""
-              aria-hidden="true"
-              className="h-full w-full object-cover"
-              src="/images/ingredients/red-lentils.jpg"
-            />
-          )}
-          <div className="absolute inset-x-0 bottom-0 bg-white/90 px-3 py-2">
-            <p className="text-[11px] font-bold text-dark-text">
-              Demo data — not a model result
-            </p>
-            <p className="sr-only">
-              {DEMO_RECOGNITION_NOTICE} Demo detections are not catalogue
-              ingredients until you map them to a Laravel ingredient entry.
-            </p>
-          </div>
-        </div>
+            {!provider.isAvailable && (
+              <figcaption className="absolute inset-x-0 bottom-0 bg-white/90 px-3 py-2 text-[11px] font-bold text-dark-text">
+                Photo kept for your reference only — not analysed
+              </figcaption>
+            )}
+          </figure>
+        )}
 
-        <div className="mt-[18px]">
-          <h2 className="font-display text-base font-semibold">
-            Review the recognition results
-          </h2>
-          <p className="mt-1 text-xs leading-5 text-secondary-text">
-            Select ingredients to use in your recipes
-          </p>
-
-          <div className="mt-[14px] grid gap-[15px]">
-            {recognized.map((ingredient) => {
-              const mapped = demoMappings[ingredient.id]
-              return (
-                <div className="grid gap-2" key={ingredient.id}>
-                  <IngredientRow
-                    action={
-                      <Button
-                        aria-label={`Map ${ingredient.name} to catalogue`}
-                        className="h-6 shrink-0 px-2 text-[10px] font-semibold"
-                        onClick={() => openMapping(ingredient.id)}
-                        size="sm"
-                        variant="secondary"
-                      >
-                        {mapped ? (
-                          <>
-                            Change<span className="sr-only"> mapping</span>
-                          </>
-                        ) : (
-                          <>
-                            Map<span className="sr-only"> to catalogue</span>
-                          </>
-                        )}
-                      </Button>
-                    }
-                    confidenceLabel="confidence"
-                    footer={
-                      mapped
-                        ? `Mapped to ${mapped.name} (#${mapped.id})`
-                        : undefined
-                    }
-                    ingredient={ingredient}
-                    onToggle={handleToggle}
-                    selected={selectedIds.has(ingredient.id)}
-                  />
-                  {mapped && (
-                    <Button
-                      className="justify-self-end text-xs"
-                      onClick={() => {
-                        setDemoMappings((current) => {
-                          const next = { ...current }
-                          delete next[ingredient.id]
-                          return next
-                        })
-                        setSelectedIds((current) => {
-                          const next = new Set(current)
-                          next.delete(ingredient.id)
-                          return next
-                        })
-                      }}
-                      size="sm"
-                      variant="ghost"
-                    >
-                      Clear mapping
-                    </Button>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-
-          <Button
-            className="mt-[44px] h-[46px] w-full rounded-control border border-dashed text-sm"
-            onClick={openManualCatalogue}
-            variant="secondary"
+        {!provider.isAvailable && (
+          <div
+            className="mt-4 flex gap-3 rounded-card border border-forest-green/15 bg-sage/60 p-3 text-xs leading-5 text-ink"
+            role="note"
           >
-            <Plus aria-hidden="true" size={17} />
-            Add Ingredient Manually
-          </Button>
+            <Info aria-hidden="true" className="mt-0.5 shrink-0 text-forest-green" size={16} />
+            <p>{RECOGNITION_UNAVAILABLE_NOTICE}</p>
+          </div>
+        )}
 
-          {showCatalogue && (
-            <section
-              aria-labelledby="catalogue-panel-title"
-              className="mt-4 rounded-card border border-forest-green/15 p-3"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-bold" id="catalogue-panel-title">
-                    {mappingTarget
-                      ? `Map ${recognized.find((item) => item.id === mappingTarget)?.name ?? 'detection'} to catalogue`
-                      : 'Find an ingredient in the Laravel catalogue'}
-                  </h3>
-                  <p className="mt-1 text-xs text-muted">
-                    Results use real numeric catalogue IDs.
-                  </p>
-                </div>
-                <Button
-                  aria-label="Close catalogue panel"
-                  className="h-8 w-8 shrink-0 rounded-full p-0"
-                  onClick={closeCatalogue}
-                  size="sm"
-                  variant="ghost"
-                >
-                  <X aria-hidden="true" size={16} />
-                </Button>
+        {provider.isAvailable && image && (
+          <section aria-labelledby="suggestions-title" className="mt-5">
+            <h2 className="font-display text-base font-semibold" id="suggestions-title">
+              Recognition suggestions
+            </h2>
+            {recognition.isPending ? (
+              <div className="mt-3">
+                <LoadingIndicator label="Analysing your photo..." />
               </div>
-
+            ) : recognition.isError ? (
+              <p className="mt-2 text-sm text-chilli-red" role="alert">
+                Recognition failed. Select your ingredients manually below.
+              </p>
+            ) : recognition.data?.status === 'unavailable' ? (
+              <p className="mt-2 text-sm text-muted">{recognition.data.reason}</p>
+            ) : suggestions.length === 0 ? (
+              <p className="mt-2 text-sm text-muted">
+                No ingredients were recognised. Select them manually below.
+              </p>
+            ) : (
               <div className="mt-3 grid gap-3">
-                <Input
-                  label="Search ingredient catalogue"
-                  onChange={(event) => {
-                    setSearch(event.target.value)
-                    setPage(1)
-                  }}
-                  placeholder="Search by name, key or description"
-                  value={search}
-                />
-
-                <div className="grid gap-1">
-                  <label
-                    className="text-sm font-semibold text-ink"
-                    htmlFor={categorySelectId}
-                  >
-                    Category
-                  </label>
-                  {categoriesQuery.isPending ? (
-                    <LoadingIndicator label="Loading categories..." />
-                  ) : categoriesQuery.isError ? (
-                    <div className="flex items-center gap-2 text-xs text-chilli-red">
-                      <span>Categories could not be loaded.</span>
+                {suggestions.map((suggestion) => {
+                  const id = parseApiId(suggestion.ingredientId)
+                  return id === null ? (
+                    <div
+                      className="flex items-center justify-between gap-3 rounded-card border border-dashed border-forest-green/20 p-3 text-sm"
+                      key={suggestion.label}
+                    >
+                      <span>
+                        {suggestion.label}{' '}
+                        <span className="text-xs text-muted">(not in catalogue)</span>
+                      </span>
                       <Button
-                        onClick={() => void categoriesQuery.refetch()}
+                        onClick={() => {
+                          setSearch(suggestion.label)
+                          setPage(1)
+                        }}
                         size="sm"
                         variant="secondary"
                       >
-                        Retry
+                        Find match
                       </Button>
                     </div>
                   ) : (
-                    <select
-                      className="min-h-11 rounded-xl border border-forest-green/15 bg-warm-cream/60 px-3 text-sm text-ink"
-                      id={categorySelectId}
-                      onChange={(event) => {
-                        setCategoryId(event.target.value)
-                        setPage(1)
+                    <IngredientRow
+                      confidenceLabel="Recognition confidence"
+                      ingredient={{
+                        id: String(id),
+                        name: suggestion.label,
+                        source: 'recognition',
+                        ...(suggestion.confidence === null
+                          ? {}
+                          : { confidence: suggestion.confidence }),
                       }}
-                      value={categoryId}
-                    >
-                      <option value="">All categories</option>
-                      {(categoriesQuery.data?.data ?? []).flatMap(
-                        (category) => {
-                          const id = parseApiId(category.id)
-                          return id === null
-                            ? []
-                            : [
-                                <option key={category.id} value={category.id}>
-                                  {category.name}
-                                </option>,
-                              ]
-                        },
-                      )}
-                    </select>
-                  )}
-                </div>
-
-                {mappingTarget && (
-                  <div className="rounded-xl border border-spice-orange/30 bg-warm-cream/50 p-3">
-                    <Input
-                      error={
-                        lookupValue.trim() && lookupId === null
-                          ? 'Enter a positive numeric catalogue ID'
-                          : undefined
+                      key={`${suggestion.label}-${id}`}
+                      onToggle={(_, isSelected) =>
+                        setIngredientSelected(
+                          { id: String(id), name: suggestion.label, source: 'catalogue' },
+                          isSelected,
+                        )
                       }
-                      hint="Optional: enter a numeric Laravel ingredient ID to map by ID."
-                      label="Catalogue ingredient ID"
-                      onChange={(event) => setLookupValue(event.target.value)}
-                      value={lookupValue}
+                      selected={selectedIds.has(String(id))}
                     />
-                    {lookupId !== null && lookupQuery.isPending && (
-                      <div className="mt-2">
-                        <LoadingIndicator label="Looking up ingredient..." />
-                      </div>
-                    )}
-                    {lookupId !== null && lookupQuery.isError && (
-                      <p className="mt-2 text-xs text-chilli-red" role="alert">
-                        No catalogue ingredient was found for ID {lookupId}.
-                      </p>
-                    )}
-                    {lookupSelection && (
-                      <div className="mt-2 flex items-center justify-between gap-2">
-                        <p className="text-xs text-ink">
-                          {lookupSelection.name} (#{lookupSelection.id})
-                        </p>
-                        <Button
-                          onClick={() => applyMapping(lookupSelection)}
-                          size="sm"
-                        >
-                          Use this ingredient
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                )}
+                  )
+                })}
               </div>
+            )}
+          </section>
+        )}
 
-              <div className="mt-4 grid gap-2">
-                {catalogueQuery.isPending ? (
-                  <LoadingIndicator label="Loading catalogue ingredients..." />
-                ) : catalogueQuery.isError ? (
-                  <div className="rounded-xl border border-chilli-red/20 p-3 text-center">
-                    <p className="text-sm font-bold">Catalogue unavailable.</p>
-                    <p className="mt-1 text-xs text-muted">
-                      {catalogueQuery.error.message}
-                    </p>
-                    <Button
-                      className="mt-2"
-                      onClick={() => void catalogueQuery.refetch()}
-                      size="sm"
-                    >
-                      Try again
-                    </Button>
-                  </div>
-                ) : (catalogueQuery.data?.data.length ?? 0) === 0 ? (
-                  <p className="rounded-xl border border-dashed border-forest-green/20 p-4 text-center text-sm text-muted">
-                    No catalogue ingredients match this search.
-                  </p>
-                ) : (
-                  catalogueQuery.data?.data.map((ingredient) => {
-                    const selection = toCatalogueSelection(ingredient)
-                    if (!selection) {
-                      return null
-                    }
-                    return (
-                      <IngredientRow
-                        ingredient={selection}
-                        key={selection.id}
-                        sourceLabel={`Laravel catalogue ingredient #${selection.id}`}
-                        onRemove={
-                          !mappingTarget && selectedIds.has(selection.id)
-                            ? () => handleRemoveCatalogue(selection.id)
-                            : undefined
-                        }
-                        onToggle={(_, selected) => {
-                          if (!selected) {
-                            return
-                          }
-                          if (mappingTarget) {
-                            applyMapping(selection)
-                            return
-                          }
-                          handleCatalogueToggle(selection, selected)
-                        }}
-                        selected={selectedIds.has(selection.id)}
-                      />
-                    )
-                  })
-                )}
-              </div>
-
-              {(catalogueQuery.data?.pagination.last_page ?? 1) > 1 && (
-                <div className="mt-3 flex items-center justify-between gap-2">
-                  <Button
-                    disabled={page <= 1}
-                    onClick={() =>
-                      setPage((current) => Math.max(1, current - 1))
-                    }
-                    size="sm"
-                    variant="secondary"
-                  >
-                    Previous
-                  </Button>
-                  <span className="text-xs text-muted">
-                    Page {catalogueQuery.data?.pagination.current_page ?? page}{' '}
-                    of {catalogueQuery.data?.pagination.last_page ?? 1}
-                  </span>
-                  <Button
-                    disabled={
-                      page >= (catalogueQuery.data?.pagination.last_page ?? 1)
-                    }
-                    onClick={() =>
-                      setPage((current) =>
-                        Math.min(
-                          catalogueQuery.data?.pagination.last_page ?? current,
-                          current + 1,
-                        ),
-                      )
-                    }
-                    size="sm"
-                    variant="secondary"
-                  >
-                    Next
-                  </Button>
-                </div>
-              )}
-            </section>
-          )}
-        </div>
-
-        <section aria-labelledby="final-selection-title" className="sr-only">
-          <h2 className="text-base font-bold" id="final-selection-title">
-            Final selection ({finalSelection.length})
+        <section aria-labelledby="selected-title" className="mt-6">
+          <h2 className="font-display text-base font-semibold" id="selected-title">
+            Selected ({selected.length})
           </h2>
-          {unmappedSelectedCount > 0 && (
-            <p
-              className="mt-2 text-xs font-semibold text-spice-orange"
-              role="status"
-            >
-              {unmappedSelectedCount} demo detection
-              {unmappedSelectedCount === 1 ? '' : 's'} cannot be continued until
-              mapped to a catalogue ingredient.
-            </p>
-          )}
-          {finalSelection.length === 0 ? (
+          {selected.length === 0 ? (
             <p className="mt-2 text-sm text-muted">
-              No catalogue ingredients selected.
+              No ingredients selected yet. Search the catalogue below.
             </p>
           ) : (
-            <ul className="mt-3 flex flex-wrap gap-2">
-              {finalSelection.map((ingredient) => (
-                <li
-                  className="rounded-full bg-sage px-3 py-1 text-xs font-semibold text-forest-green"
-                  key={ingredient.id}
-                >
-                  {ingredient.name}
+            <ul aria-label="Selected ingredients" className="mt-3 flex flex-wrap gap-2">
+              {selected.map((ingredient) => (
+                <li key={ingredient.id}>
+                  <button
+                    aria-label={`Remove ${ingredient.name}`}
+                    className="flex min-h-9 items-center gap-1.5 rounded-full bg-forest-green px-3 text-xs font-semibold text-white"
+                    onClick={() => setIngredientSelected(ingredient, false)}
+                    type="button"
+                  >
+                    {ingredient.name}
+                    <X aria-hidden="true" size={14} />
+                  </button>
                 </li>
               ))}
             </ul>
           )}
         </section>
 
+        <section
+          aria-labelledby="catalogue-title"
+          className="mt-6 rounded-card border border-forest-green/15 p-3"
+        >
+          <h2 className="text-sm font-bold" id="catalogue-title">
+            Ingredient catalogue
+          </h2>
+          <div className="mt-3">
+            <Input
+              endAdornment={<Search aria-hidden="true" className="text-muted" size={18} />}
+              label="Search ingredients"
+              onChange={(event) => {
+                setSearch(event.target.value)
+                setPage(1)
+              }}
+              placeholder="e.g. lentils, coconut, onion"
+              value={search}
+            />
+          </div>
+
+          <div aria-busy={catalogueQuery.isFetching} className="mt-4 grid gap-2">
+            {catalogueQuery.isPending ? (
+              <LoadingIndicator label="Loading ingredients..." />
+            ) : catalogueQuery.isError ? (
+              <div className="rounded-xl border border-chilli-red/20 p-3 text-center">
+                <p className="text-sm font-bold">Ingredient catalogue unavailable.</p>
+                <p className="mt-1 text-xs text-muted">{catalogueQuery.error.message}</p>
+                <Button
+                  className="mt-2"
+                  onClick={() => void catalogueQuery.refetch()}
+                  size="sm"
+                >
+                  Try again
+                </Button>
+              </div>
+            ) : (catalogueQuery.data?.data.length ?? 0) === 0 ? (
+              <p className="rounded-xl border border-dashed border-forest-green/20 p-4 text-center text-sm text-muted">
+                {deferredSearch
+                  ? 'No ingredients match this search.'
+                  : 'The ingredient catalogue is empty.'}
+              </p>
+            ) : (
+              catalogueQuery.data?.data.map((ingredient) => {
+                const selection = toCatalogueSelection(ingredient)
+                if (!selection) {
+                  return null
+                }
+                return (
+                  <IngredientRow
+                    ingredient={selection}
+                    key={selection.id}
+                    onToggle={(_, isSelected) =>
+                      setIngredientSelected(selection, isSelected)
+                    }
+                    selected={selectedIds.has(selection.id)}
+                  />
+                )
+              })
+            )}
+          </div>
+
+          {lastPage > 1 && (
+            <nav
+              aria-label="Ingredient catalogue pages"
+              className="mt-3 flex items-center justify-between gap-2"
+            >
+              <Button
+                disabled={page <= 1 || catalogueQuery.isFetching}
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                size="sm"
+                variant="secondary"
+              >
+                Previous
+              </Button>
+              <span className="text-xs text-muted">
+                Page {pagination?.current_page ?? page} of {lastPage}
+              </span>
+              <Button
+                disabled={page >= lastPage || catalogueQuery.isFetching}
+                onClick={() => setPage((current) => Math.min(lastPage, current + 1))}
+                size="sm"
+                variant="secondary"
+              >
+                Next
+              </Button>
+            </nav>
+          )}
+        </section>
+
         <Button
-          className="mt-[15px] h-12 w-full text-sm"
+          className="mt-6 h-12 w-full text-sm"
+          disabled={selected.length === 0}
           onClick={handleConfirm}
           size="lg"
         >
           Confirm &amp; Continue
         </Button>
+        {selected.length === 0 && (
+          <p className="mt-2 text-center text-xs text-muted">
+            Select at least one ingredient to continue.
+          </p>
+        )}
       </section>
     </MobileScreen>
   )

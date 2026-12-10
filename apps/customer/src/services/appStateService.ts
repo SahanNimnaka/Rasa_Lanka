@@ -4,16 +4,17 @@ import type {
   AppState,
   CookingPreferences,
   CuisineType,
-  DemoProfile,
   DietaryPreference,
-  HistoryEntry,
-  SearchFilterState,
   SpiceLevel,
 } from '../types/appState'
 
+/**
+ * Device-local customer preferences. There is no customer preferences or
+ * settings API, so these values never leave the browser. Account data
+ * (profile, saved recipes, history) comes from the Laravel API instead.
+ */
 export const APP_STATE_STORAGE_KEY = 'rasalanka.app-state.v1'
 export const APP_VERSION = '1.0.0'
-export const DEMO_PROFILE_NAME = 'Sahan Nimnaka'
 
 export const DEFAULT_PREFERENCES: CookingPreferences = {
   dietary: 'none',
@@ -22,23 +23,9 @@ export const DEFAULT_PREFERENCES: CookingPreferences = {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  notificationsEnabled: true,
+  notificationsEnabled: false,
   darkMode: false,
   language: 'English',
-}
-
-export const DEFAULT_SEARCH_FILTERS: SearchFilterState = {
-  query: '',
-  cuisine: 'Sri Lankan',
-  cookingTime: '15-30',
-  ingredients: ['Red lentils', 'Coconut', 'Onion'],
-}
-
-export const EMPTY_SEARCH_FILTERS: SearchFilterState = {
-  query: '',
-  cuisine: 'all',
-  cookingTime: 'all',
-  ingredients: [],
 }
 
 const DIETARY_VALUES: DietaryPreference[] = ['none', 'vegetarian', 'vegan']
@@ -54,81 +41,28 @@ function isOneOf<T extends string>(value: unknown, values: T[]): value is T {
   return typeof value === 'string' && values.includes(value as T)
 }
 
-function atLocalTime(daysAgo: number, hour: number, minute: number): string {
-  const date = new Date()
-  date.setDate(date.getDate() - daysAgo)
-  date.setHours(hour, minute, 0, 0)
-  return date.toISOString()
-}
-
-/** Local demo history matching the approved wireframe entries. */
-export function createDemoHistory(): HistoryEntry[] {
-  return [
-    {
-      id: 'demo-history-dhal',
-      recipeId: 'dhal-curry',
-      viewedAt: atLocalTime(0, 10, 30),
-    },
-    {
-      id: 'demo-history-sambol',
-      recipeId: 'pol-sambol',
-      viewedAt: atLocalTime(1, 18, 15),
-    },
-    {
-      id: 'demo-history-roti',
-      recipeId: 'coconut-roti',
-      viewedAt: atLocalTime(1, 9, 0),
-    },
-  ]
-}
-
 export function createDefaultAppState(): AppState {
   return {
-    profile: { fullName: DEMO_PROFILE_NAME },
     preferences: { ...DEFAULT_PREFERENCES },
     settings: { ...DEFAULT_SETTINGS },
-    history: createDemoHistory(),
-    searchFilters: {
-      ...DEFAULT_SEARCH_FILTERS,
-      ingredients: [...DEFAULT_SEARCH_FILTERS.ingredients],
-    },
   }
-}
-
-function parseProfile(value: unknown): DemoProfile | null {
-  if (!isRecord(value) || typeof value.fullName !== 'string') {
-    return null
-  }
-  const fullName = value.fullName.trim()
-  if (fullName.length < 2 || fullName.length > 80) {
-    return null
-  }
-  return { fullName }
 }
 
 function parsePreferences(value: unknown): CookingPreferences | null {
-  if (!isRecord(value)) {
-    return null
-  }
   if (
+    !isRecord(value) ||
     !isOneOf(value.dietary, DIETARY_VALUES) ||
     !isOneOf(value.spice, SPICE_VALUES) ||
     !isOneOf(value.cuisine, CUISINE_VALUES)
   ) {
     return null
   }
-  return {
-    dietary: value.dietary,
-    spice: value.spice,
-    cuisine: value.cuisine,
-  }
+  return { dietary: value.dietary, spice: value.spice, cuisine: value.cuisine }
 }
 
 function parseSettings(value: unknown): AppSettings | null {
-  if (!isRecord(value)) {
-    return null
-  }
   if (
+    !isRecord(value) ||
     typeof value.notificationsEnabled !== 'boolean' ||
     typeof value.darkMode !== 'boolean' ||
     !isOneOf(value.language, LANGUAGE_VALUES)
@@ -142,51 +76,6 @@ function parseSettings(value: unknown): AppSettings | null {
   }
 }
 
-function parseHistory(value: unknown): HistoryEntry[] | null {
-  if (!Array.isArray(value)) {
-    return null
-  }
-
-  return value.reduce<HistoryEntry[]>((entries, item) => {
-    if (
-      isRecord(item) &&
-      typeof item.id === 'string' &&
-      typeof item.recipeId === 'string' &&
-      typeof item.viewedAt === 'string' &&
-      !Number.isNaN(Date.parse(item.viewedAt))
-    ) {
-      entries.push({
-        id: item.id,
-        recipeId: item.recipeId,
-        viewedAt: item.viewedAt,
-      })
-    }
-    return entries
-  }, [])
-}
-
-function parseSearchFilters(value: unknown): SearchFilterState | null {
-  if (!isRecord(value)) {
-    return null
-  }
-  if (
-    typeof value.query !== 'string' ||
-    (value.cuisine !== 'all' && !isOneOf(value.cuisine, CUISINE_VALUES)) ||
-    !isOneOf(value.cookingTime, ['all', 'under-15', '15-30', '30-plus']) ||
-    !Array.isArray(value.ingredients) ||
-    !value.ingredients.every((item) => typeof item === 'string')
-  ) {
-    return null
-  }
-
-  return {
-    query: value.query,
-    cuisine: value.cuisine as 'all' | CuisineType,
-    cookingTime: value.cookingTime as SearchFilterState['cookingTime'],
-    ingredients: value.ingredients as string[],
-  }
-}
-
 export function loadAppState(): AppState {
   const defaults = createDefaultAppState()
   if (typeof window === 'undefined') {
@@ -195,22 +84,13 @@ export function loadAppState(): AppState {
 
   try {
     const raw = window.localStorage.getItem(APP_STATE_STORAGE_KEY)
-    if (!raw) {
-      return defaults
-    }
-
-    const parsed: unknown = JSON.parse(raw)
+    const parsed: unknown = raw ? JSON.parse(raw) : null
     if (!isRecord(parsed)) {
       return defaults
     }
-
     return {
-      profile: parseProfile(parsed.profile) ?? defaults.profile,
       preferences: parsePreferences(parsed.preferences) ?? defaults.preferences,
       settings: parseSettings(parsed.settings) ?? defaults.settings,
-      history: parseHistory(parsed.history) ?? defaults.history,
-      searchFilters:
-        parseSearchFilters(parsed.searchFilters) ?? defaults.searchFilters,
     }
   } catch {
     return defaults
@@ -235,10 +115,10 @@ function localDateKey(date: Date): string {
   return `${year}-${month}-${day}`
 }
 
-/** Formats local history timestamps as the approved wireframe labels. */
-export function formatViewedAt(isoDate: string): string {
-  const date = new Date(isoDate)
-  if (Number.isNaN(date.getTime())) {
+/** Formats API timestamps as "Today, 10:30 AM" / "Yesterday, …" / "Dec 9, …". */
+export function formatViewedAt(isoDate: string | null | undefined): string {
+  const date = isoDate ? new Date(isoDate) : null
+  if (!date || Number.isNaN(date.getTime())) {
     return 'Recently viewed'
   }
 
@@ -246,14 +126,13 @@ export function formatViewedAt(isoDate: string): string {
     hour: 'numeric',
     minute: '2-digit',
   }).format(date)
-  const today = localDateKey(new Date())
-  const yesterdayDate = new Date()
-  yesterdayDate.setDate(yesterdayDate.getDate() - 1)
+  const yesterday = new Date()
+  yesterday.setDate(yesterday.getDate() - 1)
 
-  if (localDateKey(date) === today) {
+  if (localDateKey(date) === localDateKey(new Date())) {
     return `Today, ${time}`
   }
-  if (localDateKey(date) === localDateKey(yesterdayDate)) {
+  if (localDateKey(date) === localDateKey(yesterday)) {
     return `Yesterday, ${time}`
   }
 

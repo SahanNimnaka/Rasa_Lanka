@@ -1,65 +1,46 @@
 import { renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import {
-  ingredientCategoryDto,
-  paginatedEnvelope,
-  recipeCategoryDto,
-} from '../../test/queryFixtures'
+import { canonicalCategoryDtos, resourceEnvelope } from '../../test/queryFixtures'
 import {
   createQueryWrapper,
+  makeAxiosError,
   makeAxiosResponse,
   setApiAdapter,
 } from '../../test/queryTestUtils'
-import {
-  useIngredientCategories,
-  useRecipeCategories,
-} from './useCategories'
+import { useRecipeCategories } from './useCategories'
 
-describe('category query hooks', () => {
-  it('loads mapped recipe categories', async () => {
-    const wrapper = createQueryWrapper()
-    let params: Record<string, unknown> | undefined
-
-    setApiAdapter(async (config) => {
-      params = config.params as Record<string, unknown>
-      return makeAxiosResponse(
+describe('useRecipeCategories', () => {
+  it('returns the canonical categories sorted by sort_order', async () => {
+    setApiAdapter(async (config) =>
+      makeAxiosResponse(
         config,
-        paginatedEnvelope([recipeCategoryDto]),
-      )
-    })
-
-    const { result } = renderHook(
-      () => useRecipeCategories({ include: ['recipes_count'] }),
-      { wrapper },
+        resourceEnvelope([...canonicalCategoryDtos].reverse()),
+      ),
     )
 
-    await waitFor(() => {
-      expect(result.current.data?.data[0].id).toBe('5')
+    const { result } = renderHook(() => useRecipeCategories(), {
+      wrapper: createQueryWrapper(),
     })
 
-    expect(params).toEqual({ include: 'recipes_count' })
-    expect(result.current.data?.data[0]).toMatchObject({
-      name: 'Parippu',
-      recipesCount: 2,
-    })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data?.map((category) => category.slug)).toEqual([
+      'brinjal',
+      'chicken',
+      'jackfruit',
+      'parippu',
+      'potato',
+      'pumpkin',
+    ])
   })
 
-  it('loads mapped ingredient categories', async () => {
-    const wrapper = createQueryWrapper()
-
-    setApiAdapter(async (config) =>
-      makeAxiosResponse(config, paginatedEnvelope([ingredientCategoryDto])),
-    )
-
-    const { result } = renderHook(() => useIngredientCategories(), { wrapper })
-
-    await waitFor(() => {
-      expect(result.current.data?.data[0].id).toBe('13')
+  it('exposes errors', async () => {
+    setApiAdapter(async (config) => {
+      throw makeAxiosError(config, 500, 'internal_server_error', 'Boom')
     })
-
-    expect(result.current.data?.data[0]).toMatchObject({
-      name: 'Spice',
-      ingredientsCount: 4,
+    const { result } = renderHook(() => useRecipeCategories(), {
+      wrapper: createQueryWrapper(),
     })
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(result.current.error?.status).toBe(500)
   })
 })

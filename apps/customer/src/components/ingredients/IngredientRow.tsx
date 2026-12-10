@@ -25,15 +25,15 @@ export function IngredientRow({
   sourceLabel,
 }: IngredientRowProps) {
   const defaultSourceLabel =
-    ingredient.source === 'demo'
-      ? 'Demo detection — not a catalogue item'
+    ingredient.source === 'recognition'
+      ? 'Suggested by ingredient recognition'
       : ingredient.source === 'catalogue'
-        ? 'Laravel catalogue ingredient'
-        : 'Manually added (legacy)'
-  const isDemoConfidence =
-    ingredient.source === 'demo' && ingredient.confidence !== undefined
+        ? 'RasaLanka ingredient catalogue'
+        : 'Manually added'
+  const hasRecognitionConfidence =
+    ingredient.source === 'recognition' && ingredient.confidence !== undefined
   const confidenceText = `${confidenceLabel}: ${ingredient.confidence ?? 0}%`
-  const detail = isDemoConfidence
+  const detail = hasRecognitionConfidence
     ? confidenceText
     : (sourceLabel ?? defaultSourceLabel)
 
@@ -48,16 +48,7 @@ export function IngredientRow({
           {ingredient.name}
         </span>
         <span className="block truncate text-[11px] text-secondary-text">
-          {isDemoConfidence ? (
-            <>
-              <span className="sr-only">Demo {confidenceText}</span>
-              <span aria-hidden="true" className="capitalize">
-                {confidenceText}
-              </span>
-            </>
-          ) : (
-            detail
-          )}
+          {detail}
         </span>
         {footer && (
           <span className="block truncate text-[10px] text-secondary-text">

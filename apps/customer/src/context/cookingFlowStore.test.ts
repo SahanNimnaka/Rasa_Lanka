@@ -26,7 +26,7 @@ function FlowProbe() {
             ingredient.unit,
             ingredient.preparation ?? '-',
             ingredient.isRequired ?? '-',
-            ingredient.mappedFromDemoId ?? '-',
+            'mappedFromDemoId' in ingredient ? 'legacy-key-kept' : '-',
           ].join('|'),
         )
         .join(' | '),
@@ -42,7 +42,7 @@ function FlowProbe() {
       {
         onClick: () =>
           flow.setIngredients([
-            { id: 'demo-red-lentils', name: 'Demo lentils', source: 'demo' },
+            { id: 'recognised-lentils', name: 'Recognised lentils', source: 'recognition' },
             {
               id: 'manual-turmeric',
               name: 'Manual turmeric',
@@ -87,7 +87,7 @@ describe('cookingFlowStore loading and setIngredients', () => {
     sessionStorage.clear()
   })
 
-  it('ignores legacy IDs, dedupes numeric IDs and keeps free-text and optional metadata on load', () => {
+  it('ignores legacy IDs and keys, dedupes numeric IDs and keeps free-text and optional metadata on load', () => {
     sessionStorage.setItem(
       COOKING_FLOW_STORAGE_KEY,
       JSON.stringify({
@@ -133,7 +133,7 @@ describe('cookingFlowStore loading and setIngredients', () => {
     renderProbe()
 
     expect(ingredientLines()).toEqual([
-      '81|Red lentils|250|handful|soaked overnight|false|demo-red-lentils',
+      '81|Red lentils|250|handful|soaked overnight|false|-',
     ])
     expect(screen.getByTestId('flow-servings')).toHaveTextContent('4')
     expect(screen.getByTestId('flow-step')).toHaveTextContent('2')

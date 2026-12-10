@@ -1,4 +1,4 @@
-import { use, useCallback, useEffect, useRef, type ReactNode } from 'react'
+import { useCallback, type ReactNode } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import {
   BrowserRouter,
@@ -12,7 +12,8 @@ import {
 import { AppStateProvider } from './context/AppStateContext'
 import { AuthProvider } from './context/AuthProvider'
 import { CookingFlowProvider } from './context/CookingFlowContext'
-import { AuthContext } from './context/authStore'
+import { ToastProvider } from './context/ToastProvider'
+import { GuestRoute } from './components/auth/GuestRoute'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import { CookingGuidanceScreen } from './pages/cooking/CookingGuidanceScreen'
 import { CookingInstructionsScreen } from './pages/cooking/CookingInstructionsScreen'
@@ -20,6 +21,10 @@ import { OnboardingScreen } from './pages/onboarding/OnboardingScreen'
 import { SplashScreen } from './pages/SplashScreen'
 import { LoginScreen } from './pages/auth/LoginScreen'
 import { RegisterScreen } from './pages/auth/RegisterScreen'
+import { ForgotPasswordScreen } from './pages/auth/ForgotPasswordScreen'
+import { ResetPasswordScreen } from './pages/auth/ResetPasswordScreen'
+import { VerifyEmailLinkScreen } from './pages/auth/VerifyEmailLinkScreen'
+import { VerifyEmailNoticeScreen } from './pages/auth/VerifyEmailNoticeScreen'
 import { HomeScreen } from './pages/home/HomeScreen'
 import { CameraScreen } from './pages/ingredients/CameraScreen'
 import { UploadImageScreen } from './pages/ingredients/UploadImageScreen'
@@ -35,10 +40,10 @@ import { ProfileScreen } from './pages/profile/ProfileScreen'
 import { CookingPreferencesScreen } from './pages/preferences/CookingPreferencesScreen'
 import { SettingsScreen } from './pages/settings/SettingsScreen'
 import { AboutScreen } from './pages/about/AboutScreen'
-import { FeaturePlaceholderScreen } from './pages/placeholders/FeaturePlaceholderScreen'
-import { useRecipe, useRecordRecipeView } from './hooks/queries'
-import { queryClient } from './lib/queryClient'
-import { parseApiId } from './services/queries/queryKeys'
+import { useRecipe } from './hooks/queries'
+import { useRecipeViewRecorder } from './hooks/useRecipeViewRecorder'
+import { queryClient as defaultQueryClient } from './lib/queryClient'
+import type { QueryClient } from '@tanstack/react-query'
 
 function SplashRoute() {
   const navigate = useNavigate()
@@ -66,42 +71,24 @@ function IngredientRecognitionRoute() {
   return <IngredientRecognitionScreen key={location.key} />
 }
 
+/** Records a recipe view in the customer's history once the recipe loads. */
 function RecipeViewRoute({ children }: { children: ReactNode }) {
   const { recipeId } = useParams()
-  const auth = use(AuthContext)
-  const numericId = parseApiId(recipeId)
   const recipeQuery = useRecipe(recipeId)
-  const { mutate: recordView } = useRecordRecipeView()
-  const recordedForRef = useRef<string | null>(null)
-
-  useEffect(() => {
-    if (
-      !auth?.isAuthenticated ||
-      numericId === null ||
-      !recipeQuery.isSuccess
-    ) {
-      return
-    }
-
-    const resolvedId = recipeQuery.data.id
-    if (
-      resolvedId !== String(numericId) ||
-      recordedForRef.current === resolvedId
-    ) {
-      return
-    }
-
-    recordedForRef.current = resolvedId
-    recordView(numericId)
-  }, [
-    auth?.isAuthenticated,
-    numericId,
-    recordView,
-    recipeQuery.data?.id,
-    recipeQuery.isSuccess,
-  ])
+  useRecipeViewRecorder(
+    recipeId,
+    recipeQuery.isSuccess ? recipeQuery.data.id : undefined,
+  )
 
   return <>{children}</>
+}
+
+function guest(element: ReactNode) {
+  return <GuestRoute>{element}</GuestRoute>
+}
+
+function protectedRoute(element: ReactNode) {
+  return <ProtectedRoute>{element}</ProtectedRoute>
 }
 
 function AppRouteViews() {
@@ -109,8 +96,14 @@ function AppRouteViews() {
     <Routes>
       <Route element={<SplashRoute />} path="/" />
       <Route element={<OnboardingRoute />} path="/onboarding" />
-      <Route element={<LoginScreen />} path="/login" />
-      <Route element={<RegisterScreen />} path="/register" />
+      <Route element={guest(<LoginScreen />)} path="/login" />
+      <Route element={guest(<RegisterScreen />)} path="/register" />
+      <Route element={guest(<ForgotPasswordScreen />)} path="/forgot-password" />
+      {/* Not guest-only: Profile can email a reset link to a signed-in
+          customer, who must be able to open it without being redirected. */}
+      <Route element={<ResetPasswordScreen />} path="/reset-password" />
+      <Route element={<VerifyEmailNoticeScreen />} path="/verify-email" />
+      <Route element={<VerifyEmailLinkScreen />} path="/verify-email/:id/:hash" />
       <Route element={<HomeScreen />} path="/home" />
 
       <Route element={<CameraScreen />} path="/ingredients/camera" />
@@ -151,81 +144,37 @@ function AppRouteViews() {
       />
 
       <Route element={<SearchScreen />} path="/search" />
+      <Route element={protectedRoute(<SavedRecipesScreen />)} path="/saved" />
+      <Route element={protectedRoute(<ProfileScreen />)} path="/profile" />
+      <Route element={protectedRoute(<HistoryScreen />)} path="/history" />
       <Route
-        element={
-          <ProtectedRoute>
-            <SavedRecipesScreen />
-          </ProtectedRoute>
-        }
-        path="/saved"
-      />
-      <Route
-        element={
-          <ProtectedRoute>
-            <ProfileScreen />
-          </ProtectedRoute>
-        }
-        path="/profile"
-      />
-      <Route
-        element={
-          <ProtectedRoute>
-            <HistoryScreen />
-          </ProtectedRoute>
-        }
-        path="/history"
-      />
-      <Route
-        element={
-          <ProtectedRoute>
-            <CookingPreferencesScreen />
-          </ProtectedRoute>
-        }
+        element={protectedRoute(<CookingPreferencesScreen />)}
         path="/preferences"
       />
-      <Route
-        element={
-          <ProtectedRoute>
-            <SettingsScreen />
-          </ProtectedRoute>
-        }
-        path="/settings"
-      />
+      <Route element={protectedRoute(<SettingsScreen />)} path="/settings" />
       <Route element={<AboutScreen />} path="/about" />
-      <Route
-        element={
-          <FeaturePlaceholderScreen
-            description="Notifications are not connected to a backend yet."
-            title="Notifications"
-          />
-        }
-        path="/notifications"
-      />
-      <Route
-        element={
-          <FeaturePlaceholderScreen
-            description="Password recovery is not available yet."
-            title="Forgot Password"
-          />
-        }
-        path="/forgot-password"
-      />
 
       <Route element={<Navigate replace to="/" />} path="*" />
     </Routes>
   )
 }
 
-export function AppRoutes() {
+export function AppRoutes({
+  queryClient = defaultQueryClient,
+}: {
+  queryClient?: QueryClient
+}) {
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <CookingFlowProvider>
-          <AppStateProvider>
-            <AppRouteViews />
-          </AppStateProvider>
-        </CookingFlowProvider>
-      </AuthProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <CookingFlowProvider>
+            <AppStateProvider>
+              <AppRouteViews />
+            </AppStateProvider>
+          </CookingFlowProvider>
+        </AuthProvider>
+      </ToastProvider>
     </QueryClientProvider>
   )
 }

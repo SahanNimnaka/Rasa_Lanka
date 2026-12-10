@@ -76,7 +76,7 @@ describe('frontend auth integration', () => {
     vi.restoreAllMocks()
   })
 
-  it('registers a valid account and enters the app', async () => {
+  it('registers a valid account and asks the customer to verify their email', async () => {
     const user = userEvent.setup()
     mockUnauthenticated()
 
@@ -86,9 +86,11 @@ describe('frontend auth integration', () => {
     await user.click(screen.getByRole('button', { name: 'Sign up' }))
 
     expect(
-      await screen.findByRole('heading', { name: 'Welcome, Sahan' }),
+      await screen.findByRole('heading', { name: 'Verify Your Email' }),
     ).toBeInTheDocument()
-    expect(apiMockState.authenticated).toBe(true)
+    expect(screen.getByLabelText('Email')).toHaveValue('sahan@example.com')
+    // Registration does not start a session: the email must be verified first.
+    expect(apiMockState.authenticated).toBe(false)
   })
 
   it('shows duplicate-email validation without entering the app', async () => {
@@ -134,9 +136,9 @@ describe('frontend auth integration', () => {
     await fillRegisterForm(user)
     await user.click(screen.getByRole('button', { name: 'Sign up' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'The request could not be completed. Please try again.',
-    )
+    expect(
+      await screen.findByText('The request could not be completed. Please try again.'),
+    ).toBeInTheDocument()
     expect(
       screen.queryByRole('heading', { name: 'Welcome, Sahan' }),
     ).not.toBeInTheDocument()
@@ -166,8 +168,8 @@ describe('frontend auth integration', () => {
     await fillLoginForm(user, 'wrong-password')
     await user.click(screen.getByRole('button', { name: 'Login' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'The provided credentials are incorrect.',
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The email or password is incorrect.',
     )
     expect(
       screen.queryByRole('heading', { name: 'Welcome, Sahan' }),
@@ -186,7 +188,7 @@ describe('frontend auth integration', () => {
     await fillLoginForm(user)
     await user.click(screen.getByRole('button', { name: 'Login' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent(
+    expect(await screen.findByRole('alert')).toHaveTextContent(
       'The request could not be completed. Please try again.',
     )
     expect(
@@ -298,7 +300,7 @@ describe('frontend auth integration', () => {
 
       async function expireSession() {
         try {
-          await apiClient.get('/recipes')
+          await apiClient.get('/saved-recipes')
         } catch {
           expect(apiMockState.authenticated).toBe(false)
         }
@@ -345,5 +347,46 @@ describe('frontend auth integration', () => {
       )
     })
     expect(await screen.findByText('Login page')).toBeInTheDocument()
+  })
+
+  it('tells the customer their session ended when a request returns 401', async () => {
+    const user = userEvent.setup()
+
+    function ExpireControl() {
+      return (
+        <button
+          onClick={() => {
+            apiMockState.authenticated = false
+            void apiClient.get('/saved-recipes').catch(() => undefined)
+          }}
+          type="button"
+        >
+          Expire session
+        </button>
+      )
+    }
+
+    render(
+      <MemoryRouter initialEntries={['/profile']}>
+        <AppRoutes />
+        <ExpireControl />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Profile' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Expire session' }))
+
+    expect(
+      await screen.findByText('Your session has ended. Please log in again to continue.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Welcome Back' })).toBeInTheDocument()
+  })
+
+  it('sends a signed-in customer away from guest-only pages', async () => {
+    renderApp('/login')
+
+    expect(
+      await screen.findByRole('heading', { name: 'Welcome, Sahan' }),
+    ).toBeInTheDocument()
   })
 })

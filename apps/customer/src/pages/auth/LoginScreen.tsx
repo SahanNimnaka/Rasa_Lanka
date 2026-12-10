@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { Mail } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { AuthFormStatus } from '../../components/auth/AuthFormStatus'
 import { AuthPlaceholderPanel } from '../../components/auth/AuthPlaceholderPanel'
 import { PasswordInput } from '../../components/auth/PasswordInput'
 import { MobileScreen } from '../../components/layout/MobileScreen'
@@ -11,16 +12,21 @@ import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { useAuth } from '../../context/authStore'
 import { toApiError } from '../../services/api'
+import { isEmailNotVerifiedError } from '../../services/authService'
 import { loginSchema, type LoginValues } from '../../services/validation'
 import { getPostAuthPath } from '../../utils/authRedirect'
-import { cn } from '../../utils/cn'
+
+interface LoginRouteState {
+  notice?: string
+}
 
 export function LoginScreen() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { login } = useAuth()
-  const [status, setStatus] = useState('')
-  const [statusTone, setStatusTone] = useState<'error' | 'info'>('error')
+  const { login, sessionExpired } = useAuth()
+  const notice = (location.state as LoginRouteState | null)?.notice
+  const [errorMessage, setErrorMessage] = useState('')
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null)
   const {
     formState: { errors, isSubmitting },
     handleSubmit,
@@ -32,13 +38,19 @@ export function LoginScreen() {
   })
 
   async function handleValidSubmit(values: LoginValues) {
-    setStatus('')
-    setStatusTone('error')
+    setErrorMessage('')
+    setUnverifiedEmail(null)
+    const email = values.email.trim()
 
     try {
-      await login({ email: values.email.trim(), password: values.password })
+      await login({ email, password: values.password })
       navigate(getPostAuthPath(location), { replace: true })
     } catch (error) {
+      if (isEmailNotVerifiedError(error)) {
+        setUnverifiedEmail(email)
+        return
+      }
+
       const apiError = toApiError(error)
       const details = apiError.details
       let fieldErrorShown = false
@@ -53,16 +65,15 @@ export function LoginScreen() {
       }
 
       if (!fieldErrorShown) {
-        setStatus(apiError.message)
+        setErrorMessage(
+          apiError.status === 429
+            ? 'Too many login attempts. Please wait a minute and try again.'
+            : apiError.status === 401
+              ? 'The email or password is incorrect.'
+              : apiError.message,
+        )
       }
     }
-  }
-
-  function showUnavailable(provider: string) {
-    setStatusTone('info')
-    setStatus(
-      `${provider} sign-in is unavailable until its OAuth provider is configured.`,
-    )
   }
 
   return (
@@ -83,6 +94,17 @@ export function LoginScreen() {
         <p className="mt-1.5 text-sm text-secondary-text">
           Log in to discover your next meal.
         </p>
+
+        {sessionExpired && !notice && (
+          <AuthFormStatus className="mt-5" tone="info">
+            Your session has ended. Please log in again to continue.
+          </AuthFormStatus>
+        )}
+        {notice && (
+          <AuthFormStatus className="mt-5" tone="success">
+            {notice}
+          </AuthFormStatus>
+        )}
 
         <form
           className="mt-7 grid gap-5"
@@ -126,36 +148,35 @@ export function LoginScreen() {
             </div>
           </div>
 
+          {unverifiedEmail && (
+            <AuthFormStatus tone="error">
+              Your email address has not been verified yet. Open the link in
+              the verification email, then log in.{' '}
+              <Button
+                className="min-h-7 px-1 text-sm font-semibold underline"
+                onClick={() =>
+                  navigate('/verify-email', { state: { email: unverifiedEmail } })
+                }
+                size="sm"
+                variant="ghost"
+              >
+                Resend verification email
+              </Button>
+            </AuthFormStatus>
+          )}
+          {errorMessage && (
+            <AuthFormStatus tone="error">{errorMessage}</AuthFormStatus>
+          )}
+
           <Button
             className="h-12 w-full text-sm"
             disabled={isSubmitting}
             size="lg"
             type="submit"
           >
-            Login
+            {isSubmitting ? 'Signing in…' : 'Login'}
           </Button>
         </form>
-
-        <p className="mt-6 text-center text-sm text-secondary-text">
-          or continue with
-        </p>
-
-        <div className="mt-3 grid gap-3">
-          <Button
-            className="h-12 w-full px-2 text-xs"
-            onClick={() => showUnavailable('Google')}
-            variant="secondary"
-          >
-            Google sign-in
-          </Button>
-          <Button
-            className="h-12 w-full px-2 text-xs"
-            onClick={() => showUnavailable('Apple')}
-            variant="secondary"
-          >
-            Apple sign-in
-          </Button>
-        </div>
 
         <p className="mt-9 text-center text-sm text-dark-text">
           Don&apos;t have an account?{' '}
@@ -168,23 +189,6 @@ export function LoginScreen() {
             Sign up
           </Button>
         </p>
-
-        {(status || isSubmitting) && (
-          <p
-            aria-live="polite"
-            className={cn(
-              'mt-3 text-center text-sm',
-              isSubmitting
-                ? 'text-muted'
-                : statusTone === 'error'
-                  ? 'text-chilli-red'
-                  : 'text-forest-green',
-            )}
-            role="status"
-          >
-            {isSubmitting ? 'Signing in…' : status}
-          </p>
-        )}
 
         <AuthPlaceholderPanel onOpenHome={() => navigate('/home')} />
       </section>

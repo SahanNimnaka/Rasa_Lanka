@@ -1,141 +1,140 @@
-import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { InternalAxiosRequestConfig } from 'axios'
 import {
+  canonicalCategoryDtos,
+  laravelPage,
   paginatedEnvelope,
-  recipeCategoryDto,
   recipeSummaryDto,
+  resourceEnvelope,
 } from '../../test/queryFixtures'
 import {
-  createQueryWrapper,
   makeAxiosError,
   makeAxiosResponse,
   setApiAdapter,
 } from '../../test/queryTestUtils'
+import { guestAuth, renderPage } from '../../test/pageTestUtils'
 import type { RecipeSummaryDto } from '../../types/apiRecipes'
 import { HomeScreen } from './HomeScreen'
 
-function apiRecipe(overrides: Partial<RecipeSummaryDto> = {}): RecipeSummaryDto {
-  return { ...recipeSummaryDto, ...overrides }
-}
-
-function RecipeDestination() {
-  const { recipeId } = useParams()
-  return <p>Recipe destination {recipeId}</p>
-}
-
-function renderHome() {
-  const wrapper = createQueryWrapper()
-  return render(
-    <MemoryRouter initialEntries={['/home']}>
-      <Routes>
-        <Route element={<HomeScreen />} path="/home" />
-        <Route element={<p>Camera destination</p>} path="/ingredients/camera" />
-        <Route element={<p>Upload destination</p>} path="/ingredients/upload" />
-        <Route element={<p>Search destination</p>} path="/search" />
-        <Route element={<p>Saved destination</p>} path="/saved" />
-        <Route element={<p>Profile destination</p>} path="/profile" />
-        <Route element={<RecipeDestination />} path="/recipes/:recipeId" />
-      </Routes>
-    </MemoryRouter>,
-    { wrapper },
-  )
-}
-
-function mockApi(recipes: RecipeSummaryDto[]) {
+function serve(recipes: RecipeSummaryDto[] = [recipeSummaryDto], failRecipes = 0) {
+  const calls: InternalAxiosRequestConfig[] = []
+  let failures = failRecipes
   setApiAdapter(async (config) => {
+    calls.push(config)
+    if (config.url === '/categories') {
+      return makeAxiosResponse(config, resourceEnvelope(canonicalCategoryDtos))
+    }
     if (config.url === '/recipes') {
-      return makeAxiosResponse(config, paginatedEnvelope(recipes))
+      if (failures-- > 0) {
+        throw makeAxiosError(config, 500, 'internal_error', 'Recipes offline.')
+      }
+      return makeAxiosResponse(config, laravelPage(recipes))
     }
-    if (config.url === '/recipe-categories') {
-      return makeAxiosResponse(config, paginatedEnvelope([recipeCategoryDto]))
-    }
-    throw new Error(`Unexpected request: ${config.url}`)
+    return makeAxiosResponse(config, paginatedEnvelope([]))
   })
+  return calls
+}
+
+function renderHome(auth = {}) {
+  return renderPage(<HomeScreen />, { path: '/home', auth })
 }
 
 describe('HomeScreen', () => {
-  it('loads and renders Laravel recipes with their real metadata', async () => {
-    mockApi([
-      apiRecipe(),
-      apiRecipe({
-        id: 12,
-        name: 'Pol Sambol',
-        recipe_category_id: null,
-        recipe_category: undefined,
-        total_time_minutes: null,
-        region: null,
-        main_ingredient: null,
-      }),
-    ])
-
+  it('greets the signed-in customer by first name', async () => {
+    serve()
     renderHome()
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading recipes...')
+    expect(screen.getByRole('heading', { name: 'Welcome, Sahan' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Log in' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /notifications/i })).not.toBeInTheDocument()
+  })
+
+  it('greets guests without a name and offers login', async () => {
+    serve()
+    const user = userEvent.setup()
+    renderHome(guestAuth)
+
+    expect(screen.getByRole('heading', { name: 'Welcome' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Log in' }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/login')
+  })
+
+  it('loads recipes from the API with real metadata only', async () => {
+    const calls = serve()
+    renderHome()
+
     expect(
-      await screen.findByRole('heading', {
-        name: 'Sri Lankan Parippu Curry',
-      }),
+      await screen.findByRole('heading', { name: 'Sri Lankan Parippu Curry' }),
     ).toBeInTheDocument()
-    expect(
-      screen.getByRole('heading', { name: 'Pol Sambol' }),
-    ).toBeInTheDocument()
-    expect(screen.getByText('Parippu')).toBeInTheDocument()
     expect(screen.getByText('35 min')).toBeInTheDocument()
-    expect(screen.queryByText('4.8')).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole('img', { name: 'Dhal Curry' }),
-    ).not.toBeInTheDocument()
-  })
-
-  it('shows an empty state when the API returns no recipes', async () => {
-    mockApi([])
-
-    renderHome()
-
-    expect(
-      await screen.findByText('No recipes are available yet.'),
-    ).toBeInTheDocument()
-  })
-
-  it('shows an error state when the API request fails', async () => {
-    setApiAdapter(async (config) => {
-      throw makeAxiosError(config, 500, 'SERVER_ERROR', 'Backend unavailable')
+    expect(calls.find((call) => call.url === '/recipes')?.params).toEqual({
+      page: 1,
+      per_page: 4,
     })
+    expect(screen.queryByText(/popular|rating/i)).not.toBeInTheDocument()
+  })
 
+  it('browses the six canonical categories', async () => {
+    serve()
+    const user = userEvent.setup()
     renderHome()
 
+    const list = await screen.findByRole('list', { name: 'Recipe categories' })
+    expect(within(list).getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Brinjal',
+      'Chicken',
+      'Jackfruit',
+      'Parippu',
+      'Potato',
+      'Pumpkin',
+    ])
+    await user.click(within(list).getByRole('button', { name: 'Jackfruit' }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/search?category=jackfruit')
+  })
+
+  it('shows an empty state when no recipes are published', async () => {
+    serve([])
+    renderHome()
+
+    expect(await screen.findByText('No recipes are available yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'See all' })).not.toBeInTheDocument()
+  })
+
+  it('shows an error and retries', async () => {
+    serve([recipeSummaryDto], 1)
+    const user = userEvent.setup()
+    renderHome()
+
+    expect(await screen.findByText('Recipes offline.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(
-      await screen.findByText('Recipes could not be loaded.'),
-    ).toBeInTheDocument()
-    expect(screen.getByText('Backend unavailable')).toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: 'Try again' }),
+      await screen.findByRole('heading', { name: 'Sri Lankan Parippu Curry' }),
     ).toBeInTheDocument()
   })
 
-  it('navigates to recipe details using the backend ID', async () => {
-    mockApi([apiRecipe()])
+  it('opens recipe details using the backend ID', async () => {
+    serve()
     const user = userEvent.setup()
-
     renderHome()
 
-    await user.click(
-      await screen.findByRole('button', {
-        name: /Sri Lankan Parippu Curry/,
-      }),
-    )
-    expect(screen.getByText('Recipe destination 11')).toBeInTheDocument()
+    await user.click(await screen.findByRole('heading', { name: 'Sri Lankan Parippu Curry' }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/recipes/11')
   })
 
-  it('keeps other home navigation intact', async () => {
-    mockApi([apiRecipe()])
+  it.each([
+    ['Scan Ingredients', '/ingredients/camera'],
+    ['Upload Image', '/ingredients/upload'],
+    ['Find Recipes', '/search'],
+    ['Saved Recipes', '/saved'],
+    ['History', '/history'],
+  ])('navigates from %s', async (label, path) => {
+    serve()
     const user = userEvent.setup()
-
     renderHome()
 
-    await user.click(screen.getByRole('button', { name: /Scan Ingredients/ }))
-    expect(screen.getByText('Camera destination')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: new RegExp(`^${label}`) }))
+    expect(screen.getByTestId('location')).toHaveTextContent(path)
   })
 })

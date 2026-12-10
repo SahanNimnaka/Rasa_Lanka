@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { Mail, UserRound } from 'lucide-react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { PasswordInput } from '../../components/auth/PasswordInput'
 import { useNavigateBack } from '../../hooks/useNavigateBack'
 import { MobileScreen } from '../../components/layout/MobileScreen'
@@ -12,12 +12,10 @@ import { Input } from '../../components/ui/Input'
 import { useAuth } from '../../context/authStore'
 import { toApiError } from '../../services/api'
 import { registerSchema, type RegisterValues } from '../../services/validation'
-import { getPostAuthPath } from '../../utils/authRedirect'
 import { cn } from '../../utils/cn'
 
 export function RegisterScreen() {
   const navigate = useNavigate()
-  const location = useLocation()
   const goBack = useNavigateBack('/login')
   const { register: registerUser } = useAuth()
   const [status, setStatus] = useState('')
@@ -43,13 +41,19 @@ export function RegisterScreen() {
     setStatusTone('error')
 
     try {
+      const email = values.email.trim()
       await registerUser({
         name: values.fullName.trim(),
-        email: values.email.trim(),
+        email,
         password: values.password,
         password_confirmation: values.confirmPassword,
       })
-      navigate(getPostAuthPath(location), { replace: true })
+      // The backend emails a verification link and does not sign the
+      // customer in until the address is verified.
+      navigate('/verify-email', {
+        replace: true,
+        state: { email, registered: true },
+      })
     } catch (error) {
       const apiError = toApiError(error)
       const details = apiError.details
@@ -70,7 +74,11 @@ export function RegisterScreen() {
       }
 
       if (!fieldErrorShown) {
-        setStatus(apiError.message)
+        setStatus(
+          apiError.status === 429
+            ? 'Too many sign-up attempts. Please wait a minute and try again.'
+            : apiError.message,
+        )
       }
     }
   }

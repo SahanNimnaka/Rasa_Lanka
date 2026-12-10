@@ -13,7 +13,7 @@ export const onboardingSteps: OnboardingStepData[] = [
     id: 'identify-ingredients',
     title: 'Identify Ingredients',
     description:
-      'Point your camera at ingredients. AI helps identify what you have for your next meal.',
+      'Snap or upload a photo of your ingredients, then pick what you have from our ingredient list.',
     image: '/images/ingredients/red-lentils.jpg',
     imageAlt: 'Red lentils ready to be identified with a camera',
     actionLabel: 'Next',

@@ -8,25 +8,10 @@ import {
   itemEnvelope,
   paginatedEnvelope,
   recipeDetailDto,
-  recipeSummaryDto,
+  recipeHistoryEntryDto,
+  resourceEnvelope,
 } from './test/queryFixtures'
 import { makeAxiosResponse, setApiAdapter } from './test/queryTestUtils'
-import type { RecipeViewDto } from './types/apiUserRecipes'
-
-function apiViewDto(): RecipeViewDto {
-  return {
-    id: 1,
-    recipe_id: 11,
-    recipe: {
-      ...recipeSummaryDto,
-      id: 11,
-      name: 'Sri Lankan Parippu Curry',
-    },
-    viewed_at: '2026-11-21T08:00:00.000000Z',
-    created_at: '2026-11-21T08:00:00.000000Z',
-    updated_at: '2026-11-21T08:00:00.000000Z',
-  }
-}
 
 function renderRoutes(initialEntry: string) {
   return render(
@@ -47,16 +32,16 @@ describe('Screens 16–23 routes', () => {
       const url = config.url ?? ''
 
       if (method === 'get' && url === '/recipes/11') {
-        return makeAxiosResponse(config, itemEnvelope(recipeDetailDto))
+        return makeAxiosResponse(config, resourceEnvelope(recipeDetailDto))
       }
       if (method === 'get' && url === '/saved-recipes') {
         return makeAxiosResponse(config, paginatedEnvelope([]))
       }
       if (method === 'get' && url === '/recipe-history') {
-        return makeAxiosResponse(config, paginatedEnvelope([apiViewDto()]))
+        return makeAxiosResponse(config, paginatedEnvelope([recipeHistoryEntryDto]))
       }
       if (method === 'post' && url === '/recipe-history') {
-        return makeAxiosResponse(config, itemEnvelope(apiViewDto()))
+        return makeAxiosResponse(config, itemEnvelope(recipeHistoryEntryDto))
       }
       return mockApiAdapter(config)
     })

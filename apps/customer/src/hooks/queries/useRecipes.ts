@@ -1,4 +1,9 @@
-import { skipToken, useQueries, useQuery } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  skipToken,
+  useQueries,
+  useQuery,
+} from '@tanstack/react-query'
 import type { ApiError } from '../../services/api'
 import { getRecipe, listRecipes } from '../../services/api/recipeApiService'
 import {
@@ -24,7 +29,8 @@ export function useRecipes(params: RecipeListParams = {}) {
     ApiListResult<RecipeSummaryViewModel>
   >({
     queryKey: queryKeys.recipes.list(params),
-    queryFn: () => listRecipes(params),
+    queryFn: ({ signal }) => listRecipes(params, signal),
+    placeholderData: keepPreviousData,
     select: (result) => ({
       ...result,
       data: result.data.map(mapRecipeSummary),
@@ -40,8 +46,8 @@ export function useRecipe(id: RecipeIdInput) {
       recipeId === null
         ? queryKeys.recipes.invalidDetail()
         : queryKeys.recipes.detail(recipeId),
-    queryFn: recipeId === null ? skipToken : () => getRecipe(recipeId),
-    enabled: recipeId !== null,
+    queryFn:
+      recipeId === null ? skipToken : ({ signal }) => getRecipe(recipeId, signal),
     select: mapRecipeDetail,
   })
 }
@@ -53,7 +59,7 @@ export interface RecipeDetailsResult {
   isError: boolean
 }
 
-/** Loads detail records for an API-backed candidate list using shared query keys. */
+/** Loads detail records for a candidate list using the shared detail keys. */
 export function useRecipeDetails(ids: RecipeIdInput[]): RecipeDetailsResult {
   const recipeIds = [
     ...new Set(
@@ -63,25 +69,25 @@ export function useRecipeDetails(ids: RecipeIdInput[]): RecipeDetailsResult {
     ),
   ]
 
-  const results = useQueries({
+  return useQueries({
     queries: recipeIds.map((id) => ({
       queryKey: queryKeys.recipes.detail(id),
-      queryFn: () => getRecipe(id),
+      queryFn: ({ signal }: { signal: AbortSignal }) => getRecipe(id, signal),
       select: mapRecipeDetail,
     })),
+    combine: (results) => {
+      const details = new Map<string, RecipeDetailViewModel>()
+      for (const result of results) {
+        if (result.data) {
+          details.set(result.data.id, result.data)
+        }
+      }
+      return {
+        data: details,
+        isPending: results.some((result) => result.isPending),
+        isFetching: results.some((result) => result.isFetching),
+        isError: results.some((result) => result.isError),
+      }
+    },
   })
-
-  const details = new Map<string, RecipeDetailViewModel>()
-  for (const result of results) {
-    if (result.data) {
-      details.set(result.data.id, result.data)
-    }
-  }
-
-  return {
-    data: details,
-    isPending: results.some((result) => result.isPending),
-    isFetching: results.some((result) => result.isFetching),
-    isError: results.some((result) => result.isError),
-  }
 }

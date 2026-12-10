@@ -1,217 +1,194 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
-import { ApiError } from '../../services/api'
-import type { PaginatedApiEnvelope } from '../../types/api'
+import type { InternalAxiosRequestConfig } from 'axios'
+import { describe, expect, it } from 'vitest'
+import { queryKeys } from '../../services/queries/queryKeys'
 import {
   itemEnvelope,
   paginatedEnvelope,
-  recipeSummaryDto,
   savedRecipeDto,
 } from '../../test/queryFixtures'
 import {
-  createQueryWrapper,
+  createProvidersWrapper,
   createTestQueryClient,
   makeAxiosError,
   makeAxiosResponse,
   setApiAdapter,
 } from '../../test/queryTestUtils'
 import {
-  useSaveRecipe,
+  fetchAllSavedRecipeIds,
+  useSavedRecipeIds,
   useSavedRecipes,
-  useUnsaveRecipe,
 } from './useSavedRecipes'
+import { useToggleSavedRecipe } from './useToggleSavedRecipe'
 
-function pageEnvelope<T>(
-  items: T[],
-  page: number,
-  hasNext: boolean,
-): PaginatedApiEnvelope<T> {
-  const envelope = paginatedEnvelope(items)
-
-  return {
-    ...envelope,
-    links: {
-      ...envelope.links,
-      next: hasNext
-        ? `http://localhost/api/v1/saved-recipes?page=${page + 1}`
-        : null,
-    },
-    meta: {
-      ...envelope.meta,
-      pagination: {
-        ...envelope.meta.pagination,
-        current_page: page,
-      },
-    },
-  }
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((done) => {
+    resolve = done
+  })
+  return { promise, resolve }
 }
 
 describe('useSavedRecipes', () => {
-  it('loads mapped saved recipes, shares the cache, and appends page 2', async () => {
-    const wrapper = createQueryWrapper(createTestQueryClient())
-    const secondSavedRecipeDto = {
-      ...savedRecipeDto,
-      id: 43,
-      created_at: '2026-11-20T11:15:00+00:00',
-      updated_at: '2026-11-20T11:15:00+00:00',
-    }
-    const adapter = vi.fn(
-      async (config: Parameters<typeof makeAxiosResponse>[0]) => {
-        const page = Number(config.params?.page ?? 1)
-        return makeAxiosResponse(
-          config,
-          pageEnvelope(
-            [page === 1 ? savedRecipeDto : secondSavedRecipeDto],
-            page,
-            page === 1,
-          ),
-        )
-      },
-    )
-    setApiAdapter(adapter)
-
-    const first = renderHook(() => useSavedRecipes(), { wrapper })
-    const second = renderHook(() => useSavedRecipes(), { wrapper })
-
-    await waitFor(() => {
-      expect(first.result.current.data?.pages[0].data[0].id).toBe('42')
-      expect(second.result.current.data?.pages[0].data[0].id).toBe('42')
-    })
-
-    expect(adapter).toHaveBeenCalledTimes(1)
-    expect(adapter.mock.calls[0][0].url).toBe('/saved-recipes')
-    expect(adapter.mock.calls[0][0].params).toEqual({ page: 1 })
-
-    const firstItem = first.result.current.data?.pages[0].data[0]
-    expect(firstItem).toMatchObject({
-      id: '42',
-      recipeId: '11',
-      savedAt: '2026-11-20T10:15:00+00:00',
-      updatedAt: '2026-11-20T10:15:00+00:00',
-    })
-    expect(firstItem?.recipe).toMatchObject({
-      id: '11',
-      recipeCode: 'PAR-001',
-      name: 'Sri Lankan Parippu Curry',
-      durationMinutes: 35,
-      yieldPeople: '2.50',
-    })
-    expect(first.result.current.data?.pages[0].pagination.current_page).toBe(1)
-    expect(first.result.current.data?.pageParams).toEqual([1])
-    expect(first.result.current.hasNextPage).toBe(true)
-
-    await act(async () => {
-      await first.result.current.fetchNextPage()
-    })
-
-    await waitFor(() => {
-      expect(first.result.current.data?.pages).toHaveLength(2)
-    })
-
-    expect(adapter).toHaveBeenCalledTimes(2)
-    expect(adapter.mock.calls[1][0].params).toEqual({ page: 2 })
-    expect(first.result.current.data?.pages[1].data[0].id).toBe('43')
-    expect(first.result.current.data?.pageParams).toEqual([1, 2])
-    expect(first.result.current.hasNextPage).toBe(false)
-  })
-
-  it('refetches saved recipes after save and unsave mutations', async () => {
-    const wrapper = createQueryWrapper()
-    let listRequests = 0
-
+  it('loads mapped saved recipes and appends the next page', async () => {
     setApiAdapter(async (config) => {
-      if ((config.method ?? 'get').toLowerCase() !== 'get') {
-        return makeAxiosResponse(config, itemEnvelope(savedRecipeDto), 201)
-      }
-
-      listRequests += 1
+      const page = Number(config.params?.page ?? 1)
       return makeAxiosResponse(
         config,
-        paginatedEnvelope([{ ...savedRecipeDto, id: 200 + listRequests }]),
+        paginatedEnvelope([{ ...savedRecipeDto, id: page === 1 ? 11 : 12 }], {
+          currentPage: page,
+          lastPage: 2,
+        }),
       )
     })
 
-    const { result } = renderHook(
-      () => ({
-        recipes: useSavedRecipes(),
-        save: useSaveRecipe(),
-        unsave: useUnsaveRecipe(),
+    const { result } = renderHook(() => useSavedRecipes(), {
+      wrapper: createProvidersWrapper(),
+    })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data?.pages[0].data[0].recipeId).toBe('11')
+    expect(result.current.hasNextPage).toBe(true)
+
+    await act(() => result.current.fetchNextPage())
+    await waitFor(() => expect(result.current.data?.pages).toHaveLength(2))
+    expect(result.current.data?.pages[1].data[0].recipeId).toBe('12')
+  })
+
+  it('does not request saved recipes for guests', () => {
+    let calls = 0
+    setApiAdapter(async (config) => {
+      calls += 1
+      return makeAxiosResponse(config, paginatedEnvelope([]))
+    })
+    const { result } = renderHook(() => useSavedRecipes(), {
+      wrapper: createProvidersWrapper({
+        auth: { isAuthenticated: false, status: 'unauthenticated', user: null },
       }),
-      { wrapper },
+    })
+    expect(result.current.fetchStatus).toBe('idle')
+    expect(calls).toBe(0)
+  })
+})
+
+describe('fetchAllSavedRecipeIds', () => {
+  it('collects ids across every page', async () => {
+    setApiAdapter(async (config) => {
+      const page = Number(config.params?.page ?? 1)
+      return makeAxiosResponse(
+        config,
+        paginatedEnvelope([{ ...savedRecipeDto, id: page * 10 }], {
+          currentPage: page,
+          lastPage: 3,
+        }),
+      )
+    })
+    await expect(fetchAllSavedRecipeIds()).resolves.toEqual(['10', '20', '30'])
+  })
+})
+
+describe('useToggleSavedRecipe', () => {
+  it('saves optimistically and prevents duplicate requests while pending', async () => {
+    const queryClient = createTestQueryClient()
+    const posts: InternalAxiosRequestConfig[] = []
+    const pendingSave = deferred<void>()
+    setApiAdapter(async (config) => {
+      if (config.method === 'post') {
+        posts.push(config)
+        await pendingSave.promise
+        return makeAxiosResponse(config, itemEnvelope(savedRecipeDto), 201)
+      }
+      return makeAxiosResponse(config, paginatedEnvelope([]))
+    })
+
+    const { result } = renderHook(
+      () => ({ toggle: useToggleSavedRecipe(), ids: useSavedRecipeIds() }),
+      { wrapper: createProvidersWrapper({ queryClient }) },
     )
+    await waitFor(() => expect(result.current.ids.isSuccess).toBe(true))
 
-    await waitFor(() => {
-      expect(result.current.recipes.isSuccess).toBe(true)
+    let first!: Promise<unknown>
+    let second!: Promise<unknown>
+    act(() => {
+      first = result.current.toggle.toggle('11', 'Parippu')
     })
-    expect(listRequests).toBe(1)
-    expect(result.current.recipes.data?.pages[0].data[0].id).toBe('201')
+    await waitFor(() => expect(result.current.toggle.isPending('11')).toBe(true))
+    await waitFor(() => expect(result.current.toggle.isSaved('11')).toBe(true))
 
-    await act(async () => {
-      await result.current.save.mutateAsync(recipeSummaryDto.id)
+    act(() => {
+      second = result.current.toggle.toggle('11', 'Parippu')
     })
+    await expect(second).resolves.toBe('ignored')
 
-    await waitFor(() => {
-      expect(result.current.recipes.data?.pages[0].data[0].id).toBe('202')
-    })
-    expect(result.current.save.isSuccess).toBe(true)
-
-    await act(async () => {
-      await result.current.unsave.mutateAsync(savedRecipeDto.id)
-    })
-
-    await waitFor(() => {
-      expect(result.current.recipes.data?.pages[0].data[0].id).toBe('203')
-    })
-    expect(result.current.unsave.isSuccess).toBe(true)
-    expect(listRequests).toBe(3)
+    pendingSave.resolve()
+    await expect(first).resolves.toBe('saved')
+    expect(posts).toHaveLength(1)
+    await waitFor(() => expect(result.current.toggle.isPending('11')).toBe(false))
   })
 
-  it('propagates query API errors as ApiError', async () => {
-    const wrapper = createQueryWrapper()
-
+  it('rolls back when the API rejects the save', async () => {
+    const queryClient = createTestQueryClient()
     setApiAdapter(async (config) => {
-      throw makeAxiosError(config, 503, 'SERVICE_UNAVAILABLE', 'Backend unavailable')
+      if (config.method === 'post') {
+        throw makeAxiosError(config, 500, 'internal_server_error', 'Boom')
+      }
+      return makeAxiosResponse(config, paginatedEnvelope([]))
     })
 
-    const { result } = renderHook(() => useSavedRecipes(), { wrapper })
+    const { result } = renderHook(() => useToggleSavedRecipe(), {
+      wrapper: createProvidersWrapper({ queryClient }),
+    })
+    await waitFor(() => expect(result.current.isReady).toBe(true))
 
-    await waitFor(() => {
-      expect(result.current.isError).toBe(true)
+    let outcome: unknown
+    await act(async () => {
+      outcome = await result.current.toggle('11', 'Parippu')
     })
 
-    expect(result.current.error).toBeInstanceOf(ApiError)
-    expect(result.current.error).toMatchObject({
-      status: 503,
-      code: 'SERVICE_UNAVAILABLE',
-      message: 'Backend unavailable',
-    })
+    expect(outcome).toBe('failed')
+    expect(result.current.isSaved('11')).toBe(false)
+    expect(queryClient.getQueryData(queryKeys.savedRecipes.ids())).toEqual([])
   })
 
-  it('propagates mutation API errors as ApiError', async () => {
-    const wrapper = createQueryWrapper()
-
+  it('unsaves a saved recipe with DELETE /saved-recipes/{recipe}', async () => {
+    const deletes: string[] = []
     setApiAdapter(async (config) => {
-      if ((config.method ?? 'get').toLowerCase() === 'post') {
-        throw makeAxiosError(config, 422, 'VALIDATION_ERROR', 'Already saved')
+      if (config.method === 'delete') {
+        deletes.push(config.url ?? '')
+        return makeAxiosResponse(config, itemEnvelope(null))
       }
       return makeAxiosResponse(config, paginatedEnvelope([savedRecipeDto]))
     })
 
-    const { result } = renderHook(() => useSaveRecipe(), { wrapper })
+    const { result } = renderHook(() => useToggleSavedRecipe(), {
+      wrapper: createProvidersWrapper(),
+    })
+    await waitFor(() => expect(result.current.isSaved('11')).toBe(true))
 
+    let outcome: unknown
     await act(async () => {
-      await result.current.mutateAsync(recipeSummaryDto.id).catch(() => undefined)
+      outcome = await result.current.toggle('11', 'Parippu')
+    })
+    expect(outcome).toBe('removed')
+    expect(deletes).toEqual(['/saved-recipes/11'])
+  })
+
+  it('asks guests to log in instead of calling the API', async () => {
+    let calls = 0
+    setApiAdapter(async (config) => {
+      calls += 1
+      return makeAxiosResponse(config, paginatedEnvelope([]))
+    })
+    const { result } = renderHook(() => useToggleSavedRecipe(), {
+      wrapper: createProvidersWrapper({
+        auth: { isAuthenticated: false, status: 'unauthenticated', user: null },
+      }),
     })
 
-    await waitFor(() => {
-      expect(result.current.isError).toBe(true)
+    let outcome: unknown
+    await act(async () => {
+      outcome = await result.current.toggle('11', 'Parippu')
     })
-
-    expect(result.current.error).toBeInstanceOf(ApiError)
-    expect(result.current.error).toMatchObject({
-      status: 422,
-      code: 'VALIDATION_ERROR',
-      message: 'Already saved',
-    })
+    expect(outcome).toBe('login-required')
+    expect(calls).toBe(0)
   })
 })
