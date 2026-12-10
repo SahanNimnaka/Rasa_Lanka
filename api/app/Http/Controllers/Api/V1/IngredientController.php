@@ -8,18 +8,21 @@ use App\Http\Requests\Ingredient\UpdateIngredientRequest;
 use App\Http\Resources\IngredientResource;
 use App\Models\AdminActivityLog;
 use App\Models\Ingredient;
+use App\Support\CaseInsensitiveSearch;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class IngredientController extends Controller
 {
     public function index(Request $request)
     {
         $query = Ingredient::query();
-        if ($request->filled('search')) {
-            $term = $request->string('search');
-            $query->where('canonical_name', 'like', "%{$term}%")
-                ->orWhere('normalized_name', 'like', "%{$term}%");
+
+        $term = trim((string) $request->input('search', ''));
+        if ($term !== '') {
+            CaseInsensitiveSearch::apply($query, 'canonical_name', $term);
         }
+
         $ingredients = $query->orderBy('canonical_name')->paginate(min((int) $request->input('per_page', 15), 100));
 
         return IngredientResource::collection($ingredients);
@@ -33,15 +36,24 @@ class IngredientController extends Controller
     public function store(StoreIngredientRequest $request)
     {
         $this->authorize('create', Ingredient::class);
-        $ingredient = Ingredient::create($request->validated());
 
-        AdminActivityLog::create([
-            'actor_id' => auth()->id(),
-            'action' => 'ingredient.create',
-            'target_type' => 'ingredient',
-            'target_id' => (string) $ingredient->id,
-            'context' => ['canonical_name' => $ingredient->canonical_name, 'normalized_name' => $ingredient->normalized_name],
-        ]);
+        $data = $request->validated();
+
+        $ingredient = DB::transaction(function () use ($data): Ingredient {
+            $ingredient = Ingredient::query()->create([
+                ...$data,
+                'normalized_name' => Ingredient::normalizeName($data['canonical_name']),
+            ]);
+            AdminActivityLog::create([
+                'actor_id' => auth()->id(),
+                'action' => 'ingredient.create',
+                'target_type' => 'ingredient',
+                'target_id' => (string) $ingredient->id,
+                'context' => ['canonical_name' => $ingredient->canonical_name, 'normalized_name' => $ingredient->normalized_name],
+            ]);
+
+            return $ingredient;
+        });
 
         return (new IngredientResource($ingredient))->response()->setStatusCode(201);
     }
@@ -49,15 +61,23 @@ class IngredientController extends Controller
     public function update(UpdateIngredientRequest $request, Ingredient $ingredient)
     {
         $this->authorize('update', $ingredient);
-        $ingredient->update($request->validated());
 
-        AdminActivityLog::create([
-            'actor_id' => auth()->id(),
-            'action' => 'ingredient.update',
-            'target_type' => 'ingredient',
-            'target_id' => (string) $ingredient->id,
-            'context' => ['canonical_name' => $ingredient->canonical_name],
-        ]);
+        $data = $request->validated();
+
+        if (array_key_exists('canonical_name', $data)) {
+            $data['normalized_name'] = Ingredient::normalizeName($data['canonical_name']);
+        }
+
+        DB::transaction(function () use ($data, $ingredient): void {
+            $ingredient->update($data);
+            AdminActivityLog::create([
+                'actor_id' => auth()->id(),
+                'action' => 'ingredient.update',
+                'target_type' => 'ingredient',
+                'target_id' => (string) $ingredient->id,
+                'context' => ['canonical_name' => $ingredient->canonical_name],
+            ]);
+        });
 
         return new IngredientResource($ingredient->fresh());
     }
@@ -66,15 +86,28 @@ class IngredientController extends Controller
     {
         $this->authorize('delete', $ingredient);
 
-        AdminActivityLog::create([
-            'actor_id' => auth()->id(),
-            'action' => 'ingredient.delete',
-            'target_type' => 'ingredient',
-            'target_id' => (string) $ingredient->id,
-            'context' => ['canonical_name' => $ingredient->canonical_name],
-        ]);
+        if ($ingredient->recipeIngredients()->exists()) {
+            return response()->json([
+                'success' => false,
+                'error' => [
+                    'code' => 'conflict',
+                    'message' => 'This ingredient is used by recipe ingredient lines and cannot be deleted. Set its status to inactive instead.',
+                ],
+                'meta' => ['api_version' => 'v1'],
+            ], 409);
+        }
 
-        $ingredient->delete();
+        DB::transaction(function () use ($ingredient): void {
+            AdminActivityLog::create([
+                'actor_id' => auth()->id(),
+                'action' => 'ingredient.delete',
+                'target_type' => 'ingredient',
+                'target_id' => (string) $ingredient->id,
+                'context' => ['canonical_name' => $ingredient->canonical_name],
+            ]);
+
+            $ingredient->delete();
+        });
 
         return response()->noContent();
     }

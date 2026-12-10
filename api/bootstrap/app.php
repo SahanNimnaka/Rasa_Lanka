@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Responses\ApiResponse;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -27,6 +28,30 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request, Throwable $exception): bool => $request->is('api', 'api/*') || $request->expectsJson(),
         );
+
+        $exceptions->render(function (QueryException $exception, Request $request) {
+            if (! $request->is('api', 'api/*') && ! $request->expectsJson()) {
+                return $exception;
+            }
+
+            $message = $exception->getMessage();
+            $isForeignKey = str_contains($message, 'foreign key constraint') || str_contains($message, 'violates foreign key');
+            $isUnique = str_contains($message, 'unique constraint') || str_contains($message, 'already exists') || str_contains($message, 'duplicate');
+
+            if ($isForeignKey || $isUnique) {
+                return response()->json([
+                    'success' => false,
+                    'error' => [
+                        'code' => 'conflict',
+                        'message' => 'The requested operation conflicts with existing data.',
+                    ],
+                    'meta' => ['api_version' => ApiResponse::API_VERSION],
+                    'request_id' => (string) Str::uuid(),
+                ], 409)->header('X-Request-ID', (string) Str::uuid());
+            }
+
+            return $exception;
+        });
 
         $exceptions->respond(function ($response, Throwable $exception, Request $request) {
             if (! $request->is('api', 'api/*') || ! $response instanceof JsonResponse || $response->getStatusCode() < 400) {

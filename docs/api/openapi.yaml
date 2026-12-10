@@ -947,6 +947,85 @@ paths:
                 $ref: '#/components/schemas/RecipeListResponse'
         '422':
           $ref: '#/components/responses/ValidationError'
+  /api/v1/admin/recipes:
+    get:
+      tags: [AdminRecipes]
+      summary: List all recipes (admin)
+      description: |
+        Returns a paginated list of all recipes including draft, published,
+        unpublished, and archived. Supports search, category filter,
+        publication_status filter, and pagination. Requires recipes.view
+        permission, admin authentication, and MFA-verified session.
+      operationId: adminListRecipes
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - name: category
+          in: query
+          description: Approved category slug filter
+          schema:
+            type: string
+        - name: search
+          in: query
+          description: Case-insensitive recipe name search
+          schema:
+            type: string
+            maxLength: 100
+        - name: publication_status
+          in: query
+          description: Filter by publication status
+          schema:
+            type: string
+            enum: [draft, published, unpublished, archived]
+      responses:
+        '200':
+          description: Paginated admin recipe list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRecipeListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/admin/recipes/{recipe}:
+    get:
+      tags: [AdminRecipes]
+      summary: Get a recipe (admin)
+      description: |
+        Returns a single recipe with all fields including internal review
+        information. Visible to administrators regardless of publication
+        status. Requires recipes.view permission, admin authentication,
+        and MFA-verified session.
+      operationId: adminGetRecipe
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+        - name: recipe
+          in: path
+          required: true
+          description: Stable recipe identifier
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Admin recipe detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRecipeItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /api/v1/recipes/{recipe}:
     get:
       tags: [Catalog]
@@ -1540,6 +1619,498 @@ paths:
           $ref: '#/components/responses/CsrfMismatch'
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/v1/recipes/{recipe}/ingredients:
+    get:
+      tags: [AdminRecipes]
+      summary: List ingredient lines for a recipe
+      description: |
+        Returns all ingredient lines for the recipe, ordered by source_order.
+        Requires recipes.update permission.
+      operationId: listRecipeIngredients
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+        - name: recipe
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Ingredient line list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AdminRecipeIngredientLine'
+                  meta:
+                    $ref: '#/components/schemas/Meta'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [AdminRecipes]
+      summary: Create an ingredient line
+      description: |
+        Creates a new ingredient line for the recipe. Quantity fields are
+        cross-field validated against the quantity_kind. Requires
+        recipes.update permission.
+      operationId: createRecipeIngredientLine
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+        - name: recipe
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeIngredientLineRequest'
+      responses:
+        '201':
+          description: Ingredient line created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRecipeIngredientLineResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/recipes/{recipe}/ingredients/{ingredient}:
+    patch:
+      tags: [AdminRecipes]
+      summary: Update an ingredient line
+      description: |
+        Partially updates an ingredient line. Quantity fields are cross-field
+        validated against the resulting state. Requires recipes.update
+        permission.
+      operationId: updateRecipeIngredientLine
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+        - name: recipe
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: ingredient
+          in: path
+          required: true
+          description: Stable ingredient line identifier
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeIngredientLineRequest'
+      responses:
+        '200':
+          description: Ingredient line updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRecipeIngredientLineResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [AdminRecipes]
+      summary: Delete an ingredient line
+      description: |
+        Deletes an ingredient line from the recipe. Requires recipes.update
+        permission.
+      operationId: deleteRecipeIngredientLine
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+        - name: recipe
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: ingredient
+          in: path
+          required: true
+          description: Stable ingredient line identifier
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Ingredient line deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    type: ['null']
+                  meta:
+                    $ref: '#/components/schemas/Meta'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/recipes/{recipe}/instructions:
+    get:
+      tags: [AdminRecipes]
+      summary: List instruction steps for a recipe
+      description: |
+        Returns all instruction steps for the recipe, ordered by source_order.
+        Requires recipes.update permission.
+      operationId: listRecipeInstructions
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+        - name: recipe
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Instruction step list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AdminRecipeInstruction'
+                  meta:
+                    $ref: '#/components/schemas/Meta'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [AdminRecipes]
+      summary: Create an instruction step
+      description: |
+        Creates a new instruction step for the recipe. Requires
+        recipes.update permission.
+      operationId: createRecipeInstruction
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+        - name: recipe
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeInstructionRequest'
+      responses:
+        '201':
+          description: Instruction step created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRecipeInstructionResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/recipes/{recipe}/instructions/{instruction}:
+    patch:
+      tags: [AdminRecipes]
+      summary: Update an instruction step
+      description: |
+        Partially updates an instruction step. Requires recipes.update
+        permission.
+      operationId: updateRecipeInstruction
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+        - name: recipe
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: instruction
+          in: path
+          required: true
+          description: Stable instruction identifier
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeInstructionRequest'
+      responses:
+        '200':
+          description: Instruction step updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRecipeInstructionResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [AdminRecipes]
+      summary: Delete an instruction step
+      description: |
+        Deletes an instruction step from the recipe. Requires recipes.update
+        permission.
+      operationId: deleteRecipeInstruction
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+        - name: recipe
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: instruction
+          in: path
+          required: true
+          description: Stable instruction identifier
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Instruction step deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    type: ['null']
+                  meta:
+                    $ref: '#/components/schemas/Meta'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/recipes/{recipe}/sources:
+    get:
+      tags: [AdminRecipes]
+      summary: List source records for a recipe
+      description: |
+        Returns all source/provenance records for the recipe. Requires
+        recipes.update permission.
+      operationId: listRecipeSources
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+        - name: recipe
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Recipe source list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AdminRecipeSource'
+                  meta:
+                    $ref: '#/components/schemas/Meta'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [AdminRecipes]
+      summary: Create a source record
+      description: |
+        Creates a new source/provenance record for the recipe. At least one
+        identifying field (source_id, source_title, source_url, or
+        source_reference) must be provided. Requires recipes.update
+        permission.
+      operationId: createRecipeSource
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+        - name: recipe
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeSourceRequest'
+      responses:
+        '201':
+          description: Source record created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRecipeSourceResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/recipes/{recipe}/sources/{source}:
+    patch:
+      tags: [AdminRecipes]
+      summary: Update a source record
+      description: |
+        Partially updates a source/provenance record. Requires recipes.update
+        permission.
+      operationId: updateRecipeSource
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+        - name: recipe
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: source
+          in: path
+          required: true
+          description: Stable source identifier
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeSourceRequest'
+      responses:
+        '200':
+          description: Source record updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRecipeSourceResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/admin/measurement-units:
+    get:
+      tags: [AdminRecipes]
+      summary: List measurement units
+      description: |
+        Returns a read-only list of measurement units available for parsed
+        quantities. Requires recipes.view permission.
+      operationId: listMeasurementUnits
+      responses:
+        '200':
+          description: Measurement unit list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MeasurementUnit'
+                  meta:
+                    $ref: '#/components/schemas/Meta'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
   /api/v1/ingredients:
     get:
       tags: [AdminRecipes]
@@ -1830,6 +2401,12 @@ components:
             $ref: '#/components/schemas/ErrorResponse'
     NotFound:
       description: Resource not found or not published
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Request conflicts with current resource state
       content:
         application/json:
           schema:
@@ -2582,5 +3159,323 @@ components:
         updated_at:
           type: string
           format: date-time
+    AdminRecipeListResponse:
+      type: object
+      required: [success, data, links, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecipeDetail'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    AdminRecipeItemResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/RecipeDetail'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    AdminRecipeIngredientLine:
+      type: object
+      required: [id, recipe_id, source_order, source_ingredient_name, quantity]
+      properties:
+        id:
+          type: integer
+        recipe_id:
+          type: integer
+        source_order:
+          type: integer
+        source_line_id:
+          type: [string, 'null']
+          maxLength: 120
+        source_ingredient_name:
+          type: string
+          maxLength: 500
+        source_ingredient_category:
+          type: [string, 'null']
+          maxLength: 255
+        source_is_main_ingredient:
+          type: [boolean, 'null']
+        ingredient_id:
+          type: [integer, 'null']
+        ingredient:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            canonical_name:
+              type: string
+        original_quantity_text:
+          type: [string, 'null']
+          maxLength: 500
+        original_unit_text:
+          type: [string, 'null']
+          maxLength: 255
+        quantity:
+          type: object
+          required: [kind, value, upper_bound, unit]
+          properties:
+            kind:
+              type: string
+              enum: [exact, range, qualitative, unspecified, missing, ambiguous, unparsed]
+            value:
+              type: [string, 'null']
+            upper_bound:
+              type: [string, 'null']
+            unit:
+              type: [object, 'null']
+              properties:
+                id:
+                  type: integer
+                code:
+                  type: string
+                label:
+                  type: string
+                symbol:
+                  type: [string, 'null']
+        preparation_note:
+          type: [string, 'null']
+          maxLength: 1000
+        source_required_label:
+          type: [string, 'null']
+          maxLength: 80
+        source_notes:
+          type: [string, 'null']
+          maxLength: 2000
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    AdminRecipeIngredientLineResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/AdminRecipeIngredientLine'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    RecipeIngredientLineRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        source_order:
+          type: integer
+          minimum: 1
+          maximum: 32767
+        source_ingredient_name:
+          type: string
+          maxLength: 500
+        ingredient_id:
+          type: integer
+        source_line_id:
+          type: string
+          maxLength: 120
+        source_ingredient_category:
+          type: string
+          maxLength: 255
+        source_is_main_ingredient:
+          type: boolean
+        original_quantity_text:
+          type: string
+          maxLength: 500
+        original_unit_text:
+          type: string
+          maxLength: 255
+        quantity_kind:
+          type: string
+          enum: [exact, range, qualitative, unspecified, missing, ambiguous, unparsed]
+        quantity_value:
+          type: number
+          minimum: 0
+          maximum: 99999999.9999
+        quantity_upper_bound:
+          type: number
+          minimum: 0
+          maximum: 99999999.9999
+        parsed_unit_id:
+          type: integer
+        preparation_note:
+          type: string
+          maxLength: 1000
+        source_required_label:
+          type: string
+          maxLength: 80
+        source_notes:
+          type: string
+          maxLength: 2000
+    AdminRecipeInstruction:
+      type: object
+      required: [id, recipe_id, source_order, source_text]
+      properties:
+        id:
+          type: integer
+        recipe_id:
+          type: integer
+        source_order:
+          type: integer
+        source_text:
+          type: string
+          maxLength: 20000
+        display_text:
+          type: [string, 'null']
+          maxLength: 20000
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    AdminRecipeInstructionResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/AdminRecipeInstruction'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    RecipeInstructionRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        source_order:
+          type: integer
+          minimum: 1
+          maximum: 32767
+        source_text:
+          type: string
+          maxLength: 20000
+        display_text:
+          type: string
+          maxLength: 20000
+    AdminRecipeSource:
+      type: object
+      required: [id, recipe_id]
+      properties:
+        id:
+          type: integer
+        recipe_id:
+          type: integer
+        source_id:
+          type: [string, 'null']
+          maxLength: 120
+        source_title:
+          type: [string, 'null']
+          maxLength: 500
+        source_url:
+          type: [string, 'null']
+          format: uri
+          maxLength: 2048
+        source_workbook:
+          type: [string, 'null']
+          maxLength: 255
+        source_sheet:
+          type: [string, 'null']
+          maxLength: 120
+        source_row:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 2147483647
+        source_reference:
+          type: [string, 'null']
+          maxLength: 2000
+        rights_status:
+          type: string
+          enum: [unreviewed, approved, restricted, unknown]
+        verified_at:
+          type: [string, 'null']
+          format: date-time
+        evidence_notes:
+          type: [string, 'null']
+          maxLength: 5000
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    AdminRecipeSourceResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/AdminRecipeSource'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    RecipeSourceRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        source_id:
+          type: string
+          maxLength: 120
+        source_title:
+          type: string
+          maxLength: 500
+        source_url:
+          type: string
+          format: uri
+          maxLength: 2048
+        source_workbook:
+          type: string
+          maxLength: 255
+        source_sheet:
+          type: string
+          maxLength: 120
+        source_row:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        source_reference:
+          type: string
+          maxLength: 2000
+        rights_status:
+          type: string
+          enum: [unreviewed, approved, restricted, unknown]
+        verified_at:
+          type: string
+          format: date-time
+        evidence_notes:
+          type: string
+          maxLength: 5000
+    MeasurementUnit:
+      type: object
+      required: [id, code, label]
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+          maxLength: 64
+        label:
+          type: string
+          maxLength: 80
+        symbol:
+          type: [string, 'null']
+          maxLength: 32
+        dimension:
+          type: [string, 'null']
+          maxLength: 32
 
 # Step 3.1: full OpenAPI path expansion deferred; implemented routes are enumerated in API_DESIGN.md and STEP_3 report.

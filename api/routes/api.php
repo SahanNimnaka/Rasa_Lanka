@@ -4,6 +4,11 @@ use App\Http\Controllers\Api\V1\Admin\AdminAuthController;
 use App\Http\Controllers\Api\V1\Admin\AuditController;
 use App\Http\Controllers\Api\V1\Admin\CustomerController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController;
+use App\Http\Controllers\Api\V1\Admin\MeasurementUnitController as AdminMeasurementUnitController;
+use App\Http\Controllers\Api\V1\Admin\RecipeController as AdminRecipeController;
+use App\Http\Controllers\Api\V1\Admin\RecipeIngredientController as AdminRecipeIngredientController;
+use App\Http\Controllers\Api\V1\Admin\RecipeInstructionController as AdminRecipeInstructionController;
+use App\Http\Controllers\Api\V1\Admin\RecipeSourceController as AdminRecipeSourceController;
 use App\Http\Controllers\Api\V1\Admin\SettingsController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
@@ -48,6 +53,9 @@ Route::prefix('v1')->group(function () {
     Route::middleware([StartSession::class, 'auth', 'mfa.verified', EnforceAbsoluteSessionLifetime::class, 'admin.session.idle'])->group(function () {
         Route::get('/admin/dashboard/stats', [DashboardController::class, 'stats'])->middleware('permission:dashboard.view');
 
+        Route::get('/admin/recipes', [AdminRecipeController::class, 'index'])->middleware('permission:recipes.view');
+        Route::get('/admin/recipes/{recipe}', [AdminRecipeController::class, 'show'])->middleware('permission:recipes.view');
+
         Route::post('/admin/auth/logout', [AdminAuthController::class, 'logout'])->middleware('permission:admin.profile.view');
         Route::get('/admin/me', [AdminAuthController::class, 'me'])->middleware('permission:admin.profile.view');
 
@@ -75,6 +83,24 @@ Route::prefix('v1')->group(function () {
         Route::put('/ingredients/{ingredient}', [IngredientController::class, 'update'])->middleware('permission:ingredients.update');
         Route::patch('/ingredients/{ingredient}', [IngredientController::class, 'update'])->middleware('permission:ingredients.update');
         Route::delete('/ingredients/{ingredient}', [IngredientController::class, 'destroy'])->middleware('permission:ingredients.update');
+
+        Route::middleware('permission:recipes.update')->scopeBindings()->group(function () {
+            Route::get('/recipes/{recipe}/ingredients', [AdminRecipeIngredientController::class, 'index']);
+            Route::post('/recipes/{recipe}/ingredients', [AdminRecipeIngredientController::class, 'store']);
+            Route::patch('/recipes/{recipe}/ingredients/{ingredient}', [AdminRecipeIngredientController::class, 'update']);
+            Route::delete('/recipes/{recipe}/ingredients/{ingredient}', [AdminRecipeIngredientController::class, 'destroy']);
+
+            Route::get('/recipes/{recipe}/instructions', [AdminRecipeInstructionController::class, 'index']);
+            Route::post('/recipes/{recipe}/instructions', [AdminRecipeInstructionController::class, 'store']);
+            Route::patch('/recipes/{recipe}/instructions/{instruction}', [AdminRecipeInstructionController::class, 'update']);
+            Route::delete('/recipes/{recipe}/instructions/{instruction}', [AdminRecipeInstructionController::class, 'destroy']);
+
+            Route::get('/recipes/{recipe}/sources', [AdminRecipeSourceController::class, 'index']);
+            Route::post('/recipes/{recipe}/sources', [AdminRecipeSourceController::class, 'store']);
+            Route::patch('/recipes/{recipe}/sources/{source}', [AdminRecipeSourceController::class, 'update']);
+        });
+
+        Route::get('/admin/measurement-units', [AdminMeasurementUnitController::class, 'index'])->middleware('permission:recipes.view');
         Route::post('/admin/roles/assign', [AdminAuthController::class, 'assignRole'])->middleware('permission:roles.manage');
 
         // Admin profile and security
