@@ -86,4 +86,12 @@ Route::prefix('v1')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
     });
+
+    // Customer account lifecycle: email verification and password reset (no session required).
+    Route::group([], function () {
+        Route::get('/auth/verify-email/{id}/{hash}', [AuthController::class, 'verifyEmail']);
+        Route::post('/auth/verify-email/resend', [AuthController::class, 'resendVerificationEmail']);
+        Route::post('/auth/password/reset-request', [AuthController::class, 'sendPasswordResetLink']);
+        Route::post('/auth/password/reset', [AuthController::class, 'resetPassword']);
+    });
 });

@@ -13,7 +13,7 @@ class CustomerAuthenticationTest extends TestCase
 
     private const PASSWORD = 'Password123';
 
-    public function test_customer_can_register_and_is_authenticated(): void
+    public function test_customer_can_register_and_is_not_authenticated_until_email_verified(): void
     {
         $response = $this->stateful()->postJson('/api/v1/register', [
             'name' => '  Sahan Perera  ',
@@ -28,6 +28,7 @@ class CustomerAuthenticationTest extends TestCase
             ->assertJsonPath('data.name', 'Sahan Perera')
             ->assertJsonPath('data.email', 'sahan@example.com')
             ->assertJsonPath('data.role', User::ROLE_CUSTOMER)
+            ->assertJsonPath('data.email_verified_at', null)
             ->assertJsonPath('meta.api_version', 'v1')
             ->assertJsonMissingPath('data.password')
             ->assertJsonMissingPath('data.remember_token');
@@ -36,25 +37,20 @@ class CustomerAuthenticationTest extends TestCase
 
         $this->assertSame(User::ROLE_CUSTOMER, $user->role);
         $this->assertTrue(Hash::check(self::PASSWORD, $user->password));
-        $this->assertAuthenticated('web');
+        $this->assertNull($user->email_verified_at);
+        $this->assertGuest('web');
     }
 
-    public function test_registration_regenerates_the_pre_authentication_session_id(): void
+    public function test_registration_does_not_authenticate_user(): void
     {
-        $this->withSession(['pre_auth_marker' => true]);
-        $preAuthenticationSessionId = app('session')->driver()->getId();
-
-        $this->stateful()->postJson('/api/v1/register', [
-            'name' => 'Session Rotation',
-            'email' => 'rotation@example.com',
+        $this->stateful()->postJson('/api/v1/auth/register', [
+            'name' => 'No Session Customer',
+            'email' => 'no-session@example.com',
             'password' => self::PASSWORD,
             'password_confirmation' => self::PASSWORD,
         ])->assertCreated();
 
-        $this->assertNotSame(
-            $preAuthenticationSessionId,
-            app('session')->driver()->getId(),
-        );
+        $this->assertGuest('web');
     }
 
     public function test_registration_ignores_client_supplied_role_and_privilege_fields(): void
