@@ -12,7 +12,7 @@ return new class extends Migration
             'recipes.view', 'recipes.create', 'recipes.update', 'recipes.archive', 'recipes.publish',
             'ingredients.view', 'ingredients.create', 'ingredients.update',
             'categories.view', 'categories.update_display',
-            'media.view', 'media.upload', 'media.publish',
+            'media.view', 'media.upload', 'media.delete', 'media.publish',
             'settings.view', 'settings.update', 'audit.view', 'roles.manage',
             'admin.profile.view', 'admin.profile.update',
         ];
@@ -23,7 +23,7 @@ return new class extends Migration
 
         $map = [
             'super_admin' => $permissions,
-            'content_admin' => ['dashboard.view', 'admin.profile.view', 'admin.profile.update', 'recipes.view', 'recipes.create', 'recipes.update', 'recipes.archive', 'recipes.publish', 'ingredients.view', 'ingredients.create', 'ingredients.update', 'categories.view', 'categories.update_display', 'media.view', 'media.upload', 'media.publish'],
+            'content_admin' => ['dashboard.view', 'admin.profile.view', 'admin.profile.update', 'recipes.view', 'recipes.create', 'recipes.update', 'recipes.archive', 'recipes.publish', 'ingredients.view', 'ingredients.create', 'ingredients.update', 'categories.view', 'categories.update_display', 'media.view', 'media.upload', 'media.delete', 'media.publish'],
             'support_admin' => ['dashboard.view', 'admin.profile.view', 'admin.profile.update', 'customers.view'],
         ];
 

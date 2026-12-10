@@ -87,5 +87,47 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perMinute(30)->by($request->user()?->id ?: $request->ip()),
             ];
         });
+
+        RateLimiter::for('recipe.create', function ($request) {
+            return [
+                Limit::perMinute(10)->by($request->ip()),
+                Limit::perMinute(10)->by($request->user()?->id ?: $request->ip()),
+            ];
+        });
+
+        RateLimiter::for('recipe.update', function ($request) {
+            return [
+                Limit::perMinute(15)->by($request->ip()),
+                Limit::perMinute(15)->by($request->user()?->id ?: $request->ip()),
+            ];
+        });
+
+        RateLimiter::for('recipe.publish', function ($request) {
+            return [
+                Limit::perMinute(10)->by($request->ip()),
+                Limit::perMinute(10)->by($request->user()?->id ?: $request->ip()),
+            ];
+        });
+
+        RateLimiter::for('recipe.archive', function ($request) {
+            return [
+                Limit::perMinute(10)->by($request->ip()),
+                Limit::perMinute(10)->by($request->user()?->id ?: $request->ip()),
+            ];
+        });
+
+        RateLimiter::for('media.upload', function ($request) {
+            return [
+                Limit::perMinute(15)->by($request->ip()),
+                Limit::perMinute(15)->by($request->user()?->id ?: $request->ip()),
+            ];
+        });
+
+        RateLimiter::for('media.delete', function ($request) {
+            return [
+                Limit::perMinute(10)->by($request->ip()),
+                Limit::perMinute(10)->by($request->user()?->id ?: $request->ip()),
+            ];
+        });
     }
 }

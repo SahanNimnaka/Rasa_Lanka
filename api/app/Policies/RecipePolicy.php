@@ -54,7 +54,7 @@ class RecipePolicy
 
     public function deleteMedia(User $user, RecipeMedia $media): bool
     {
-        return $this->hasPermission($user, 'media.upload');
+        return $this->hasPermission($user, 'media.delete');
     }
 
     public function publishMedia(User $user, RecipeMedia $media): bool

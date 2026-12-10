@@ -56,21 +56,21 @@ Route::prefix('v1')->group(function () {
         Route::post('/admin/customers/{customer}/suspend', [CustomerController::class, 'suspend'])->middleware('permission:customers.suspend');
         Route::post('/admin/customers/{customer}/reactivate', [CustomerController::class, 'reactivate'])->middleware('permission:customers.suspend');
 
-        Route::post('/recipes', [RecipeController::class, 'store'])->middleware('permission:recipes.create');
-        Route::put('/recipes/{recipe}', [RecipeController::class, 'update'])->middleware('permission:recipes.update');
-        Route::patch('/recipes/{recipe}', [RecipeController::class, 'update'])->middleware('permission:recipes.update');
-        Route::post('/recipes/{recipe}/publish', [RecipeController::class, 'publish'])->middleware('permission:recipes.publish');
-        Route::post('/recipes/{recipe}/unpublish', [RecipeController::class, 'unpublish'])->middleware('permission:recipes.publish');
-        Route::post('/recipes/{recipe}/restore', [RecipeController::class, 'restore'])->middleware('permission:recipes.archive');
-        Route::delete('/recipes/{recipe}', [RecipeController::class, 'destroy'])->middleware('permission:recipes.archive');
+        Route::post('/recipes', [RecipeController::class, 'store'])->middleware('permission:recipes.create', 'throttle:recipe.create');
+        Route::put('/recipes/{recipe}', [RecipeController::class, 'update'])->middleware('permission:recipes.update', 'throttle:recipe.update');
+        Route::patch('/recipes/{recipe}', [RecipeController::class, 'update'])->middleware('permission:recipes.update', 'throttle:recipe.update');
+        Route::post('/recipes/{recipe}/publish', [RecipeController::class, 'publish'])->middleware('permission:recipes.publish', 'throttle:recipe.publish');
+        Route::post('/recipes/{recipe}/unpublish', [RecipeController::class, 'unpublish'])->middleware('permission:recipes.publish', 'throttle:recipe.publish');
+        Route::post('/recipes/{recipe}/restore', [RecipeController::class, 'restore'])->middleware('permission:recipes.archive', 'throttle:recipe.archive');
+        Route::delete('/recipes/{recipe}', [RecipeController::class, 'destroy'])->middleware('permission:recipes.archive', 'throttle:recipe.archive');
 
         Route::get('/recipes/{recipe}/media', [RecipeMediaController::class, 'index'])->middleware('permission:media.view');
-        Route::post('/recipes/{recipe}/media', [RecipeMediaController::class, 'store'])->middleware('permission:media.upload');
-        Route::put('/recipes/{recipe}/media/{media}', [RecipeMediaController::class, 'update'])->middleware('permission:media.upload');
-        Route::patch('/recipes/{recipe}/media/{media}', [RecipeMediaController::class, 'update'])->middleware('permission:media.upload');
-        Route::delete('/recipes/{recipe}/media/{media}', [RecipeMediaController::class, 'destroy'])->middleware('permission:media.upload');
+        Route::post('/recipes/{recipe}/media', [RecipeMediaController::class, 'store'])->middleware('permission:media.upload', 'throttle:media.upload');
+        Route::put('/recipes/{recipe}/media/{media}', [RecipeMediaController::class, 'update'])->middleware('permission:media.upload', 'throttle:media.upload');
+        Route::patch('/recipes/{recipe}/media/{media}', [RecipeMediaController::class, 'update'])->middleware('permission:media.upload', 'throttle:media.upload');
+        Route::delete('/recipes/{recipe}/media/{media}', [RecipeMediaController::class, 'destroy'])->middleware('permission:media.delete', 'throttle:media.delete');
         Route::post('/recipes/{recipe}/media/{media}/publish', [RecipeMediaController::class, 'publish'])->middleware('permission:media.publish');
-        Route::post('/recipes/{recipe}/media/reorder', [RecipeMediaController::class, 'reorder'])->middleware('permission:media.upload');
+        Route::post('/recipes/{recipe}/media/reorder', [RecipeMediaController::class, 'reorder'])->middleware('permission:media.upload', 'throttle:media.upload');
         Route::post('/ingredients', [IngredientController::class, 'store'])->middleware('permission:ingredients.create');
         Route::put('/ingredients/{ingredient}', [IngredientController::class, 'update'])->middleware('permission:ingredients.update');
         Route::patch('/ingredients/{ingredient}', [IngredientController::class, 'update'])->middleware('permission:ingredients.update');
