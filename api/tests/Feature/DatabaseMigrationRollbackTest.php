@@ -41,7 +41,7 @@ class DatabaseMigrationRollbackTest extends TestCase
 
         $this->assertSame(0, Artisan::call('migrate:rollback', [
             '--database' => 'schema_rollback_test',
-            '--step' => 3,
+            '--step' => 5,
             '--force' => true,
         ]));
 
@@ -75,7 +75,7 @@ class DatabaseMigrationRollbackTest extends TestCase
         try {
             Artisan::call('migrate:rollback', [
                 '--database' => 'schema_rollback_test',
-                '--step' => 3,
+                '--step' => 5,
                 '--force' => true,
             ]);
             $this->fail('Rollback succeeded despite existing recipe data.');

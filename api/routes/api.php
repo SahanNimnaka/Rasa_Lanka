@@ -8,6 +8,8 @@ use App\Http\Controllers\Api\V1\Admin\RecipeInstructionController as AdminRecipe
 use App\Http\Controllers\Api\V1\Admin\RecipeSourceController as AdminRecipeSourceController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\Customer\RecipeHistoryController as CustomerRecipeHistoryController;
+use App\Http\Controllers\Api\V1\Customer\SavedRecipeController as CustomerSavedRecipeController;
 use App\Http\Controllers\Api\V1\RecipeController;
 use App\Http\Middleware\EnforceAbsoluteSessionLifetime;
 use App\Http\Middleware\RequireStatefulSession;
@@ -33,6 +35,14 @@ Route::prefix('v1')->group(function () {
         Route::get('/user', [AuthController::class, 'me']);
         Route::get('/me', [AuthController::class, 'me']);
         Route::get('/auth/me', [AuthController::class, 'me']);
+
+        Route::get('/saved-recipes', [CustomerSavedRecipeController::class, 'index']);
+        Route::post('/saved-recipes', [CustomerSavedRecipeController::class, 'store']);
+        Route::delete('/saved-recipes/{recipe}', [CustomerSavedRecipeController::class, 'destroy']);
+
+        Route::get('/recipe-history', [CustomerRecipeHistoryController::class, 'index']);
+        Route::post('/recipe-history', [CustomerRecipeHistoryController::class, 'store']);
+        Route::delete('/recipe-history', [CustomerRecipeHistoryController::class, 'destroy']);
     });
 
     // Public catalog (Step 3): read-only; only published recipes are visible.
