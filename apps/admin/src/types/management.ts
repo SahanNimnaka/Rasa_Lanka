@@ -116,3 +116,39 @@ export interface SettingsResult {
   values: Record<string, string | null>
   definitions: Record<string, SettingDefinition>
 }
+
+export interface NameCount {
+  name: string
+  count: number
+}
+
+export interface RecipeCount {
+  id: number
+  title: string
+  category: string | null
+  count: number
+}
+
+export interface ReportData {
+  range: { from: string; to: string; days: number }
+  totals: {
+    signups: number
+    recipe_views: number
+    saves: number
+    active_customers: number
+    admin_actions: number
+    recipes_added: number
+  }
+  previous: { signups: number; recipe_views: number; saves: number; admin_actions: number }
+  daily: Array<{ date: string; signups: number; recipe_views: number; saves: number; admin_actions: number }>
+  top_viewed_recipes: RecipeCount[]
+  top_saved_recipes: RecipeCount[]
+  views_by_category: NameCount[]
+  recipes_by_category: NameCount[]
+  recipes_by_status: NameCount[]
+  users_by_role: NameCount[]
+  users_by_status: NameCount[]
+  top_ingredients: NameCount[]
+  ingredients_by_status: NameCount[]
+  admin_actions_by_type: NameCount[]
+}

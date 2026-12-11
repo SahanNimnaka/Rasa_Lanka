@@ -17,6 +17,7 @@ import { CategoriesPage } from './pages/CategoriesPage'
 import { RolesPage } from './pages/RolesPage'
 import { ActivityPage } from './pages/ActivityPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { ReportsPage } from './pages/ReportsPage'
 import { RecipeListingPage } from './pages/RecipeListingPage'
 import { RecipeCreatePage } from './pages/RecipeCreatePage'
 import { RecipeEditPage } from './pages/RecipeEditPage'
@@ -37,6 +38,7 @@ function AppRoutes() {
     <Routes>
       <Route element={<AdminLayout />}>
         <Route path="dashboard" element={<DashboardPage />} />
+        <Route path="reports" element={<ReportsPage />} />
         <Route path="users" element={<UsersPage />} />
         <Route path="customers/*" element={<Navigate to="/users" replace />} />
         <Route path="ingredients" element={<IngredientsPage />} />

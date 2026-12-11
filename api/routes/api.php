@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\Admin\RecipeController as AdminRecipeController;
 use App\Http\Controllers\Api\V1\Admin\RecipeIngredientController as AdminRecipeIngredientController;
 use App\Http\Controllers\Api\V1\Admin\RecipeInstructionController as AdminRecipeInstructionController;
 use App\Http\Controllers\Api\V1\Admin\RecipeSourceController as AdminRecipeSourceController;
+use App\Http\Controllers\Api\V1\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Api\V1\Admin\RoleController as AdminRoleController;
 use App\Http\Controllers\Api\V1\Admin\SettingsController;
 use App\Http\Controllers\Api\V1\Admin\UserController as AdminUserController;
@@ -63,6 +64,7 @@ Route::prefix('v1')->group(function () {
     // Fully authenticated + MFA-verified session required.
     Route::middleware([StartSession::class, 'auth', 'mfa.verified', EnforceAbsoluteSessionLifetime::class, 'admin.session.idle'])->group(function () {
         Route::get('/admin/dashboard/stats', [DashboardController::class, 'stats'])->middleware('permission:dashboard.view');
+        Route::get('/admin/reports', [AdminReportController::class, 'index'])->middleware('permission:dashboard.view');
 
         Route::get('/admin/recipes', [AdminRecipeController::class, 'index'])->middleware('permission:recipes.view');
         Route::get('/admin/recipes/{recipe}', [AdminRecipeController::class, 'show'])->middleware('permission:recipes.view');

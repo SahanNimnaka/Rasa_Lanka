@@ -11,6 +11,7 @@ import type {
   ManagedUser,
   Paginated,
   PermissionInfo,
+  ReportData,
   RoleInput,
   SettingDefinition,
   SettingsResult,
@@ -161,4 +162,11 @@ export const profileService = {
     password: string
     password_confirmation: string
   }) => write<unknown>('patch', '/admin/me/password', input),
+}
+
+export const reportService = {
+  async get(range: { from: string; to: string }): Promise<ReportData> {
+    const response = await apiClient.get<Envelope<ReportData>>('/admin/reports', { params: range })
+    return response.data.data
+  },
 }

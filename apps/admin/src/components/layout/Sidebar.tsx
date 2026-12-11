@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import {
   Activity,
+  BarChart3,
   BookOpen,
   Carrot,
   FolderTree,
@@ -18,7 +19,10 @@ import { cn } from '../../utils/cn'
 const sections = [
   {
     title: 'Overview',
-    items: [{ path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, permission: 'dashboard.view' }],
+    items: [
+      { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, permission: 'dashboard.view' },
+      { path: '/reports', label: 'Reports', icon: BarChart3, permission: 'dashboard.view' },
+    ],
   },
   {
     title: 'Content',
@@ -48,7 +52,7 @@ export function Sidebar() {
   const { user, logout } = useAuth()
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-20 flex w-64 flex-col border-r border-light-border bg-white">
+    <aside className="fixed inset-y-0 left-0 z-20 flex w-64 flex-col border-r border-light-border bg-white print:hidden">
       <div className="p-5 pb-3">
         <img
           alt="RasaLanka"

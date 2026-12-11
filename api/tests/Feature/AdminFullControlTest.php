@@ -180,4 +180,19 @@ class AdminFullControlTest extends TestCase
             'yield_basis' => null,
         ])->assertCreated()->assertJsonPath('data.yield_basis', 'unknown');
     }
+
+    public function test_report_counts_activity_in_the_chosen_range(): void
+    {
+        $admin = $this->admin();
+        User::factory()->count(3)->create(['created_at' => now()->subDays(2)]);
+        User::factory()->create(['created_at' => now()->subDays(60)]);
+
+        $this->as($admin)->getJson('/api/v1/admin/reports?from='.now()->subDays(6)->toDateString().'&to='.now()->toDateString())
+            ->assertOk()
+            ->assertJsonPath('data.totals.signups', 3)
+            ->assertJsonCount(7, 'data.daily')
+            ->assertJsonStructure(['data' => ['range', 'previous', 'top_viewed_recipes', 'top_saved_recipes', 'views_by_category', 'users_by_role', 'top_ingredients', 'admin_actions_by_type']]);
+
+        $this->as($admin)->getJson('/api/v1/admin/reports?from=2026-02-10&to=2026-01-01')->assertUnprocessable();
+    }
 }

@@ -19,15 +19,10 @@ import { Card } from '../components/ui/Card'
 import { Badge } from '../components/ui/Badge'
 import { humanize, statusTone } from '../utils/format'
 import { LoadingIndicator } from '../components/ui/LoadingIndicator'
+import { AreaChart } from '../components/charts/AreaChart'
+import { DonutChart } from '../components/charts/DonutChart'
+import { ColumnChart } from '../components/charts/ColumnChart'
 import { can, formatDate } from '../utils/permissions'
-import type { DashboardStats } from '../types/admin'
-
-const STATUS_COLOURS: Record<string, string> = {
-  published: 'bg-leaf',
-  draft: 'bg-amber',
-  unpublished: 'bg-muted',
-  archived: 'bg-destructive',
-}
 
 function greeting(): string {
   const hour = new Date().getHours()
@@ -95,31 +90,40 @@ export function DashboardPage() {
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Kpi icon={Users} label="Customers" tone="text-terracotta bg-terracotta/10" value={stats.total_customers}
+        <Kpi icon={Users} label="Customers" tone="from-terracotta to-[#d9673f]" value={stats.total_customers}
           hint={`${stats.active_customers} active · ${stats.suspended_customers} suspended`} />
-        <Kpi icon={BookOpen} label="Recipes" tone="text-leaf bg-leaf/10" value={stats.total_recipes}
+        <Kpi icon={BookOpen} label="Recipes" tone="from-leaf to-[#4a9d5a]" value={stats.total_recipes}
           hint={`${stats.published_recipes} published · ${stats.draft_recipes} not live`} />
-        <Kpi icon={Carrot} label="Ingredients" tone="text-amber bg-amber/10" value={stats.total_ingredients}
+        <Kpi icon={Carrot} label="Ingredients" tone="from-amber to-[#f2c04d]" value={stats.total_ingredients}
           hint={`${stats.active_ingredients} active`} />
-        <Kpi icon={ShieldCheck} label="Admins" tone="text-curry-brown bg-curry-brown/10" value={stats.total_admins}
+        <Kpi icon={ShieldCheck} label="Admins" tone="from-curry-brown to-[#6b3a26]" value={stats.total_admins}
           hint={`${stats.total_categories} recipe categories`} />
-        <Kpi icon={UserPlus} label="New this week" tone="text-forest-green bg-forest-green/10" value={stats.new_customers_7d}
+        <Kpi icon={UserPlus} label="New this week" tone="from-[#0E7C86] to-[#22a6b3]" value={stats.new_customers_7d}
           hint="customer sign-ups, last 7 days" />
-        <Kpi icon={Bookmark} label="Saved recipes" tone="text-terracotta bg-terracotta/10" value={stats.total_saves}
+        <Kpi icon={Bookmark} label="Saved recipes" tone="from-[#7C3AED] to-[#a06bf5]" value={stats.total_saves}
           hint="saves by all customers" />
-        <Kpi icon={Eye} label="Recipe views" tone="text-leaf bg-leaf/10" value={stats.total_recipe_views}
+        <Kpi icon={Eye} label="Recipe views" tone="from-[#DB2777] to-[#ec5c9c]" value={stats.total_recipe_views}
           hint="recorded in customer history" />
-        <Kpi icon={FolderTree} label="Categories" tone="text-amber bg-amber/10" value={stats.total_categories}
+        <Kpi icon={FolderTree} label="Categories" tone="from-[#2563EB] to-[#5b8ef5]" value={stats.total_categories}
           hint="recipe groups" />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2">
-          <TrendChart trend={stats.daily_trend} />
+          <h2 className="mb-1 font-semibold text-foreground">Last 14 days</h2>
+          <p className="mb-3 text-xs text-muted">Customer sign-ups and recipe views per day</p>
+          <AreaChart
+            data={stats.daily_trend}
+            height={240}
+            series={[
+              { key: 'recipe_views', label: 'Recipe views', colour: '#2F7A3E' },
+              { key: 'signups', label: 'Sign-ups', colour: '#B9442B' },
+            ]}
+          />
         </Card>
         <Card>
           <h2 className="mb-4 font-semibold text-foreground">Recipe status</h2>
-          <StatusBar stats={stats} />
+          <DonutChart centreLabel="recipes" data={stats.recipes_by_status.filter((r) => r.count > 0).map((r) => ({ name: r.status, count: r.count }))} />
           <h2 className="mb-3 mt-6 font-semibold text-foreground">Most saved recipes</h2>
           {stats.top_saved_recipes.length === 0 ? (
             <p className="text-sm text-muted">No recipes saved yet.</p>
@@ -142,7 +146,7 @@ export function DashboardPage() {
       <div className="grid gap-6 xl:grid-cols-3">
         <Card>
           <h2 className="mb-4 font-semibold text-foreground">Recipes by category</h2>
-          <CategoryBars categories={stats.recipes_by_category} />
+          <ColumnChart data={stats.recipes_by_category} />
         </Card>
         <Card>
           <div className="mb-4 flex items-center justify-between">
@@ -215,109 +219,12 @@ function Kpi({
   tone: string
 }) {
   return (
-    <Card className="flex items-start gap-3 transition hover:-translate-y-0.5 hover:shadow-md">
-      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-control ${tone}`}>
-        <Icon className="h-5 w-5" />
-      </span>
-      <div className="min-w-0">
-        <p className="text-2xl font-bold leading-tight text-foreground">{value.toLocaleString()}</p>
-        <p className="text-sm font-medium text-foreground">{label}</p>
-        <p className="truncate text-xs text-muted">{hint}</p>
-      </div>
-    </Card>
-  )
-}
-
-function TrendChart({ trend }: { trend: DashboardStats['daily_trend'] }) {
-  const max = Math.max(1, ...trend.map((d) => Math.max(d.signups, d.recipe_views)))
-  return (
-    <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold text-foreground">Last 14 days</h2>
-        <div className="flex gap-4 text-xs text-muted">
-          <span className="flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-sm bg-terracotta" /> Sign-ups
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-sm bg-leaf" /> Recipe views
-          </span>
-        </div>
-      </div>
-      <div className="flex h-48 items-end gap-1.5" role="img" aria-label="Daily sign-ups and recipe views for the last 14 days">
-        {trend.map((day) => (
-          <div className="group flex h-full flex-1 flex-col items-center justify-end" key={day.date}>
-            <div className="flex h-full w-full items-end justify-center gap-0.5">
-              <div
-                className="w-1/2 rounded-t bg-terracotta/80 transition group-hover:bg-terracotta"
-                style={{ height: `${(day.signups / max) * 100}%`, minHeight: day.signups ? 4 : 1 }}
-                title={`${day.signups} sign-ups`}
-              />
-              <div
-                className="w-1/2 rounded-t bg-leaf/80 transition group-hover:bg-leaf"
-                style={{ height: `${(day.recipe_views / max) * 100}%`, minHeight: day.recipe_views ? 4 : 1 }}
-                title={`${day.recipe_views} views`}
-              />
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="mt-2 flex gap-1.5 text-[10px] text-muted">
-        {trend.map((day, index) => (
-          <span className="flex-1 text-center" key={day.date}>
-            {index % 2 === 0 ? new Date(`${day.date}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : ''}
-          </span>
-        ))}
-      </div>
+    <div className={`relative overflow-hidden rounded-card bg-gradient-to-br ${tone} p-5 text-white shadow-card transition hover:-translate-y-0.5 hover:shadow-lg`}>
+      <Icon className="absolute -right-3 -top-3 h-20 w-20 text-white/15" />
+      <Icon className="h-6 w-6 text-white/90" />
+      <p className="mt-3 text-3xl font-bold leading-tight tabular-nums">{value.toLocaleString()}</p>
+      <p className="text-sm font-semibold text-white/95">{label}</p>
+      <p className="truncate text-xs text-white/80">{hint}</p>
     </div>
-  )
-}
-
-function StatusBar({ stats }: { stats: DashboardStats }) {
-  const total = Math.max(1, stats.total_recipes)
-  return (
-    <div>
-      <div className="flex h-3 overflow-hidden rounded-full bg-accent">
-        {stats.recipes_by_status.map((row) => (
-          <div
-            className={STATUS_COLOURS[row.status] ?? 'bg-muted'}
-            key={row.status}
-            style={{ width: `${(row.count / total) * 100}%` }}
-            title={`${row.status}: ${row.count}`}
-          />
-        ))}
-      </div>
-      <ul className="mt-3 grid grid-cols-2 gap-2 text-sm">
-        {stats.recipes_by_status.map((row) => (
-          <li className="flex items-center gap-2" key={row.status}>
-            <span className={`h-2.5 w-2.5 rounded-sm ${STATUS_COLOURS[row.status] ?? 'bg-muted'}`} />
-            <span className="text-muted">{humanize(row.status)}</span>
-            <span className="ml-auto font-semibold">{row.count}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
-function CategoryBars({ categories }: { categories: DashboardStats['recipes_by_category'] }) {
-  const max = Math.max(1, ...categories.map((c) => c.count))
-  const colours = ['bg-terracotta', 'bg-leaf', 'bg-amber', 'bg-forest-green', 'bg-curry-brown']
-  return (
-    <ul className="space-y-3">
-      {categories.map((category, index) => (
-        <li key={category.id}>
-          <div className="mb-1 flex justify-between text-sm">
-            <span>{category.name}</span>
-            <span className="font-semibold">{category.count}</span>
-          </div>
-          <div className="h-2 rounded-full bg-accent">
-            <div
-              className={`h-2 rounded-full ${colours[index % colours.length]}`}
-              style={{ width: `${(category.count / max) * 100}%` }}
-            />
-          </div>
-        </li>
-      ))}
-    </ul>
   )
 }
