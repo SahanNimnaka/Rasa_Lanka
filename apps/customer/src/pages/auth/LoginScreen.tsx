@@ -83,7 +83,7 @@ export function LoginScreen() {
           imageAlt="RasaLanka logo"
           showWordmark={false}
           size="lg"
-          src="/rasalanka-logo.png"
+          src="/rasalanka-logo.svg"
         />
       </div>
 

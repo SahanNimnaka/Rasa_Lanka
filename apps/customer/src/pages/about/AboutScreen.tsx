@@ -22,7 +22,7 @@ export function AboutScreen() {
             imageAlt="RasaLanka logo"
             size="lg"
             showWordmark
-            src="/rasalanka-logo.png"
+            src="/rasalanka-logo.svg"
           />
           <span aria-hidden="true" className="sr-only">
             AI-powered recipe recommendation for Sri Lankan cuisine.

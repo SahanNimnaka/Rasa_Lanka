@@ -70,7 +70,7 @@ export function HomeScreen() {
         <BrandLogo
           imageAlt="RasaLanka logo"
           size="sm"
-          src="/rasalanka-logo.png"
+          src="/rasalanka-logo.svg"
         />
         {!user && (
           <Button

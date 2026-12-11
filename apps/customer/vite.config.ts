@@ -20,7 +20,7 @@ export default defineConfig({
         short_name: 'RasaLanka',
         description:
           'Sri Lankan recipe discovery from the ingredients you have. Ingredient recognition is a frontend demonstration with no AI model connected.',
-        theme_color: '#B9442B',
+        theme_color: '#2F7A3E',
         background_color: '#FFF7E6',
         display: 'standalone',
         start_url: '/',

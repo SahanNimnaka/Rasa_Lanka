@@ -130,6 +130,13 @@ export function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background">
       <Card className="w-full max-w-md p-8">
+        <img
+          alt="RasaLanka"
+          className="mx-auto mb-6 h-auto w-full max-w-[260px]"
+          height={69}
+          src="/rasalanka-lockup.svg"
+          width={260}
+        />
         <div className="flex items-center gap-2 mb-8">
           <Shield className="h-6 w-6 text-terracotta" />
           <h1 className="text-xl font-bold text-foreground">{title}</h1>

@@ -49,7 +49,7 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
             imageAlt="RasaLanka cooking logo"
             size="lg"
             showWordmark={false}
-            src="/rasalanka-logo.png"
+            src="/rasalanka-logo.svg"
           />
         </div>
         <h1

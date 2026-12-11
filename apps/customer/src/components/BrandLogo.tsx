@@ -42,8 +42,9 @@ export function BrandLogo({
         </span>
       )}
       {showWordmark && (
-        <span className="brand-wordmark font-display text-xl font-semibold tracking-tight text-forest-green">
-          RasaLanka
+        <span className="brand-wordmark font-display text-xl font-bold tracking-tight">
+          <span className="text-[#3B1F14]">Rasa</span>
+          <span className="text-[#A86B00]">Lanka</span>
         </span>
       )}
     </div>

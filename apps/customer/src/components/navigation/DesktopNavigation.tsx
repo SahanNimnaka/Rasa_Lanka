@@ -43,7 +43,7 @@ export function DesktopNavigation() {
         <BrandLogo
           imageAlt="RasaLanka logo"
           size="md"
-          src="/rasalanka-logo.png"
+          src="/rasalanka-logo.svg"
         />
         <nav aria-label="Primary navigation">
           <ul className="flex items-center gap-2">

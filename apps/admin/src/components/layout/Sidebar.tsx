@@ -16,9 +16,18 @@ export function Sidebar() {
   return (
     <aside className="fixed inset-y-0 left-0 z-20 w-64 bg-white border-r border-light-border">
       <div className="p-5">
-        <div className="flex items-center gap-2 mb-8">
-          <Shield className="h-6 w-6 text-terracotta" />
-          <span className="text-lg font-bold text-foreground">Admin</span>
+        <div className="mb-8">
+          <img
+            alt="RasaLanka"
+            className="h-auto w-full max-w-[200px]"
+            height={53}
+            src="/rasalanka-lockup.svg"
+            width={200}
+          />
+          <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
+            <Shield className="h-3.5 w-3.5 text-terracotta" />
+            Admin
+          </span>
         </div>
 
         <nav>
