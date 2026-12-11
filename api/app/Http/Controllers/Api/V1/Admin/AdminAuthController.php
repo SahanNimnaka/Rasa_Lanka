@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AdminActivityLog;
 use App\Models\AdminRecoveryCode;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\TotpService;
@@ -94,6 +95,19 @@ class AdminAuthController extends Controller
             ]);
             throw ValidationException::withMessages([
                 'email' => ['Admin access denied.'],
+            ]);
+        }
+
+        if (in_array($user->account_status, ['suspended', 'pending_deletion'], true)) {
+            AdminActivityLog::create([
+                'actor_id' => $user->id,
+                'action' => 'admin.login_denied',
+                'target_type' => 'user',
+                'target_id' => (string) $user->id,
+                'context' => ['reason' => 'account_'.$user->account_status],
+            ]);
+            throw ValidationException::withMessages([
+                'email' => ['This admin account is suspended.'],
             ]);
         }
 
@@ -630,7 +644,13 @@ class AdminAuthController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'role' => $user->role,
+                'role_label' => $user->assignedRole?->label,
                 'mfa_enabled' => (bool) $user->mfa_enabled,
+                'permissions' => $user->role === 'super_admin'
+                    ? Permission::query()->orderBy('key')->pluck('key')->values()
+                    : ($user->assignedRole
+                        ? $user->assignedRole->permissions()->orderBy('key')->pluck('key')->values()
+                        : []),
             ],
             'meta' => ['api_version' => 'v1'],
         ]);

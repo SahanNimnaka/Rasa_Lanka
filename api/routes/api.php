@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\Admin\AdminAuthController;
 use App\Http\Controllers\Api\V1\Admin\AuditController;
+use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\V1\Admin\CustomerController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController;
 use App\Http\Controllers\Api\V1\Admin\MeasurementUnitController as AdminMeasurementUnitController;
@@ -9,7 +10,9 @@ use App\Http\Controllers\Api\V1\Admin\RecipeController as AdminRecipeController;
 use App\Http\Controllers\Api\V1\Admin\RecipeIngredientController as AdminRecipeIngredientController;
 use App\Http\Controllers\Api\V1\Admin\RecipeInstructionController as AdminRecipeInstructionController;
 use App\Http\Controllers\Api\V1\Admin\RecipeSourceController as AdminRecipeSourceController;
+use App\Http\Controllers\Api\V1\Admin\RoleController as AdminRoleController;
 use App\Http\Controllers\Api\V1\Admin\SettingsController;
+use App\Http\Controllers\Api\V1\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\Customer\RecipeHistoryController as CustomerRecipeHistoryController;
@@ -72,6 +75,25 @@ Route::prefix('v1')->group(function () {
         Route::post('/admin/customers/{customer}/suspend', [CustomerController::class, 'suspend'])->middleware('permission:customers.suspend');
         Route::post('/admin/customers/{customer}/reactivate', [CustomerController::class, 'reactivate'])->middleware('permission:customers.suspend');
 
+        // Every account (customers and admins).
+        Route::get('/admin/users', [AdminUserController::class, 'index'])->middleware('permission:users.view');
+        Route::get('/admin/users/{user}', [AdminUserController::class, 'show'])->middleware('permission:users.view');
+        Route::post('/admin/users', [AdminUserController::class, 'store'])->middleware('permission:users.manage');
+        Route::patch('/admin/users/{user}', [AdminUserController::class, 'update'])->middleware('permission:users.manage');
+        Route::delete('/admin/users/{user}', [AdminUserController::class, 'destroy'])->middleware('permission:users.manage');
+
+        // Recipe categories.
+        Route::get('/admin/categories', [AdminCategoryController::class, 'index'])->middleware('permission:categories.view');
+        Route::post('/admin/categories', [AdminCategoryController::class, 'store'])->middleware('permission:categories.create');
+        Route::patch('/admin/categories/{category}', [AdminCategoryController::class, 'update'])->middleware('permission:categories.update_display');
+        Route::delete('/admin/categories/{category}', [AdminCategoryController::class, 'destroy'])->middleware('permission:categories.delete');
+
+        // Roles and permissions.
+        Route::get('/admin/roles', [AdminRoleController::class, 'index'])->middleware('permission:roles.view');
+        Route::post('/admin/roles', [AdminRoleController::class, 'store'])->middleware('permission:roles.manage');
+        Route::patch('/admin/roles/{role:key}', [AdminRoleController::class, 'update'])->middleware('permission:roles.manage');
+        Route::delete('/admin/roles/{role:key}', [AdminRoleController::class, 'destroy'])->middleware('permission:roles.manage');
+
         Route::post('/recipes', [RecipeController::class, 'store'])->middleware('permission:recipes.create', 'throttle:recipe.create');
         Route::put('/recipes/{recipe}', [RecipeController::class, 'update'])->middleware('permission:recipes.update', 'throttle:recipe.update');
         Route::patch('/recipes/{recipe}', [RecipeController::class, 'update'])->middleware('permission:recipes.update', 'throttle:recipe.update');
@@ -90,7 +112,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/ingredients', [IngredientController::class, 'store'])->middleware('permission:ingredients.create');
         Route::put('/ingredients/{ingredient}', [IngredientController::class, 'update'])->middleware('permission:ingredients.update');
         Route::patch('/ingredients/{ingredient}', [IngredientController::class, 'update'])->middleware('permission:ingredients.update');
-        Route::delete('/ingredients/{ingredient}', [IngredientController::class, 'destroy'])->middleware('permission:ingredients.update');
+        Route::delete('/ingredients/{ingredient}', [IngredientController::class, 'destroy'])->middleware('permission:ingredients.delete');
 
         Route::middleware('permission:recipes.update')->scopeBindings()->group(function () {
             Route::get('/recipes/{recipe}/ingredients', [AdminRecipeIngredientController::class, 'index']);

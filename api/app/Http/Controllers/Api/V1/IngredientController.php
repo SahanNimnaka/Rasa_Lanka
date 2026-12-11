@@ -11,6 +11,7 @@ use App\Models\Ingredient;
 use App\Support\CaseInsensitiveSearch;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class IngredientController extends Controller
 {
@@ -66,6 +67,16 @@ class IngredientController extends Controller
 
         if (array_key_exists('canonical_name', $data)) {
             $data['normalized_name'] = Ingredient::normalizeName($data['canonical_name']);
+
+            $taken = Ingredient::query()
+                ->where('normalized_name', $data['normalized_name'])
+                ->whereKeyNot($ingredient->id)
+                ->exists();
+            if ($taken) {
+                throw ValidationException::withMessages([
+                    'canonical_name' => ['An ingredient with this name already exists.'],
+                ]);
+            }
         }
 
         DB::transaction(function () use ($data, $ingredient): void {

@@ -41,7 +41,7 @@ export function ConfirmDialog({
         onClick={onClose}
         aria-hidden="true"
       />
-      <Card className="w-full max-w-md mx-4 sm:mx-0">
+      <Card className="relative w-full max-w-md mx-4 sm:mx-0">
         <h2
           className="text-lg font-semibold text-foreground mb-2"
           id="confirm-dialog-title"

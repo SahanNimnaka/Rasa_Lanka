@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { recipeService } from '../services'
 import { Card } from '../components/ui/Card'
 import { Input } from '../components/ui/Input'
+import { CategorySelect } from '../components/CategorySelect'
 import { Button } from '../components/ui/Button'
 import { LoadingIndicator } from '../components/ui/LoadingIndicator'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
@@ -41,7 +42,6 @@ export function RecipeCreatePage() {
   const [displayDescription, setDisplayDescription] = useState('')
   const [baseServings, setBaseServings] = useState<number | null>(null)
   const [yieldBasis, setYieldBasis] = useState<string | null>(null)
-  const [validationStatus, setValidationStatus] = useState<string | null>('unreviewed')
   const [publicationStatus, setPublicationStatus] = useState<string | null>('draft')
   const [ingredients, setIngredients] = useState<RecipeFormInput['ingredients']>([DEFAULT_INGREDIENT])
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -49,7 +49,11 @@ export function RecipeCreatePage() {
   const [openDeleteDialog, setOpenDeleteDialog] = useState<{ index: number } | null>(null)
 
   const createMutation = useMutation({
-    mutationFn: (payload: RecipeFormInput) => recipeService.create(payload),
+    mutationFn: async (payload: RecipeFormInput) => {
+      const created = await recipeService.create(payload)
+      // Publishing is its own API step, so it runs after the recipe exists.
+      return publicationStatus === 'published' ? recipeService.publish(created.data.id) : created
+    },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['recipes'] })
       navigate(`/recipes/${data.data.id}`)
@@ -92,8 +96,6 @@ export function RecipeCreatePage() {
         display_description: displayDescription || undefined,
         base_servings: baseServings,
         yield_basis: yieldBasis,
-        validation_status: validationStatus,
-        publication_status: publicationStatus,
         ingredients: ingredients.map((ing, idx) => ({
           ...ing,
           source_order: ing.source_order ?? idx + 1,
@@ -147,13 +149,13 @@ export function RecipeCreatePage() {
               error={errors.source_category_label}
               required
             />
-            <Input
-              label="Category ID *"
-              type="number"
-              value={categoryId ?? ''}
-              onChange={(e) => setCategoryId(parseInt(e.target.value) || null)}
+            <CategorySelect
+              value={categoryId}
+              onChange={(id, name) => {
+                setCategoryId(id)
+                if (!sourceCategoryLabel) setSourceCategoryLabel(name)
+              }}
               error={errors.category_id}
-              required
             />
             <Input
               label="Display Title"
@@ -187,24 +189,12 @@ export function RecipeCreatePage() {
               <option value="conflicting">Conflicting</option>
             </select>
               <select
-              value={validationStatus ?? ''}
-              onChange={(e) => setValidationStatus(e.target.value || null)}
-              className="flex h-11 w-full rounded-control border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <option value="">Validation Status</option>
-              <option value="unreviewed">Unreviewed</option>
-              <option value="in_review">In Review</option>
-              <option value="validated">Validated</option>
-              <option value="changes_requested">Changes Requested</option>
-              <option value="rejected">Rejected</option>
-            </select>
-              <select
               value={publicationStatus ?? ''}
               onChange={(e) => setPublicationStatus(e.target.value || null)}
               className="flex h-11 w-full rounded-control border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <option value="">Publication Status</option>
-              {PUBLICATION_STATUS_OPTIONS.map((opt) => (
+              {PUBLICATION_STATUS_OPTIONS.filter((opt) => opt.value === 'draft' || opt.value === 'published').map((opt) => (
                 <option key={opt.value} value={opt.value}>{opt.label}</option>
               ))}
             </select>

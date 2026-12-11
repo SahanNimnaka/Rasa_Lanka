@@ -11,8 +11,12 @@ import { useAuth } from './context/authContext'
 import { AdminLayout } from './components/layout/AdminLayout'
 import { LoginPage } from './pages/LoginPage'
 import { DashboardPage } from './pages/DashboardPage'
-import { CustomerListingPage } from './pages/CustomerListingPage'
-import { CustomerDetailsPage } from './pages/CustomerDetailsPage'
+import { UsersPage } from './pages/UsersPage'
+import { IngredientsPage } from './pages/IngredientsPage'
+import { CategoriesPage } from './pages/CategoriesPage'
+import { RolesPage } from './pages/RolesPage'
+import { ActivityPage } from './pages/ActivityPage'
+import { SettingsPage } from './pages/SettingsPage'
 import { RecipeListingPage } from './pages/RecipeListingPage'
 import { RecipeCreatePage } from './pages/RecipeCreatePage'
 import { RecipeEditPage } from './pages/RecipeEditPage'
@@ -29,21 +33,17 @@ function AppRoutes() {
     return <LoginPage />
   }
 
-  const isAdmin =
-    user.role === 'super_admin' ||
-    user.role === 'content_admin' ||
-    user.role === 'support_admin'
-
-  if (!isAdmin) {
-    return <Navigate to="/" replace />
-  }
-
   return (
     <Routes>
       <Route element={<AdminLayout />}>
         <Route path="dashboard" element={<DashboardPage />} />
-        <Route path="customers" element={<CustomerListingPage />} />
-        <Route path="customers/:id" element={<CustomerDetailsPage />} />
+        <Route path="users" element={<UsersPage />} />
+        <Route path="customers/*" element={<Navigate to="/users" replace />} />
+        <Route path="ingredients" element={<IngredientsPage />} />
+        <Route path="categories" element={<CategoriesPage />} />
+        <Route path="roles" element={<RolesPage />} />
+        <Route path="activity" element={<ActivityPage />} />
+        <Route path="settings" element={<SettingsPage />} />
         <Route path="recipes" element={<RecipeListingPage />} />
         <Route path="recipes/create" element={<RecipeCreatePage />} />
         <Route path="recipes/:id/edit" element={<RecipeEditPage />} />

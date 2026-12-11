@@ -51,6 +51,16 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(AdminActivityLog::class, 'actor_id');
     }
 
+    public function savedRecipes(): HasMany
+    {
+        return $this->hasMany(SavedRecipe::class);
+    }
+
+    public function recipeHistory(): HasMany
+    {
+        return $this->hasMany(RecipeHistory::class);
+    }
+
     public function recipeReviews(): HasMany
     {
         return $this->hasMany(RecipeValidationReview::class, 'reviewer_id');

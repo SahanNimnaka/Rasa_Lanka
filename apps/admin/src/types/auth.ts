@@ -5,6 +5,8 @@ export interface AuthUser {
   role: string
   account_status?: string
   mfa_enabled?: boolean
+  role_label?: string | null
+  permissions?: string[]
   created_at: string | null
   updated_at: string | null
 }

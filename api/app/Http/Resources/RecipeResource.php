@@ -17,6 +17,8 @@ class RecipeResource extends JsonResource
             'source_category_label' => $this->source_category_label,
             'category' => new RecipeCategoryResource($this->whenLoaded('category')),
             'origin_label' => $this->origin_label,
+            'source_description' => $this->source_description,
+            'display_description' => $this->display_description,
             'base_servings' => $this->base_servings,
             'yield_basis' => $this->yield_basis,
             'validation_status' => $this->validation_status,

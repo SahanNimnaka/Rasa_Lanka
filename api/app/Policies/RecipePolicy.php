@@ -8,6 +8,14 @@ use App\Models\User;
 
 class RecipePolicy
 {
+    /**
+     * The super admin owns the system and may do everything.
+     */
+    public function before(?User $user, string $ability): ?bool
+    {
+        return $user?->role === 'super_admin' ? true : null;
+    }
+
     public function viewAny(?User $user): bool
     {
         return true;

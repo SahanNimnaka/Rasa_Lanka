@@ -7,7 +7,8 @@ import { Input } from '../components/ui/Input'
 import { Button } from '../components/ui/Button'
 import { LoadingIndicator } from '../components/ui/LoadingIndicator'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
-import type { RecipeFormInput } from '../types/admin'
+import type { Recipe, RecipeFormInput } from '../types/admin'
+import { CategorySelect } from '../components/CategorySelect'
 import { PUBLICATION_STATUS_OPTIONS, QUANTITY_KIND_OPTIONS } from '../types/admin'
 import { BACKEND_URL, toFormErrors } from '../services/api'
 
@@ -32,6 +33,41 @@ export function RecipeEditPage() {
   const { id } = useParams<{ id: string }>()
   const recipeId = parseInt(id!, 10)
   const navigate = useNavigate()
+
+  const { data: recipeData, isLoading: recipeLoading, error: recipeError } = useQuery({
+    queryKey: ['recipe', recipeId],
+    queryFn: () => recipeService.get(recipeId),
+    enabled: !!recipeId,
+  })
+
+  const recipe = recipeData?.data
+
+  if (recipeLoading || (!recipe && !recipeError)) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px]">
+        <LoadingIndicator label="Loading recipe..." />
+      </div>
+    )
+  }
+
+  if (recipeError || !recipe) {
+    return (
+      <Card className="text-center py-10">
+        <p className="text-destructive">Recipe not found.</p>
+        <Button variant="secondary" onClick={() => navigate('/recipes')}>
+          Back to Recipes
+        </Button>
+      </Card>
+    )
+  }
+
+  // Keyed by id so the form state starts from the loaded recipe.
+  return <RecipeEditForm key={recipe.id} recipe={recipe} />
+}
+
+function RecipeEditForm({ recipe }: { recipe: Recipe }) {
+  const recipeId = recipe.id
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
 
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -44,14 +80,6 @@ export function RecipeEditPage() {
   const [videoTitle, setVideoTitle] = useState('')
   const [videoDescription, setVideoDescription] = useState('')
 
-  const { data: recipeData, isLoading: recipeLoading, error: recipeError } = useQuery({
-    queryKey: ['recipe', recipeId],
-    queryFn: () => recipeService.get(recipeId),
-    enabled: !!recipeId,
-  })
-
-  const recipe = recipeData?.data
-
   const mediaQuery = useQuery({
     queryKey: ['recipe-media', recipeId],
     queryFn: () => recipeMediaService.list(recipeId),
@@ -62,19 +90,18 @@ export function RecipeEditPage() {
   const images = media.filter((m) => m.media_type === 'image')
   const videos = media.filter((m) => m.media_type === 'video')
 
-  const [sourceTitle, setSourceTitle] = useState(recipe?.source_title ?? '')
-  const [sourceCategoryLabel, setSourceCategoryLabel] = useState(recipe?.source_category_label ?? '')
-  const [categoryId, setCategoryId] = useState<number | null>(recipe?.category?.id ?? null)
-  const [displayTitle, setDisplayTitle] = useState(recipe?.display_title ?? '')
-  const [originLabel, setOriginLabel] = useState(recipe?.origin_label ?? '')
-  const [sourceDescription, setSourceDescription] = useState('')
-  const [displayDescription, setDisplayDescription] = useState('')
-  const [baseServings, setBaseServings] = useState<number | null>(recipe?.base_servings ?? null)
-  const [yieldBasis, setYieldBasis] = useState<string | null>(recipe?.yield_basis ?? null)
-  const [validationStatus, setValidationStatus] = useState<string | null>(recipe?.validation_status ?? null)
-  const [publicationStatus, setPublicationStatus] = useState<string | null>(recipe?.publication_status ?? null)
+  const [sourceTitle, setSourceTitle] = useState(recipe.source_title ?? '')
+  const [sourceCategoryLabel, setSourceCategoryLabel] = useState(recipe.source_category_label ?? '')
+  const [categoryId, setCategoryId] = useState<number | null>(recipe.category?.id ?? null)
+  const [displayTitle, setDisplayTitle] = useState(recipe.display_title ?? '')
+  const [originLabel, setOriginLabel] = useState(recipe.origin_label ?? '')
+  const [sourceDescription, setSourceDescription] = useState(recipe.source_description ?? '')
+  const [displayDescription, setDisplayDescription] = useState(recipe.display_description ?? '')
+  const [baseServings, setBaseServings] = useState<number | null>(recipe.base_servings ?? null)
+  const [yieldBasis, setYieldBasis] = useState<string | null>(recipe.yield_basis ?? null)
+  const [publicationStatus, setPublicationStatus] = useState<string | null>(recipe.publication_status ?? null)
   const [ingredients, setIngredients] = useState<RecipeFormInput['ingredients']>(
-    recipe?.ingredients.map((ing) => ({
+    recipe.ingredients.map((ing) => ({
       ingredient_id: ing.ingredient_id,
       source_order: ing.source_order,
       source_ingredient_name: ing.source_ingredient_name,
@@ -93,7 +120,19 @@ export function RecipeEditPage() {
   )
 
   const updateMutation = useMutation({
-    mutationFn: (payload: RecipeFormInput) => recipeService.update(recipeId, payload),
+    mutationFn: async (payload: RecipeFormInput) => {
+      const updated = await recipeService.update(recipeId, payload)
+      // Status changes go through the publish/unpublish/archive endpoints.
+      if (publicationStatus && publicationStatus !== recipe.publication_status) {
+        if (publicationStatus === 'published') return recipeService.publish(recipeId)
+        if (publicationStatus === 'unpublished') return recipeService.unpublish(recipeId)
+        if (publicationStatus === 'archived') {
+          await recipeService.archive(recipeId)
+          return recipeService.get(recipeId)
+        }
+      }
+      return updated
+    },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['recipes'] })
       queryClient.invalidateQueries({ queryKey: ['recipe', recipeId] })
@@ -186,8 +225,6 @@ export function RecipeEditPage() {
         display_description: displayDescription || undefined,
         base_servings: baseServings,
         yield_basis: yieldBasis,
-        validation_status: validationStatus,
-        publication_status: publicationStatus,
         ingredients: ingredients.map((ing, idx) => ({
           ...ing,
           source_order: ing.source_order ?? idx + 1,
@@ -220,8 +257,11 @@ export function RecipeEditPage() {
     }
   }
 
-  const handleAddVideo = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const handleAddVideo = async () => {
+    if (!videoUrl.trim()) {
+      setErrors((prev) => ({ ...prev, video_url: 'Enter a video URL.' }))
+      return
+    }
     try {
       await addVideoMutation.mutateAsync()
     } catch (err) {
@@ -233,30 +273,11 @@ export function RecipeEditPage() {
     setDeleteMediaId(id)
   }
 
-  if (recipeLoading || (!recipe && !recipeError)) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[400px]">
-        <LoadingIndicator label="Loading recipe..." />
-      </div>
-    )
-  }
-
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px]">
         <LoadingIndicator label="Saving changes..." />
       </div>
-    )
-  }
-
-  if (recipeError || !recipe) {
-    return (
-      <Card className="text-center py-10">
-        <p className="text-destructive">Recipe not found.</p>
-        <Button variant="secondary" onClick={() => navigate('/recipes')}>
-          Back to Recipes
-        </Button>
-      </Card>
     )
   }
 
@@ -301,13 +322,13 @@ export function RecipeEditPage() {
               error={errors.source_category_label}
               required
             />
-            <Input
-              label="Category ID *"
-              type="number"
-              value={categoryId ?? ''}
-              onChange={(e) => setCategoryId(parseInt(e.target.value) || null)}
+            <CategorySelect
+              value={categoryId}
+              onChange={(id, name) => {
+                setCategoryId(id)
+                if (!sourceCategoryLabel) setSourceCategoryLabel(name)
+              }}
               error={errors.category_id}
-              required
             />
             <Input
               label="Display Title"
@@ -341,24 +362,12 @@ export function RecipeEditPage() {
               <option value="conflicting">Conflicting</option>
             </select>
               <select
-              value={validationStatus ?? ''}
-              onChange={(e) => setValidationStatus(e.target.value || null)}
-              className="flex h-11 w-full rounded-control border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <option value="">Validation Status</option>
-              <option value="unreviewed">Unreviewed</option>
-              <option value="in_review">In Review</option>
-              <option value="validated">Validated</option>
-              <option value="changes_requested">Changes Requested</option>
-              <option value="rejected">Rejected</option>
-            </select>
-              <select
               value={publicationStatus ?? ''}
               onChange={(e) => setPublicationStatus(e.target.value || null)}
               className="flex h-11 w-full rounded-control border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <option value="">Publication Status</option>
-              {PUBLICATION_STATUS_OPTIONS.map((opt) => (
+              {PUBLICATION_STATUS_OPTIONS.filter((opt) => opt.value !== 'draft' || recipe.publication_status === 'draft').map((opt) => (
                 <option key={opt.value} value={opt.value}>{opt.label}</option>
               ))}
             </select>
@@ -491,13 +500,13 @@ export function RecipeEditPage() {
 
             <div className="space-y-4">
               <h3 className="text-sm font-semibold text-foreground">Add Video</h3>
-              <form onSubmit={handleAddVideo} className="space-y-3">
+              <div className="space-y-3">
                 <Input
                   label="Video URL * (YouTube, Vimeo, etc.)"
                   value={videoUrl}
                   onChange={(e) => setVideoUrl(e.target.value)}
                   placeholder="https://www.youtube.com/watch?v=..."
-                  required
+                  error={errors.video_url}
                 />
                 <Input
                   label="Video Title"
@@ -509,10 +518,10 @@ export function RecipeEditPage() {
                   value={videoDescription}
                   onChange={(e) => setVideoDescription(e.target.value)}
                 />
-                <Button variant="secondary" size="sm" type="submit" className="w-auto">
+                <Button variant="secondary" size="sm" onClick={handleAddVideo} className="w-auto">
                   Add Video
                 </Button>
-              </form>
+              </div>
             </div>
           </div>
 

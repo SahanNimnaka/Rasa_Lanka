@@ -64,6 +64,9 @@ class RecipeController extends Controller
             $hasIngredients = array_key_exists('ingredients', $validated);
             $ingredientData = $hasIngredients ? $validated['ingredients'] : null;
             unset($validated['ingredients']);
+            if (array_key_exists('yield_basis', $validated) && $validated['yield_basis'] === null) {
+                $validated['yield_basis'] = 'unknown';
+            }
 
             $recipe = Recipe::create($validated);
 
@@ -96,6 +99,9 @@ class RecipeController extends Controller
             $hasIngredients = array_key_exists('ingredients', $validated);
             $ingredientData = $hasIngredients ? $validated['ingredients'] : null;
             unset($validated['ingredients']);
+            if (array_key_exists('yield_basis', $validated) && $validated['yield_basis'] === null) {
+                $validated['yield_basis'] = 'unknown';
+            }
 
             $recipe->update($validated);
 
