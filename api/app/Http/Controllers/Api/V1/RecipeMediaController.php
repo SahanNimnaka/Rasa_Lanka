@@ -97,7 +97,7 @@ class RecipeMediaController extends Controller
 
     public function update(UpdateRecipeMediaRequest $request, Recipe $recipe, RecipeMedia $media)
     {
-        $this->authorize('updateMedia', $media);
+        $this->authorize('updateMedia', $recipe);
 
         if ($media->recipe_id !== $recipe->id) {
             return response()->json([
@@ -131,7 +131,7 @@ class RecipeMediaController extends Controller
 
     public function destroy(Recipe $recipe, RecipeMedia $media)
     {
-        $this->authorize('deleteMedia', $media);
+        $this->authorize('deleteMedia', $recipe);
 
         if ($media->recipe_id !== $recipe->id) {
             return response()->json([
@@ -165,7 +165,7 @@ class RecipeMediaController extends Controller
 
     public function publish(Request $request, Recipe $recipe, RecipeMedia $media)
     {
-        $this->authorize('publishMedia', $media);
+        $this->authorize('publishMedia', $recipe);
 
         if ($media->recipe_id !== $recipe->id) {
             return response()->json([

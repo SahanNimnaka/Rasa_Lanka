@@ -3,7 +3,6 @@
 namespace App\Policies;
 
 use App\Models\Recipe;
-use App\Models\RecipeMedia;
 use App\Models\User;
 
 class RecipePolicy
@@ -71,17 +70,17 @@ class RecipePolicy
         return $this->hasPermission($user, 'media.upload');
     }
 
-    public function updateMedia(User $user, RecipeMedia $media): bool
+    public function updateMedia(User $user, Recipe $recipe): bool
     {
         return $this->hasPermission($user, 'media.upload');
     }
 
-    public function deleteMedia(User $user, RecipeMedia $media): bool
+    public function deleteMedia(User $user, Recipe $recipe): bool
     {
         return $this->hasPermission($user, 'media.delete');
     }
 
-    public function publishMedia(User $user, RecipeMedia $media): bool
+    public function publishMedia(User $user, Recipe $recipe): bool
     {
         return $this->hasPermission($user, 'media.publish');
     }
