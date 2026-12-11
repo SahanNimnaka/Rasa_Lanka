@@ -80,14 +80,27 @@ class ApiAuthenticationTest extends TestCase
             ->assertHeader('Access-Control-Allow-Credentials', 'true');
     }
 
-    public function test_local_customer_origin_is_stateful_and_admin_origin_remains_unconfigured(): void
+    public function test_local_customer_and_admin_origins_are_stateful_by_default(): void
     {
         $statefulDomains = config('sanctum.stateful');
 
         $this->assertContains('localhost:5173', $statefulDomains);
-        $this->assertNotContains('localhost:5174', $statefulDomains);
+        $this->assertContains('localhost:5174', $statefulDomains);
         $this->assertDoesNotMatchRegularExpression('/https?:\/\//', implode(',', $statefulDomains));
-        $this->assertSame(['http://localhost:5173'], config('cors.allowed_origins'));
+        $this->assertContains('http://localhost:5173', config('cors.allowed_origins'));
+        $this->assertContains('http://localhost:5174', config('cors.allowed_origins'));
+    }
+
+    public function test_cors_preflight_allows_the_admin_app_with_credentials(): void
+    {
+        $this->withHeaders([
+            'Origin' => 'http://localhost:5174',
+            'Access-Control-Request-Method' => 'POST',
+            'Access-Control-Request-Headers' => 'X-XSRF-TOKEN',
+        ])->options('/api/v1/admin/auth/login')
+            ->assertNoContent()
+            ->assertHeader('Access-Control-Allow-Origin', 'http://localhost:5174')
+            ->assertHeader('Access-Control-Allow-Credentials', 'true');
     }
 
     public function test_cors_preflight_does_not_allow_unconfigured_origins(): void
@@ -97,15 +110,13 @@ class ApiAuthenticationTest extends TestCase
             'Access-Control-Request-Method' => 'GET',
         ])->options('/api/v1/user');
 
-        $response
-            ->assertNoContent()
-            ->assertHeader('Access-Control-Allow-Origin', 'http://localhost:5173')
-            ->assertHeader('Access-Control-Allow-Credentials', 'true');
+        $response->assertNoContent();
 
         $this->assertNotSame(
             'https://attacker.example',
             $response->headers->get('Access-Control-Allow-Origin'),
         );
+        $this->assertNotContains('https://attacker.example', config('cors.allowed_origins'));
     }
 
     private function assertRequestIdIsUuidAndMatchesHeader(TestResponse $response): void
