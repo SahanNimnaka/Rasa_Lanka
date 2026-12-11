@@ -52,8 +52,9 @@ export function Sidebar() {
   const { user, logout } = useAuth()
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-20 flex w-64 flex-col border-r border-light-border bg-white print:hidden">
+    <aside className="fixed inset-y-0 left-0 z-20 flex w-64 flex-col bg-gradient-to-b from-[#1f4d2b] via-[#2E5E3E] to-[#2F7A3E] text-white shadow-xl print:hidden">
       <div className="p-5 pb-3">
+        <div className="rounded-card bg-white p-3 shadow-card">
         <img
           alt="RasaLanka"
           className="h-auto w-full max-w-[200px]"
@@ -61,8 +62,9 @@ export function Sidebar() {
           src="/rasalanka-lockup.svg"
           width={200}
         />
-        <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
-          <Shield className="h-3.5 w-3.5 text-terracotta" />
+        </div>
+        <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[#c9e8cf]">
+          <Shield className="h-3.5 w-3.5 text-amber" />
           Admin console
         </span>
       </div>
@@ -73,7 +75,7 @@ export function Sidebar() {
           if (items.length === 0) return null
           return (
             <div key={section.title}>
-              <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted">
+              <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-[#a7d8b0]">
                 {section.title}
               </p>
               {items.map((item) => {
@@ -84,8 +86,8 @@ export function Sidebar() {
                       cn(
                         'flex items-center gap-3 rounded-control px-3 py-2 text-sm font-medium transition-colors',
                         isActive
-                          ? 'bg-terracotta text-white shadow-card'
-                          : 'text-muted hover:bg-accent hover:text-foreground',
+                          ? 'bg-amber text-curry-brown shadow-lg font-semibold'
+                          : 'text-white/85 hover:bg-white/10 hover:text-white',
                       )
                     }
                     key={item.path}
@@ -101,20 +103,20 @@ export function Sidebar() {
         })}
       </nav>
 
-      <div className="border-t border-light-border p-4">
+      <div className="border-t border-white/15 p-4">
         {user && (
           <div className="mb-3 flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-curry-brown text-sm font-semibold text-white">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-amber text-sm font-semibold text-curry-brown">
               {user.name.charAt(0).toUpperCase()}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-foreground">{user.name}</p>
-              <p className="truncate text-xs text-muted">{user.role_label ?? user.role}</p>
+              <p className="truncate text-sm font-medium text-white">{user.name}</p>
+              <p className="truncate text-xs text-[#c9e8cf]">{user.role_label ?? user.role}</p>
             </div>
           </div>
         )}
         <button
-          className="flex w-full items-center gap-3 rounded-control px-3 py-2 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
+          className="flex w-full items-center gap-3 rounded-control px-3 py-2 text-sm font-medium text-white/90 transition-colors hover:bg-white/10 hover:text-white"
           onClick={() => logout()}
           type="button"
         >

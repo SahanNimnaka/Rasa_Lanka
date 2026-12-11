@@ -13,6 +13,7 @@ use App\Models\Recipe;
 use App\Support\CaseInsensitiveSearch;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class RecipeController extends Controller
 {
@@ -213,14 +214,27 @@ class RecipeController extends Controller
 
             return response()->json(['success' => true, 'data' => ['archived' => true], 'meta' => ['api_version' => 'v1']]);
         }
-        $recipe->delete();
+        $storedFiles = $recipe->media()->whereNotNull('storage_key')->pluck('storage_key')->all();
 
-        AdminActivityLog::create([
-            'actor_id' => auth()->id(),
-            'action' => 'recipe.delete',
-            'target_type' => 'recipe',
-            'target_id' => (string) $recipe->id,
-        ]);
+        DB::transaction(function () use ($recipe): void {
+            // These rows block deletion on purpose; removing the recipe for good removes them too.
+            $recipe->media()->delete();
+            $recipe->sources()->delete();
+            $recipe->validationReviews()->delete();
+            $recipe->delete();
+
+            AdminActivityLog::create([
+                'actor_id' => auth()->id(),
+                'action' => 'recipe.delete',
+                'target_type' => 'recipe',
+                'target_id' => (string) $recipe->id,
+                'context' => ['source_title' => $recipe->source_title],
+            ]);
+        });
+
+        if ($storedFiles !== []) {
+            Storage::disk('public')->delete($storedFiles);
+        }
 
         return response()->noContent();
     }

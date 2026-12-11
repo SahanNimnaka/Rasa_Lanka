@@ -5,6 +5,8 @@ import { recipeService } from '../services'
 import { Card } from '../components/ui/Card'
 import { Input } from '../components/ui/Input'
 import { CategorySelect } from '../components/CategorySelect'
+import { DraftStepsEditor } from '../components/InstructionsEditor'
+import { instructionService } from '../services/management'
 import { Button } from '../components/ui/Button'
 import { LoadingIndicator } from '../components/ui/LoadingIndicator'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
@@ -42,6 +44,7 @@ export function RecipeCreatePage() {
   const [displayDescription, setDisplayDescription] = useState('')
   const [baseServings, setBaseServings] = useState<number | null>(null)
   const [yieldBasis, setYieldBasis] = useState<string | null>(null)
+  const [steps, setSteps] = useState<string[]>([''])
   const [publicationStatus, setPublicationStatus] = useState<string | null>('draft')
   const [ingredients, setIngredients] = useState<RecipeFormInput['ingredients']>([DEFAULT_INGREDIENT])
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -51,6 +54,10 @@ export function RecipeCreatePage() {
   const createMutation = useMutation({
     mutationFn: async (payload: RecipeFormInput) => {
       const created = await recipeService.create(payload)
+      const filled = steps.map((t) => t.trim()).filter(Boolean)
+      for (const [index, text] of filled.entries()) {
+        await instructionService.create(created.data.id, { source_order: index + 1, source_text: text })
+      }
       // Publishing is its own API step, so it runs after the recipe exists.
       return publicationStatus === 'published' ? recipeService.publish(created.data.id) : created
     },
@@ -294,6 +301,8 @@ export function RecipeCreatePage() {
             </Button>
           </div>
         </Card>
+
+        <DraftStepsEditor onChange={setSteps} steps={steps} />
 
         <div className="flex justify-end gap-2">
           <Button variant="secondary" type="button" onClick={() => navigate('/recipes')}>

@@ -9,6 +9,7 @@ import { LoadingIndicator } from '../components/ui/LoadingIndicator'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import type { Recipe, RecipeFormInput } from '../types/admin'
 import { CategorySelect } from '../components/CategorySelect'
+import { InstructionsEditor } from '../components/InstructionsEditor'
 import { PUBLICATION_STATUS_OPTIONS, QUANTITY_KIND_OPTIONS } from '../types/admin'
 import { BACKEND_URL, toFormErrors } from '../services/api'
 
@@ -647,6 +648,8 @@ function RecipeEditForm({ recipe }: { recipe: Recipe }) {
           </Button>
         </div>
       </form>
+
+      <InstructionsEditor instructions={recipe.instructions} recipeId={recipe.id} />
 
       <ConfirmDialog
         isOpen={!!openDeleteDialog}

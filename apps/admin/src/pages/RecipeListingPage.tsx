@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { recipeService } from '../services'
-import { categoryService } from '../services/management'
+import { categoryService, recipeAdminService } from '../services/management'
+import { toFormErrors } from '../services/api'
+import { Archive, ArchiveRestore, Eye, EyeOff, Pencil, Send, Trash2 } from 'lucide-react'
 import { Card } from '../components/ui/Card'
 import { Input } from '../components/ui/Input'
 import { Button } from '../components/ui/Button'
@@ -25,7 +27,8 @@ export function RecipeListingPage() {
   const { data: categories = [] } = useQuery({ queryKey: ['adminCategories'], queryFn: categoryService.list })
   const [publicationStatus, setPublicationStatus] = useState<'draft' | 'published' | 'unpublished' | 'archived' | ''>('')
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null)
-  const [dialogAction, setDialogAction] = useState<'archive' | 'restore' | null>(null)
+  const [dialogAction, setDialogAction] = useState<'archive' | 'restore' | 'delete' | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
   const queryClient = useQueryClient()
 
@@ -55,6 +58,29 @@ export function RecipeListingPage() {
       setSelectedRecipe(null)
       setDialogAction(null)
     },
+  })
+
+  const statusMutation = useMutation({
+    mutationFn: (recipe: Recipe) =>
+      recipe.publication_status === 'published' ? recipeService.unpublish(recipe.id) : recipeService.publish(recipe.id),
+    onSuccess: (_data, recipe) => {
+      setNotice(`${recipe.display_title || recipe.source_title} ${recipe.publication_status === 'published' ? 'is now hidden from customers' : 'is now live for customers'}.`)
+      queryClient.invalidateQueries({ queryKey: ['recipes'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboardStats'] })
+    },
+    onError: (err) => setNotice(Object.values(toFormErrors(err, 'Could not change the status.'))[0]),
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: (recipe: Recipe) => recipeAdminService.deletePermanently(recipe.id, recipe.publication_status === 'archived'),
+    onSuccess: () => {
+      setNotice('Recipe deleted permanently.')
+      queryClient.invalidateQueries({ queryKey: ['recipes'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboardStats'] })
+      setSelectedRecipe(null)
+      setDialogAction(null)
+    },
+    onError: (err) => setNotice(Object.values(toFormErrors(err, 'Could not delete the recipe.'))[0]),
   })
 
   const handleArchive = () => {
@@ -101,6 +127,10 @@ export function RecipeListingPage() {
           <Button variant="primary">Create Recipe</Button>
         </Link>
       </div>
+
+      {notice && (
+        <div className="rounded-control border border-light-border bg-accent px-4 py-2 text-sm">{notice}</div>
+      )}
 
       <div className="flex flex-col sm:flex-row sm:items-end sm:gap-4">
         <div className="relative w-full sm:w-80">
@@ -183,35 +213,49 @@ export function RecipeListingPage() {
                     {new Date(recipe.updated_at).toLocaleDateString()}
                   </td>
                   <td className="py-4 text-right">
-                    <div className="flex gap-2 justify-end">
-<Link to={`/recipes/${recipe.id}`}>
-                          <Button variant="ghost" size="sm">
-                            View
-                          </Button>
-                        </Link>
-                      {recipe.publication_status === 'archived' ? (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            setSelectedRecipe(recipe)
-                            setDialogAction('restore')
-                          }}
+                    <div className="flex justify-end gap-1">
+                      <Link aria-label={`View ${recipe.source_title}`} className="rounded-control p-2 text-muted hover:bg-accent hover:text-foreground" title="View" to={`/recipes/${recipe.id}`}>
+                        <Eye className="h-4 w-4" />
+                      </Link>
+                      <Link aria-label={`Edit ${recipe.source_title}`} className="rounded-control p-2 text-muted hover:bg-accent hover:text-foreground" title="Edit" to={`/recipes/${recipe.id}/edit`}>
+                        <Pencil className="h-4 w-4" />
+                      </Link>
+                      {recipe.publication_status !== 'archived' && (
+                        <button
+                          aria-label={recipe.publication_status === 'published' ? `Unpublish ${recipe.source_title}` : `Publish ${recipe.source_title}`}
+                          className="rounded-control p-2 hover:bg-accent disabled:opacity-50"
+                          disabled={statusMutation.isPending}
+                          onClick={() => statusMutation.mutate(recipe)}
+                          title={recipe.publication_status === 'published' ? 'Unpublish' : 'Publish'}
+                          type="button"
                         >
-                          Restore
-                        </Button>
-                      ) : (
-                        <Button
-                          variant="danger"
-                          size="sm"
-                          onClick={() => {
-                            setSelectedRecipe(recipe)
-                            setDialogAction('archive')
-                          }}
-                        >
-                          Archive
-                        </Button>
+                          {recipe.publication_status === 'published' ? <EyeOff className="h-4 w-4 text-warning" /> : <Send className="h-4 w-4 text-success" />}
+                        </button>
                       )}
+                      <button
+                        aria-label={recipe.publication_status === 'archived' ? `Restore ${recipe.source_title}` : `Archive ${recipe.source_title}`}
+                        className="rounded-control p-2 hover:bg-accent"
+                        onClick={() => {
+                          setSelectedRecipe(recipe)
+                          setDialogAction(recipe.publication_status === 'archived' ? 'restore' : 'archive')
+                        }}
+                        title={recipe.publication_status === 'archived' ? 'Restore' : 'Archive'}
+                        type="button"
+                      >
+                        {recipe.publication_status === 'archived' ? <ArchiveRestore className="h-4 w-4 text-leaf" /> : <Archive className="h-4 w-4 text-muted" />}
+                      </button>
+                      <button
+                        aria-label={`Delete ${recipe.source_title}`}
+                        className="rounded-control p-2 hover:bg-destructive/10"
+                        onClick={() => {
+                          setSelectedRecipe(recipe)
+                          setDialogAction('delete')
+                        }}
+                        title="Delete permanently"
+                        type="button"
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -235,23 +279,27 @@ export function RecipeListingPage() {
           setDialogAction(null)
         }}
         onConfirm={
-          dialogAction === 'archive' ? handleArchive : handleRestore
+          dialogAction === 'delete'
+            ? () => selectedRecipe && deleteMutation.mutate(selectedRecipe)
+            : dialogAction === 'archive'
+              ? handleArchive
+              : handleRestore
         }
         title={
-          dialogAction === 'archive'
-            ? 'Archive Recipe'
-            : 'Restore Recipe'
+          dialogAction === 'delete' ? 'Delete recipe permanently?' : dialogAction === 'archive' ? 'Archive Recipe' : 'Restore Recipe'
         }
         description={
-          dialogAction === 'archive'
-            ? `Are you sure you want to archive "${selectedRecipe?.display_title || selectedRecipe?.source_title}"? It will no longer appear in public listings.`
-            : `Are you sure you want to restore "${selectedRecipe?.display_title || selectedRecipe?.source_title}"? It will be set to draft status.`
+          dialogAction === 'delete'
+            ? `This permanently deletes "${selectedRecipe?.display_title || selectedRecipe?.source_title}" with its ingredients, steps, photos and customers' saves. It cannot be undone. Use Archive if you only want to hide it.`
+            : dialogAction === 'archive'
+              ? `Are you sure you want to archive "${selectedRecipe?.display_title || selectedRecipe?.source_title}"? It will no longer appear in public listings.`
+              : `Are you sure you want to restore "${selectedRecipe?.display_title || selectedRecipe?.source_title}"? It will be set to draft status.`
         }
         confirmLabel={
-          dialogAction === 'archive' ? 'Archive Recipe' : 'Restore Recipe'
+          dialogAction === 'delete' ? 'Delete permanently' : dialogAction === 'archive' ? 'Archive Recipe' : 'Restore Recipe'
         }
         cancelLabel="Cancel"
-        confirmVariant={dialogAction === 'archive' ? 'danger' : 'primary'}
+        confirmVariant={dialogAction === 'restore' ? 'primary' : 'danger'}
       />
     </div>
   )

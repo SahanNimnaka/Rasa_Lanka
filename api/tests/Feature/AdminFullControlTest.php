@@ -195,4 +195,22 @@ class AdminFullControlTest extends TestCase
 
         $this->as($admin)->getJson('/api/v1/admin/reports?from=2026-02-10&to=2026-01-01')->assertUnprocessable();
     }
+
+    public function test_archived_recipe_with_sources_and_steps_can_be_deleted_for_good(): void
+    {
+        $admin = $this->admin();
+        $category = RecipeCategory::query()->where('slug', 'brinjal')->firstOrFail();
+        $recipe = Recipe::query()->create(['source_title' => 'Old', 'source_category_label' => 'Brinjal', 'category_id' => $category->id]);
+        $recipe->sources()->create(['source_title' => 'Book', 'source_type' => 'other']);
+
+        $this->as($admin)->postJson("/api/v1/recipes/{$recipe->id}/instructions", ['source_order' => 1, 'source_text' => 'Fry the brinjal.'])
+            ->assertCreated();
+
+        $this->as($admin)->deleteJson("/api/v1/recipes/{$recipe->id}")->assertOk();
+        $this->as($admin)->deleteJson("/api/v1/recipes/{$recipe->id}")->assertNoContent();
+
+        $this->assertDatabaseMissing('recipes', ['id' => $recipe->id]);
+        $this->assertDatabaseMissing('recipe_sources', ['recipe_id' => $recipe->id]);
+        $this->assertDatabaseMissing('recipe_instructions', ['recipe_id' => $recipe->id]);
+    }
 }

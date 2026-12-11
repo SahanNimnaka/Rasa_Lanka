@@ -170,3 +170,26 @@ export const reportService = {
     return response.data.data
   },
 }
+
+export interface InstructionInput {
+  source_order: number
+  source_text: string
+  display_text?: string | null
+}
+
+export const instructionService = {
+  create: (recipeId: number, input: InstructionInput) =>
+    write<{ id: number }>('post', `/recipes/${recipeId}/instructions`, input),
+  update: (recipeId: number, id: number, input: Partial<InstructionInput>) =>
+    write<{ id: number }>('patch', `/recipes/${recipeId}/instructions/${id}`, input),
+  remove: (recipeId: number, id: number) =>
+    write<void>('delete', `/recipes/${recipeId}/instructions/${id}`),
+}
+
+export const recipeAdminService = {
+  /** DELETE archives a live recipe; a second DELETE removes an archived one for good. */
+  async deletePermanently(recipeId: number, isArchived: boolean): Promise<void> {
+    if (!isArchived) await write<unknown>('delete', `/recipes/${recipeId}`)
+    await write<void>('delete', `/recipes/${recipeId}`)
+  },
+}
