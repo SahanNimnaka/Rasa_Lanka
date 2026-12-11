@@ -21,7 +21,7 @@ import { Button } from '../../components/ui/Button'
 import { LoadingIndicator } from '../../components/ui/LoadingIndicator'
 import {
   recipeDurationLabel,
-  recipeImageForName,
+  recipeImage,
   recipeMetaLabel,
 } from '../../utils/recipePresentation'
 
@@ -199,13 +199,35 @@ export function HomeScreen() {
                 {categories.map((category) => (
                   <li key={category.id}>
                     <button
-                      className="flex min-h-11 w-full items-center justify-center rounded-card border border-light-border bg-white px-2 text-xs font-semibold text-forest-green shadow-card transition-colors hover:border-terracotta/40 hover:bg-warm-cream"
+                      className="group relative flex aspect-[4/3] w-full items-end overflow-hidden rounded-card border border-light-border bg-gradient-to-br from-warm-cream to-sage text-left shadow-card transition-all hover:-translate-y-0.5 hover:shadow-elevated focus-visible:ring-2 focus-visible:ring-forest-green focus-visible:ring-offset-2 focus-visible:outline-none"
                       onClick={() =>
                         navigate(`/search?category=${encodeURIComponent(category.slug)}`)
                       }
                       type="button"
                     >
-                      {category.name}
+                      {category.imageUrl ? (
+                        <img
+                          alt=""
+                          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          loading="lazy"
+                          src={category.imageUrl}
+                        />
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-0 flex items-center justify-center font-display text-3xl font-bold text-forest-green/25 before:content-[attr(data-initial)]"
+                          data-initial={category.name.charAt(0)}
+                        />
+                      )}
+                      <span
+                        className={
+                          category.imageUrl
+                            ? 'relative w-full bg-gradient-to-t from-black/70 to-transparent px-2 pt-5 pb-1.5 text-xs font-semibold text-white'
+                            : 'relative w-full px-2 pb-1.5 text-xs font-semibold text-forest-green'
+                        }
+                      >
+                        {category.name}
+                      </span>
                     </button>
                   </li>
                 ))}
@@ -272,7 +294,7 @@ export function HomeScreen() {
                   <RecipeCard
                     compact
                     duration={recipeDurationLabel(recipe.durationMinutes)}
-                    image={recipeImageForName(recipe.name)}
+                    image={recipeImage(recipe)}
                     isSavePending={saved.isPending(recipe.id)}
                     isSaved={saved.isSaved(recipe.id)}
                     key={recipe.id}

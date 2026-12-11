@@ -55,6 +55,28 @@ async function write<T>(
   return response.data?.data
 }
 
+/** Uploads a photo (multipart) and returns the new public address. */
+async function uploadImage(url: string, file: File): Promise<string> {
+  await bootstrapCsrf()
+  const body = new FormData()
+  body.append('image', file)
+  const response = await apiClient.post<Envelope<{ image_url: string }>>(url, body, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+  return response.data.data.image_url
+}
+
+export const catalogImageService = {
+  uploadIngredient: (id: number, file: File) =>
+    uploadImage(`/admin/ingredients/${id}/image`, file),
+  removeIngredient: (id: number) =>
+    write<void>('delete', `/admin/ingredients/${id}/image`),
+  uploadCategory: (id: number, file: File) =>
+    uploadImage(`/admin/categories/${id}/image`, file),
+  removeCategory: (id: number) =>
+    write<void>('delete', `/admin/categories/${id}/image`),
+}
+
 export const userService = {
   async list(filters: UserFilters = {}): Promise<Paginated<ManagedUser>> {
     const response = await apiClient.get<ResourcePage<ManagedUser>>(

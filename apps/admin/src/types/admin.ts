@@ -121,6 +121,8 @@ export interface RecipeMedia {
   id: number
   media_type: 'image' | 'video'
   storage_key: string | null
+  /** Public address of the stored photo (served by the API). */
+  url?: string | null
   external_url: string | null
   provider_reference: string | null
   mime_type: string | null
@@ -156,6 +158,8 @@ export interface Recipe {
   ingredients: RecipeIngredient[]
   instructions: RecipeInstruction[]
   media: RecipeMedia[]
+  /** First ready photo, used as the cover. */
+  image_url?: string | null
   validation_reviews: unknown[]
   created_at: string
   updated_at: string

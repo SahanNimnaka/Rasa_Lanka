@@ -45,6 +45,7 @@ export interface ManagedCategory {
   description: string | null
   sort_order: number
   recipes_count: number
+  image_url?: string | null
 }
 
 export interface CategoryInput {
@@ -60,6 +61,7 @@ export interface ManagedIngredient {
   normalized_name: string
   description: string | null
   status: 'active' | 'inactive' | null
+  image_url?: string | null
 }
 
 export interface IngredientInput {

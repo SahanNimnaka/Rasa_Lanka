@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\Admin\AdminAuthController;
 use App\Http\Controllers\Api\V1\Admin\AuditController;
+use App\Http\Controllers\Api\V1\Admin\CatalogImageController;
 use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\V1\Admin\CustomerController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\Api\V1\Customer\RecipeHistoryController as CustomerReci
 use App\Http\Controllers\Api\V1\Customer\SavedRecipeController as CustomerSavedRecipeController;
 use App\Http\Controllers\Api\V1\IngredientController;
 use App\Http\Controllers\Api\V1\IngredientRecognitionController;
+use App\Http\Controllers\Api\V1\MediaFileController;
 use App\Http\Controllers\Api\V1\RecipeController;
 use App\Http\Controllers\Api\V1\RecipeMediaController;
 use App\Http\Middleware\EnforceAbsoluteSessionLifetime;
@@ -46,6 +48,9 @@ Route::prefix('v1')->group(function () {
 
     Route::get('/ingredients', [IngredientController::class, 'index']);
     Route::get('/ingredients/{ingredient}', [IngredientController::class, 'show']);
+
+    // Uploaded photos (recipes, ingredients, categories), served without a storage symlink.
+    Route::get('/media/{path}', [MediaFileController::class, 'show'])->where('path', '.*');
 
     // Photo -> ingredient suggestions. Public like the rest of the catalogue;
     // throttled because each call runs the recognition model.
@@ -83,6 +88,12 @@ Route::prefix('v1')->group(function () {
         Route::post('/admin/users', [AdminUserController::class, 'store'])->middleware('permission:users.manage');
         Route::patch('/admin/users/{user}', [AdminUserController::class, 'update'])->middleware('permission:users.manage');
         Route::delete('/admin/users/{user}', [AdminUserController::class, 'destroy'])->middleware('permission:users.manage');
+
+        // Photos for ingredients and categories.
+        Route::post('/admin/ingredients/{ingredient}/image', [CatalogImageController::class, 'storeIngredient'])->middleware('permission:ingredients.update');
+        Route::delete('/admin/ingredients/{ingredient}/image', [CatalogImageController::class, 'destroyIngredient'])->middleware('permission:ingredients.update');
+        Route::post('/admin/categories/{category}/image', [CatalogImageController::class, 'storeCategory'])->middleware('permission:categories.update_display');
+        Route::delete('/admin/categories/{category}/image', [CatalogImageController::class, 'destroyCategory'])->middleware('permission:categories.update_display');
 
         // Recipe categories.
         Route::get('/admin/categories', [AdminCategoryController::class, 'index'])->middleware('permission:categories.view');

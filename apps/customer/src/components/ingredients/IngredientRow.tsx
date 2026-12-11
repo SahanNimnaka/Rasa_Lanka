@@ -12,12 +12,15 @@ export interface IngredientRowProps {
   sourceLabel?: string
   footer?: ReactNode
   action?: ReactNode
+  /** Catalogue photo uploaded by an admin. */
+  imageUrl?: string | null
 }
 
 export function IngredientRow({
   action,
   confidenceLabel = 'Confidence',
   footer,
+  imageUrl,
   ingredient,
   onRemove,
   onToggle,
@@ -39,8 +42,12 @@ export function IngredientRow({
 
   return (
     <div className="flex h-[70px] items-center gap-[14px] rounded-card border border-light-border bg-white px-4">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-sage text-forest-green">
-        <ImageIcon aria-hidden="true" size={20} strokeWidth={1.7} />
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-sage text-forest-green">
+        {imageUrl ? (
+          <img alt="" className="h-full w-full object-cover" loading="lazy" src={imageUrl} />
+        ) : (
+          <ImageIcon aria-hidden="true" size={20} strokeWidth={1.7} />
+        )}
       </span>
 
       <span className="min-w-0 flex-1">

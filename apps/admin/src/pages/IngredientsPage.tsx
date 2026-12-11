@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
-import { ingredientService } from '../services/management'
+import { catalogImageService, ingredientService } from '../services/management'
 import { toFormErrors } from '../services/api'
 import { useAuth } from '../context/authContext'
 import { Card } from '../components/ui/Card'
@@ -11,6 +11,7 @@ import { Button } from '../components/ui/Button'
 import { Modal } from '../components/ui/Modal'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { Badge } from '../components/ui/Badge'
+import { ImageUpload, Thumb } from '../components/ui/ImageUpload'
 import { humanize, statusTone } from '../utils/format'
 import { Pagination } from '../components/ui/Pagination'
 import { PageHeader } from '../components/ui/PageHeader'
@@ -30,6 +31,9 @@ export function IngredientsPage() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [deleting, setDeleting] = useState<ManagedIngredient | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [pendingPhoto, setPendingPhoto] = useState<File | null>(null)
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null)
+  const [photoBusy, setPhotoBusy] = useState(false)
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['ingredients', search, page],
@@ -42,10 +46,17 @@ export function IngredientsPage() {
   }
 
   const save = useMutation({
-    mutationFn: (values: Required<IngredientInput>) =>
-      editing === 'new' || !editing
-        ? ingredientService.create(values)
-        : ingredientService.update(editing.id, values),
+    mutationFn: async (values: Required<IngredientInput>) => {
+      if (editing === 'new' || !editing) {
+        const created = await ingredientService.create(values)
+        // A photo picked before the ingredient existed is uploaded now.
+        if (pendingPhoto && created?.id) {
+          await catalogImageService.uploadIngredient(created.id, pendingPhoto)
+        }
+        return created
+      }
+      return ingredientService.update(editing.id, values)
+    },
     onSuccess: () => {
       setNotice(editing === 'new' ? 'Ingredient added.' : 'Ingredient updated.')
       setEditing(null)
@@ -69,6 +80,8 @@ export function IngredientsPage() {
 
   const open = (target: ManagedIngredient | 'new') => {
     setErrors({})
+    setPendingPhoto(null)
+    setPhotoUrl(target === 'new' ? null : target.image_url ?? null)
     setForm(
       target === 'new'
         ? EMPTY
@@ -123,6 +136,7 @@ export function IngredientsPage() {
           <table className="w-full text-left text-sm">
             <thead className="border-b border-light-border bg-accent/60 text-xs uppercase text-muted">
               <tr>
+                <th className="w-16 px-4 py-3">Photo</th>
                 <th className="px-4 py-3">Name</th>
                 <th className="px-4 py-3">Description</th>
                 <th className="px-4 py-3">Status</th>
@@ -132,6 +146,9 @@ export function IngredientsPage() {
             <tbody>
               {data?.data.map((row) => (
                 <tr className="border-b border-light-border last:border-0 hover:bg-accent/40" key={row.id}>
+                  <td className="px-4 py-2">
+                    <Thumb alt={row.canonical_name} src={row.image_url} />
+                  </td>
                   <td className="px-4 py-3 font-medium text-foreground">{row.canonical_name}</td>
                   <td className="max-w-md truncate px-4 py-3 text-muted">{row.description || '—'}</td>
                   <td className="px-4 py-3">
@@ -155,7 +172,7 @@ export function IngredientsPage() {
               ))}
               {data?.data.length === 0 && (
                 <tr>
-                  <td className="px-4 py-10 text-center text-muted" colSpan={4}>
+                  <td className="px-4 py-10 text-center text-muted" colSpan={5}>
                     No ingredients found.
                   </td>
                 </tr>
@@ -168,6 +185,43 @@ export function IngredientsPage() {
 
       <Modal isOpen={editing !== null} onClose={() => setEditing(null)} title={editing === 'new' ? 'Add ingredient' : 'Edit ingredient'}>
         <form noValidate onSubmit={submit}>
+          <ImageUpload
+            busy={photoBusy}
+            disabled={!can(user, editing === 'new' ? 'ingredients.create' : 'ingredients.update')}
+            hint={editing === 'new' ? 'Saved together with the ingredient. JPG, PNG, WebP or GIF, up to 5 MB.' : undefined}
+            imageUrl={photoUrl}
+            label="Ingredient photo"
+            onRemove={async () => {
+              if (editing === 'new' || !editing) {
+                setPendingPhoto(null)
+                return
+              }
+              setPhotoBusy(true)
+              try {
+                await catalogImageService.removeIngredient(editing.id)
+                setPhotoUrl(null)
+                refresh()
+              } finally {
+                setPhotoBusy(false)
+              }
+            }}
+            onSelect={async (file) => {
+              if (editing === 'new' || !editing) {
+                setPendingPhoto(file)
+                return
+              }
+              setPhotoBusy(true)
+              try {
+                setPhotoUrl(await catalogImageService.uploadIngredient(editing.id, file))
+                refresh()
+              } catch (err) {
+                throw new Error(Object.values(toFormErrors(err, 'Could not upload this photo.'))[0], { cause: err })
+              } finally {
+                setPhotoBusy(false)
+              }
+            }}
+            pendingFile={pendingPhoto}
+          />
           <Input
             error={errors.canonical_name}
             label="Name"

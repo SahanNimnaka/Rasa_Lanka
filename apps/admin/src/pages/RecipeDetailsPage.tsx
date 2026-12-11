@@ -316,7 +316,7 @@ export function RecipeDetailsPage() {
               <div key={img.id} className="border border-light-border rounded-control p-3 bg-background">
                 {img.storage_key ? (
                   <img
-                    src={`${BACKEND_URL}/storage/${img.storage_key}`}
+                    src={img.url ?? `${BACKEND_URL}/api/v1/media/${img.storage_key}`}
                     alt={img.alt_text || img.title || 'Recipe image'}
                     className="w-full h-40 object-cover rounded-control mb-2"
                     loading="lazy"
@@ -336,7 +336,7 @@ export function RecipeDetailsPage() {
                     size="sm"
                     onClick={() => {
   const url = img.storage_key
-    ? `${BACKEND_URL}/storage/${img.storage_key}`
+    ? img.url ?? `${BACKEND_URL}/api/v1/media/${img.storage_key}`
     : img.external_url
   if (url) window.open(url, '_blank')
 }}

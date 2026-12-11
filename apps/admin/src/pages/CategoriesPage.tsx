@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
-import { categoryService } from '../services/management'
+import { ImageIcon, Pencil, Plus, Trash2 } from 'lucide-react'
+import { catalogImageService, categoryService } from '../services/management'
 import { toFormErrors } from '../services/api'
 import { useAuth } from '../context/authContext'
 import { Card } from '../components/ui/Card'
@@ -10,6 +10,7 @@ import { Button } from '../components/ui/Button'
 import { Modal } from '../components/ui/Modal'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { PageHeader } from '../components/ui/PageHeader'
+import { ImageUpload } from '../components/ui/ImageUpload'
 import { LoadingIndicator } from '../components/ui/LoadingIndicator'
 import { can } from '../utils/permissions'
 import type { ManagedCategory } from '../types/management'
@@ -31,6 +32,9 @@ export function CategoriesPage() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [deleting, setDeleting] = useState<ManagedCategory | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [pendingPhoto, setPendingPhoto] = useState<File | null>(null)
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null)
+  const [photoBusy, setPhotoBusy] = useState(false)
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['adminCategories'],
@@ -43,16 +47,21 @@ export function CategoriesPage() {
   }
 
   const save = useMutation({
-    mutationFn: (values: FormState) => {
+    mutationFn: async (values: FormState) => {
       const input = {
         name: values.name,
         description: values.description || null,
         ...(values.slug ? { slug: values.slug } : {}),
         ...(values.sort_order ? { sort_order: Number(values.sort_order) } : {}),
       }
-      return editing === 'new' || !editing
-        ? categoryService.create(input)
-        : categoryService.update(editing.id, input)
+      if (editing === 'new' || !editing) {
+        const created = await categoryService.create(input)
+        if (pendingPhoto && created?.id) {
+          await catalogImageService.uploadCategory(created.id, pendingPhoto)
+        }
+        return created
+      }
+      return categoryService.update(editing.id, input)
     },
     onSuccess: () => {
       setNotice(editing === 'new' ? 'Category created.' : 'Category updated.')
@@ -73,6 +82,8 @@ export function CategoriesPage() {
 
   const open = (target: ManagedCategory | 'new') => {
     setErrors({})
+    setPendingPhoto(null)
+    setPhotoUrl(target === 'new' ? null : target.image_url ?? null)
     setForm(
       target === 'new'
         ? EMPTY
@@ -116,7 +127,17 @@ export function CategoriesPage() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {data?.map((category) => (
-            <Card key={category.id}>
+            <Card className="overflow-hidden" key={category.id}>
+              <div className="-mx-4 -mt-4 mb-4 flex h-36 items-center justify-center overflow-hidden bg-gradient-to-br from-accent to-light-border sm:-mx-5 sm:-mt-5">
+                {category.image_url ? (
+                  <img alt={category.name} className="h-full w-full object-cover" loading="lazy" src={category.image_url} />
+                ) : (
+                  <div className="flex flex-col items-center gap-1 text-muted">
+                    <ImageIcon aria-hidden className="h-8 w-8" />
+                    <span className="text-xs">No photo yet</span>
+                  </div>
+                )}
+              </div>
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="text-xs text-muted">#{category.sort_order} · {category.slug}</p>
@@ -155,6 +176,43 @@ export function CategoriesPage() {
 
       <Modal isOpen={editing !== null} onClose={() => setEditing(null)} title={editing === 'new' ? 'Add category' : 'Edit category'}>
         <form noValidate onSubmit={submit}>
+          <ImageUpload
+            busy={photoBusy}
+            disabled={!can(user, editing === 'new' ? 'categories.create' : 'categories.update_display')}
+            hint={editing === 'new' ? 'Saved together with the category. JPG, PNG, WebP or GIF, up to 5 MB.' : undefined}
+            imageUrl={photoUrl}
+            label="Category photo"
+            onRemove={async () => {
+              if (editing === 'new' || !editing) {
+                setPendingPhoto(null)
+                return
+              }
+              setPhotoBusy(true)
+              try {
+                await catalogImageService.removeCategory(editing.id)
+                setPhotoUrl(null)
+                refresh()
+              } finally {
+                setPhotoBusy(false)
+              }
+            }}
+            onSelect={async (file) => {
+              if (editing === 'new' || !editing) {
+                setPendingPhoto(file)
+                return
+              }
+              setPhotoBusy(true)
+              try {
+                setPhotoUrl(await catalogImageService.uploadCategory(editing.id, file))
+                refresh()
+              } catch (err) {
+                throw new Error(Object.values(toFormErrors(err, 'Could not upload this photo.'))[0], { cause: err })
+              } finally {
+                setPhotoBusy(false)
+              }
+            }}
+            pendingFile={pendingPhoto}
+          />
           <Input error={errors.name} label="Name" onChange={(e) => setForm({ ...form, name: e.target.value })} value={form.name} />
           <Input
             error={errors.slug}

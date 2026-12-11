@@ -10,6 +10,7 @@ import { Input } from '../components/ui/Input'
 import { Button } from '../components/ui/Button'
 import { LoadingIndicator } from '../components/ui/LoadingIndicator'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
+import { Thumb } from '../components/ui/ImageUpload'
 import type { Recipe } from '../types/admin'
 import { cn } from '../utils/cn'
 import { PUBLICATION_STATUS_OPTIONS } from '../types/admin'
@@ -189,13 +190,18 @@ export function RecipeListingPage() {
                   key={recipe.id}
                   className="border-b border-light-border hover:bg-accent/50 transition-colors"
                 >
-                  <td className="py-4">
-                    <Link
-                      to={`/recipes/${recipe.id}`}
-                      className="text-terracotta hover:underline font-medium"
-                    >
-                      {recipe.display_title || recipe.source_title}
-                    </Link>
+                  <td className="py-3">
+                    <div className="flex items-center gap-3">
+                      <Link aria-hidden tabIndex={-1} title="Add or change photos on the Edit page" to={`/recipes/${recipe.id}/edit`}>
+                        <Thumb alt="" className="h-12 w-12" src={recipe.image_url} />
+                      </Link>
+                      <Link
+                        to={`/recipes/${recipe.id}`}
+                        className="text-terracotta hover:underline font-medium"
+                      >
+                        {recipe.display_title || recipe.source_title}
+                      </Link>
+                    </div>
                   </td>
                   <td className="py-4 text-muted">
                     {recipe.category?.name || recipe.source_category_label}

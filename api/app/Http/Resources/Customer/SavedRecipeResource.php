@@ -4,6 +4,7 @@ namespace App\Http\Resources\Customer;
 
 use App\Http\Resources\Catalog\CategoryResource;
 use App\Models\SavedRecipe;
+use App\Support\CatalogImages;
 use App\Support\DecimalString;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -30,6 +31,9 @@ class SavedRecipeResource extends JsonResource
             'category' => $this->whenLoaded('recipe', fn () => $this->recipe->category === null
                 ? null
                 : new CategoryResource($this->recipe->category)),
+            'image_url' => $this->whenLoaded('recipe', fn () => $this->recipe->relationLoaded('publicImages') && $this->recipe->publicImages->isNotEmpty()
+                ? CatalogImages::publicUrl($this->recipe->publicImages->first()->storage_key)
+                : null),
             'origin_label' => $this->whenLoaded('recipe', fn () => $this->recipe->origin_label),
             'servings_label' => $this->whenLoaded('recipe', fn () => $this->recipe->source_yield_text),
             'base_servings' => $this->whenLoaded('recipe', fn () => DecimalString::format($this->recipe->base_servings)),

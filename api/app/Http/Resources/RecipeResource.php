@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Support\CatalogImages;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -29,6 +30,14 @@ class RecipeResource extends JsonResource
             'ingredients' => RecipeIngredientResource::collection($this->whenLoaded('ingredients')),
             'instructions' => RecipeInstructionResource::collection($this->whenLoaded('instructions')),
             'media' => RecipeMediaResource::collection($this->whenLoaded('media')),
+            'image_url' => $this->whenLoaded('media', function () {
+                $cover = $this->media
+                    ->filter(fn ($media) => $media->media_type === 'image' && $media->status === 'ready' && $media->storage_key)
+                    ->sortBy([['sort_order', 'asc'], ['id', 'asc']])
+                    ->first();
+
+                return $cover ? CatalogImages::publicUrl($cover->storage_key) : null;
+            }),
             'validation_reviews' => RecipeValidationReviewResource::collection($this->whenLoaded('validationReviews')),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

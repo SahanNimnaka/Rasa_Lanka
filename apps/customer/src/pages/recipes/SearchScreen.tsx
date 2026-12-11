@@ -19,7 +19,7 @@ import {
 import type { RecipeListParams } from '../../types/apiRecipes'
 import {
   recipeDurationLabel,
-  recipeImageForName,
+  recipeImage,
   recipeMetaLabel,
 } from '../../utils/recipePresentation'
 
@@ -335,7 +335,7 @@ export function SearchScreen() {
             {recipes.map((recipe) => (
               <RecipeCard
                 duration={recipeDurationLabel(recipe.durationMinutes)}
-                image={recipeImageForName(recipe.name)}
+                image={recipeImage(recipe)}
                 isSavePending={saved.isPending(recipe.id)}
                 isSaved={saved.isSaved(recipe.id)}
                 key={recipe.id}

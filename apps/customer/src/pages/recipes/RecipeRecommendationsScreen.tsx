@@ -27,7 +27,7 @@ import {
 import type { RecipeSortOption } from '../../types/recipe'
 import {
   recipeDurationLabel,
-  recipeImageForName,
+  recipeImage,
   recipeMetaLabel,
 } from '../../utils/recipePresentation'
 
@@ -245,7 +245,7 @@ export function RecipeRecommendationsScreen() {
                 {recipes.map((recipe) => (
                   <RecipeCard
                     duration={recipeDurationLabel(recipe.summary.durationMinutes)}
-                    image={recipeImageForName(recipe.summary.name)}
+                    image={recipeImage(recipe.summary)}
                     isSavePending={saved.isPending(recipe.id)}
                     isSaved={saved.isSaved(recipe.id)}
                     key={recipe.id}

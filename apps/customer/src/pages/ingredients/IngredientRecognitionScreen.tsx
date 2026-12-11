@@ -306,6 +306,7 @@ export function IngredientRecognitionScreen() {
                 }
                 return (
                   <IngredientRow
+                    imageUrl={ingredient.imageUrl}
                     ingredient={selection}
                     key={selection.id}
                     onToggle={(_, isSelected) =>

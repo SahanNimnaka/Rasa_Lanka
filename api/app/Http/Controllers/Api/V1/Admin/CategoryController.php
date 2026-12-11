@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AdminActivityLog;
 use App\Models\RecipeCategory;
+use App\Support\CatalogImages;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -95,6 +96,7 @@ class CategoryController extends Controller
             $this->log('category.delete', $category);
             $category->delete();
         });
+        CatalogImages::delete('category', $category->id);
 
         return response()->noContent();
     }
@@ -110,6 +112,7 @@ class CategoryController extends Controller
             'name' => $category->name,
             'description' => $category->description,
             'sort_order' => $category->sort_order,
+            'image_url' => CatalogImages::url('category', $category->id),
             'recipes_count' => $category->recipes_count ?? $category->recipes()->count(),
         ];
     }

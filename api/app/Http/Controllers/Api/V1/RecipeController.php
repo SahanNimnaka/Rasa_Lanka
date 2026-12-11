@@ -20,7 +20,7 @@ class RecipeController extends Controller
     public function index(Request $request)
     {
         // The summary resource only reads the category relation.
-        $query = Recipe::query()->with('category');
+        $query = Recipe::query()->with(['category', 'publicImages']);
 
         // Public catalog: only published, non-archived recipes are ever visible.
         // Query parameters must never allow anonymous users to override this.
@@ -50,7 +50,7 @@ class RecipeController extends Controller
     public function show(Recipe $recipe)
     {
         $this->authorize('view', $recipe);
-        $recipe->load(['category', 'sources', 'ingredients.parsedUnit', 'ingredients.ingredient', 'instructions', 'media', 'validationReviews']);
+        $recipe->load(['category', 'sources', 'ingredients.parsedUnit', 'ingredients.ingredient', 'instructions', 'media', 'publicImages', 'validationReviews']);
 
         return new RecipeDetailResource($recipe);
     }

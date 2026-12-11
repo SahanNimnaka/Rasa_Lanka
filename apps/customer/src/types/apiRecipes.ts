@@ -11,6 +11,8 @@ export interface RecipeCategoryDto {
   name: string
   description: string | null
   sort_order: number | null
+  /** Photo uploaded by an admin, or null. */
+  image_url?: string | null
 }
 
 export type TimeBasis =
@@ -42,6 +44,8 @@ export interface RecipeSummaryDto {
   name: string
   summary: string | null
   category?: RecipeCategoryDto | null
+  /** Cover photo uploaded by an admin, or null. */
+  image_url?: string | null
   origin_label: string | null
   servings_label: string | null
   base_servings: string | number | null
@@ -69,7 +73,7 @@ export interface RecipeIngredientLineDto {
   id: number
   order: number | null
   name: string
-  ingredient: { id: number; name: string } | null
+  ingredient: { id: number; name: string; image_url?: string | null } | null
   original_quantity_text: string | null
   original_unit_text: string | null
   quantity: {
@@ -96,6 +100,13 @@ export interface RecipeSourceReferenceDto {
   url: string | null
 }
 
+export interface RecipeImageDto {
+  id: number
+  url: string
+  alt_text: string | null
+  title: string | null
+}
+
 /** `RecipeDetailResource` (`GET /recipes/{id}`). */
 export interface RecipeDetailDto extends RecipeSummaryDto {
   time_text: {
@@ -105,6 +116,8 @@ export interface RecipeDetailDto extends RecipeSummaryDto {
   }
   ingredients: RecipeIngredientLineDto[]
   instructions: RecipeInstructionStepDto[]
+  /** Published photos, cover first. */
+  images?: RecipeImageDto[]
   sources: RecipeSourceReferenceDto[]
 }
 

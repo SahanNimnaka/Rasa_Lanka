@@ -77,6 +77,7 @@ function RecipeEditForm({ recipe }: { recipe: Recipe }) {
   const [deleteMediaId, setDeleteMediaId] = useState<number | null>(null)
   const [uploadingImage, setUploadingImage] = useState(false)
   const [imageFile, setImageFile] = useState<File | null>(null)
+  const [imageInputKey, setImageInputKey] = useState(0)
   const [videoUrl, setVideoUrl] = useState('')
   const [videoTitle, setVideoTitle] = useState('')
   const [videoDescription, setVideoDescription] = useState('')
@@ -144,14 +145,13 @@ function RecipeEditForm({ recipe }: { recipe: Recipe }) {
   const uploadImageMutation = useMutation({
     mutationFn: async () => {
       if (!imageFile) throw new Error('No image selected')
-      return recipeMediaService.uploadImage(recipeId, imageFile, {
-        title: videoTitle || undefined,
-        description: videoDescription || undefined,
-      })
+      return recipeMediaService.uploadImage(recipeId, imageFile, {})
     },
     onSuccess: () => {
       mediaQuery.refetch()
+      queryClient.invalidateQueries({ queryKey: ['recipes'] })
       setImageFile(null)
+      setImageInputKey((key) => key + 1)
       setUploadingImage(false)
     },
   })
@@ -271,6 +271,16 @@ function RecipeEditForm({ recipe }: { recipe: Recipe }) {
     } catch (err) {
       setErrors((prev) => ({ ...prev, ...toFormErrors(err, 'Failed to add video.') }))
     }
+  }
+
+  const makeCover = async (id: number) => {
+    const order = [id, ...images.map((m) => m.id).filter((other) => other !== id)]
+    await recipeMediaService.reorder(
+      recipeId,
+      order.map((mediaId, index) => ({ id: mediaId, sort_order: index })),
+    )
+    await mediaQuery.refetch()
+    queryClient.invalidateQueries({ queryKey: ['recipes'] })
   }
 
   const handleDeleteMedia = (id: number) => {
@@ -478,9 +488,13 @@ function RecipeEditForm({ recipe }: { recipe: Recipe }) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
             <div className="border-2 border-dashed border-light-border rounded-control p-6 text-center hover:border-terracotta/50 transition-colors">
               <label className="block mb-4 text-sm font-medium text-foreground">
-                Upload Recipe Image
+                Upload Recipe Photo
               </label>
+              <p className="mb-3 text-xs text-muted">
+                The first photo is the cover customers see. JPG, PNG, WebP or GIF, up to 5 MB.
+              </p>
               <input
+                key={imageInputKey}
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/gif"
                 onChange={handleImageChange}
@@ -533,14 +547,19 @@ function RecipeEditForm({ recipe }: { recipe: Recipe }) {
             <div className="space-y-4">
               <h3 className="text-sm font-semibold text-foreground">Existing Media</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {images.map((img) => (
+                {images.map((img, index) => (
                   <div
                     key={img.id}
-                    className="border border-light-border rounded-control p-4 bg-background"
+                    className="relative border border-light-border rounded-control p-4 bg-background"
                   >
+                    {index === 0 && (
+                      <span className="absolute left-6 top-6 rounded-full bg-leaf px-2 py-0.5 text-xs font-semibold text-white shadow">
+                        Cover photo
+                      </span>
+                    )}
                     {img.storage_key ? (
                       <img
-                        src={`${BACKEND_URL}/storage/${img.storage_key}`}
+                        src={img.url ?? `${BACKEND_URL}/api/v1/media/${img.storage_key}`}
                         alt={img.alt_text || img.title || 'Recipe image'}
                         className="w-full h-32 object-cover rounded-control mb-3"
                         loading="lazy"
@@ -551,26 +570,24 @@ function RecipeEditForm({ recipe }: { recipe: Recipe }) {
                       </div>
                     )}
                     <Input
-                      label="Title"
-                      value={img.title ?? ''}
-                      onChange={(e) =>
-                        updateMediaMutation.mutateAsync({
-                          mediaId: img.id,
-                          payload: { title: e.target.value },
-                        })
-                      }
-                    />
-                    <Input
-                      label="Alt Text"
-                      value={img.alt_text ?? ''}
-                      onChange={(e) =>
-                        updateMediaMutation.mutateAsync({
-                          mediaId: img.id,
-                          payload: { alt_text: e.target.value },
-                        })
-                      }
+                      defaultValue={img.alt_text ?? ''}
+                      id={`alt-${img.id}`}
+                      label="Photo description (for screen readers)"
+                      onBlur={(e) => {
+                        if (e.target.value !== (img.alt_text ?? '')) {
+                          void updateMediaMutation.mutateAsync({
+                            mediaId: img.id,
+                            payload: { alt_text: e.target.value },
+                          })
+                        }
+                      }}
                     />
                     <div className="flex gap-2">
+                      {index > 0 && (
+                        <Button size="sm" variant="secondary" onClick={() => void makeCover(img.id)}>
+                          Make cover
+                        </Button>
+                      )}
                       <Button
                         variant="danger"
                         size="sm"
@@ -590,24 +607,30 @@ function RecipeEditForm({ recipe }: { recipe: Recipe }) {
                       <span className="text-xs text-muted">📹 Video</span>
                     </div>
                     <Input
+                      defaultValue={vid.title ?? ''}
+                      id={`video-title-${vid.id}`}
                       label="Title"
-                      value={vid.title ?? ''}
-                      onChange={(e) =>
-                        updateMediaMutation.mutateAsync({
-                          mediaId: vid.id,
-                          payload: { title: e.target.value },
-                        })
-                      }
+                      onBlur={(e) => {
+                        if (e.target.value !== (vid.title ?? '')) {
+                          void updateMediaMutation.mutateAsync({
+                            mediaId: vid.id,
+                            payload: { title: e.target.value },
+                          })
+                        }
+                      }}
                     />
                     <Input
+                      defaultValue={vid.description ?? ''}
+                      id={`video-description-${vid.id}`}
                       label="Description"
-                      value={vid.description ?? ''}
-                      onChange={(e) =>
-                        updateMediaMutation.mutateAsync({
-                          mediaId: vid.id,
-                          payload: { description: e.target.value },
-                        })
-                      }
+                      onBlur={(e) => {
+                        if (e.target.value !== (vid.description ?? '')) {
+                          void updateMediaMutation.mutateAsync({
+                            mediaId: vid.id,
+                            payload: { description: e.target.value },
+                          })
+                        }
+                      }}
                     />
                     <p className="text-xs text-muted mb-3">
                       {vid.external_url || vid.provider_reference}

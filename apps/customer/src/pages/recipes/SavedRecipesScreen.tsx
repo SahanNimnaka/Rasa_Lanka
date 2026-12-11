@@ -15,7 +15,7 @@ import {
   useToggleSavedRecipe,
 } from '../../hooks/queries'
 import type { SavedRecipeViewModel } from '../../services/mappers/savedRecipeMappers'
-import { recipeImageForName } from '../../utils/recipePresentation'
+import { recipeImage } from '../../utils/recipePresentation'
 
 const ALL = 'all'
 
@@ -27,7 +27,7 @@ interface SavedRecipeRowProps {
 }
 
 function SavedRecipeRow({ isPending, item, onRemove, onSelect }: SavedRecipeRowProps) {
-  const image = recipeImageForName(item.recipe.name)
+  const image = recipeImage(item.recipe)
 
   return (
     <li className="glass-panel flex items-center gap-3 rounded-card p-2.5">

@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Catalog;
 
+use App\Support\CatalogImages;
 use App\Support\DecimalString;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -47,6 +48,7 @@ class RecipeIngredientLineResource extends JsonResource
         return $ingredient === null ? null : [
             'id' => $ingredient->id,
             'name' => $ingredient->canonical_name,
+            'image_url' => CatalogImages::url('ingredient', $ingredient->id),
         ];
     }
 }

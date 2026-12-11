@@ -12,7 +12,7 @@ import { useNavigateBack } from '../../hooks/useNavigateBack'
 import { useClearRecipeHistory, useRecipeHistory } from '../../hooks/queries'
 import { formatViewedAt } from '../../services/appStateService'
 import { parseApiId } from '../../services/queries/queryKeys'
-import { recipeImageForName } from '../../utils/recipePresentation'
+import { recipeImage } from '../../utils/recipePresentation'
 
 export function HistoryScreen() {
   const navigate = useNavigate()
@@ -102,7 +102,7 @@ export function HistoryScreen() {
           <div className="mt-[14px] grid grid-cols-1 gap-[14px] md:grid-cols-2 md:gap-5">
             {items.map((item) => {
               const recipeId = parseApiId(item.recipeId)
-              const image = recipeImageForName(item.recipe.name)
+              const image = recipeImage(item.recipe)
               return (
                 <button
                   className="paper-panel flex w-full min-w-0 items-center gap-4 rounded-card p-2.5 text-left shadow-card transition-colors hover:border-sage-dark"

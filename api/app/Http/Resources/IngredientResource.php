@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Support\CatalogImages;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -15,6 +16,7 @@ class IngredientResource extends JsonResource
             'normalized_name' => $this->normalized_name,
             'description' => $this->description,
             'status' => $this->status,
+            'image_url' => CatalogImages::url('ingredient', $this->id),
         ];
     }
 }

@@ -43,6 +43,8 @@ export function ApiRecipeIngredientList({
   }
 
   const isChecklist = checkedIds !== undefined && onToggleChecked !== undefined
+  // Photo slots appear once an admin has added at least one ingredient photo.
+  const showPhotos = ingredients.some((line) => line.ingredientImageUrl)
 
   return (
     <ul aria-label="Recipe ingredients" className="overflow-hidden rounded-card border border-light-border bg-white shadow-card">
@@ -77,6 +79,18 @@ export function ApiRecipeIngredientList({
             >
               {isChecklist || userMatch ? <Check size={14} /> : <Circle size={10} />}
             </span>
+            {showPhotos && (
+              <span
+                aria-hidden="true"
+                className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-warm-cream text-sm font-bold text-forest-green/50"
+              >
+                {ingredient.ingredientImageUrl ? (
+                  <img alt="" className="h-full w-full object-cover" loading="lazy" src={ingredient.ingredientImageUrl} />
+                ) : (
+                  (ingredient.ingredientName ?? ingredient.name).charAt(0).toUpperCase()
+                )}
+              </span>
+            )}
             <span className="min-w-0 flex-1">
               <span
                 className={cn(

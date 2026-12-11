@@ -9,6 +9,7 @@ use App\Http\Resources\IngredientResource;
 use App\Models\AdminActivityLog;
 use App\Models\Ingredient;
 use App\Support\CaseInsensitiveSearch;
+use App\Support\CatalogImages;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -119,6 +120,7 @@ class IngredientController extends Controller
 
             $ingredient->delete();
         });
+        CatalogImages::delete('ingredient', $ingredient->id);
 
         return response()->noContent();
     }
