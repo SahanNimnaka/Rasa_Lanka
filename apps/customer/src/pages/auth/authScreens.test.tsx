@@ -304,9 +304,22 @@ describe('RegisterScreen', () => {
     expect(register).not.toHaveBeenCalled()
   })
 
-  it('creates an account and asks the customer to verify their email', async () => {
+  it('signs straight in when the new account needs no email verification', async () => {
     const user = userEvent.setup()
     const register = vi.fn().mockResolvedValue(testUser)
+    const login = vi.fn().mockResolvedValue(testUser)
+    renderRegister({ authOverrides: { register, login } })
+
+    await fillRegisterForm(user)
+    await user.click(screen.getByRole('button', { name: 'Sign up' }))
+
+    expect(await screen.findByText('Destination: /home')).toBeInTheDocument()
+    expect(login).toHaveBeenCalledWith({ email: 'sahan@example.com', password: 'password123' })
+  })
+
+  it('creates an account and asks the customer to verify their email', async () => {
+    const user = userEvent.setup()
+    const register = vi.fn().mockResolvedValue({ ...testUser, email_verified_at: null })
     renderRegister({ authOverrides: { register } })
 
     await fillRegisterForm(user)
@@ -356,7 +369,7 @@ describe('RegisterScreen', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Creating account…')
     expect(register).toHaveBeenCalledTimes(1)
 
-    resolveRegister(testUser)
+    resolveRegister({ ...testUser, email_verified_at: null })
     expect(await screen.findByText(/Destination: \/verify-email/)).toBeInTheDocument()
   })
 

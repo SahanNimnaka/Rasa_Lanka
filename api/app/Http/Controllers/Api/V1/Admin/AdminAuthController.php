@@ -97,6 +97,33 @@ class AdminAuthController extends Controller
             ]);
         }
 
+        if (! config('security.admin_mfa_required')) {
+            $request->session()->flush();
+            $request->session()->regenerate();
+            $request->session()->put('mfa_verified', true);
+            $request->session()->put('auth_started_at', now()->timestamp);
+            Auth::login($user);
+
+            AdminActivityLog::create([
+                'actor_id' => $user->id,
+                'action' => 'admin.login_success',
+                'target_type' => 'user',
+                'target_id' => (string) $user->id,
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'mfa_required' => false,
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'role' => $user->role,
+                ],
+                'meta' => ['api_version' => 'v1'],
+            ]);
+        }
+
         $request->session()->flush();
         $request->session()->regenerate();
         $request->session()->put('pending_mfa_user_id', (int) $user->id);

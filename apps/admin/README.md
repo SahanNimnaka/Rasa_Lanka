@@ -27,10 +27,11 @@ cd api
 php artisan admin:create you@example.com          # asks for a password
 ```
 
-Sign in at http://localhost:5174. Every admin route needs MFA, so on the
-first sign-in enter any 6 digits (or click "First time? Set up
-authenticator"), add the setup key to an authenticator app, confirm a code,
-and save the recovery codes shown once.
+Sign in at http://localhost:5174 with that email and password.
+
+An authenticator-app step (MFA) is available but off by default. To turn it
+on, set `ADMIN_MFA_REQUIRED=true` in `api/.env`; the sign-in page then asks
+for a 6-digit code and walks a new admin through setup.
 
 ## Checks
 

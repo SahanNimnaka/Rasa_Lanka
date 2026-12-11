@@ -10,8 +10,9 @@ import { toApiError } from '../services/api'
 import type { MfaEnrolment } from '../types/auth'
 
 /**
- * Admin sign-in. The API requires MFA for every admin route, so sign-in is:
- * password -> 6-digit authenticator code. On an admin's first sign-in the
+ * Admin sign-in. By default the API signs admins in with email and password.
+ * If the API is configured to require MFA (ADMIN_MFA_REQUIRED=true), sign-in
+ * continues with a 6-digit authenticator code. On an admin's first sign-in the
  * API reports "MFA not enrolled" and the page walks them through adding the
  * account to an authenticator app, then shows one-time recovery codes.
  */
@@ -65,7 +66,11 @@ export function LoginPage() {
   function handleCredentials(e: FormEvent) {
     e.preventDefault()
     void run(async () => {
-      await authService.login({ email, password })
+      const result = await authService.login({ email, password })
+      if (!result.mfa_required) {
+        await finish()
+        return
+      }
       setCode('')
       setStep({ name: 'code' })
     }, 'Login failed. Please check your credentials.')

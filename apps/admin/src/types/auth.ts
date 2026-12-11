@@ -17,10 +17,10 @@ export interface AuthEnvelope<T> {
   }
 }
 
-export interface AdminLoginResult {
-  mfa_required: true
-  email: string
-}
+/** mfa_required is false when the API signs the admin in with the password alone. */
+export type AdminLoginResult =
+  | { mfa_required: true; email: string }
+  | { mfa_required: false; id: number; name: string; email: string; role: string }
 
 export interface MfaEnrolment {
   secret: string

@@ -43,6 +43,24 @@ async function signIn() {
 }
 
 describe('LoginPage', () => {
+  it('signs in with email and password only when the API does not require MFA', async () => {
+    vi.spyOn(authService, 'login').mockResolvedValue({
+      mfa_required: false,
+      id: 1,
+      name: 'Admin',
+      email: 'admin@example.test',
+      role: 'super_admin',
+    })
+    const verify = vi.spyOn(authService, 'verifyMfa')
+    const { completeLogin } = renderLogin()
+
+    await signIn()
+
+    await vi.waitFor(() => expect(completeLogin).toHaveBeenCalled())
+    expect(verify).not.toHaveBeenCalled()
+    expect(screen.queryByLabelText('Authentication code')).not.toBeInTheDocument()
+  })
+
   it('asks for the authenticator code after the password, then signs in', async () => {
     const login = vi
       .spyOn(authService, 'login')
