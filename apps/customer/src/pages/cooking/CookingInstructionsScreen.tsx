@@ -279,7 +279,7 @@ export function CookingInstructionsScreen() {
               </>
             ))}
 
-          {activeTab === 'video' && <RecipeMediaPanel recipeName={recipe.name} />}
+          {activeTab === 'video' && <RecipeMediaPanel media={recipe.media} recipeName={recipe.name} />}
         </div>
       </section>
     </MobileScreen>

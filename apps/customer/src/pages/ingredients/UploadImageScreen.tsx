@@ -11,6 +11,7 @@ import {
   readImageFile,
   validateImageFile,
 } from '../../services/imageService'
+import { toApiError } from '../../services/api'
 import { authService } from '../../services/authService'
 import {
   getRecentImages,

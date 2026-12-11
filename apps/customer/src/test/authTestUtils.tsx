@@ -16,6 +16,7 @@ export function createAuthValue(
     register: vi.fn().mockResolvedValue(testUser),
     logout: vi.fn().mockResolvedValue(undefined),
     refresh: vi.fn().mockResolvedValue(undefined),
+    updateProfile: vi.fn().mockResolvedValue(testUser),
     ...overrides,
   }
 }

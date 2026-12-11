@@ -1,5 +1,18 @@
-import { useState } from 'react'
-import { BadgeCheck, ChevronRight, KeyRound, LogOut, MailWarning, UserRound } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import {
+  BadgeCheck,
+  Bookmark,
+  ChevronRight,
+  Clock,
+  Info,
+  KeyRound,
+  LogOut,
+  MailWarning,
+  PencilLine,
+  Settings,
+  SlidersHorizontal,
+  type LucideIcon,
+} from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { MobileScreen } from '../../components/layout/MobileScreen'
 import { BottomNavigation } from '../../components/navigation/BottomNavigation'
@@ -8,17 +21,17 @@ import { Card } from '../../components/ui/Card'
 import { Input } from '../../components/ui/Input'
 import { useAuth } from '../../context/authStore'
 import { useToast } from '../../context/toastStore'
+import { useRecipeHistory, useSavedRecipes } from '../../hooks/queries'
 import { toApiError } from '../../services/api'
 import { authService } from '../../services/authService'
-import type { UpdateProfilePayload } from '../../types/auth'
 
-const MENU_ITEMS = [
-  { id: 'saved', label: 'Saved Recipes', to: '/saved' },
-  { id: 'history', label: 'History', to: '/history' },
-  { id: 'preferences', label: 'Cooking Preferences', to: '/preferences' },
-  { id: 'settings', label: 'Settings', to: '/settings' },
-  { id: 'about', label: 'About', to: '/about' },
-] as const
+const MENU_ITEMS: Array<{ id: string; label: string; hint: string; to: string; icon: LucideIcon; tone: string }> = [
+  { id: 'saved', label: 'Saved Recipes', hint: 'Dishes you bookmarked', to: '/saved', icon: Bookmark, tone: 'bg-terracotta/10 text-terracotta' },
+  { id: 'history', label: 'History', hint: 'Recipes you viewed', to: '/history', icon: Clock, tone: 'bg-sage text-forest-green' },
+  { id: 'preferences', label: 'Cooking Preferences', hint: 'Diet and spice level', to: '/preferences', icon: SlidersHorizontal, tone: 'bg-spice-orange/10 text-spice-orange' },
+  { id: 'settings', label: 'Settings', hint: 'Theme and app options', to: '/settings', icon: Settings, tone: 'bg-ink/5 text-ink' },
+  { id: 'about', label: 'About', hint: 'RasaLanka and photo credits', to: '/about', icon: Info, tone: 'bg-sage text-forest-green' },
+]
 
 function memberSince(value: string | null | undefined): string | null {
   if (!value) {
@@ -30,25 +43,82 @@ function memberSince(value: string | null | undefined): string | null {
     : new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(date)
 }
 
+function initials(name: string | undefined): string {
+  const parts = name?.trim().split(/\s+/).filter(Boolean) ?? []
+  return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : (parts[0]?.slice(0, 2) ?? '')).toUpperCase()
+}
+
 /**
- * Screen 20 — profile. Shows the account returned by `GET /auth/me`. Customers
- * can update their name and email; changing email triggers a new verification
- * email. Password changes use the email reset flow.
+ * Screen 20 — profile. Shows the account returned by `GET /auth/me` with the
+ * customer's saved and viewed counts. Name and email can be edited
+ * (`PATCH /me`); a new email address must be verified again. Password
+ * changes use the email reset flow.
  */
 export function ProfileScreen() {
   const navigate = useNavigate()
-  const { logout, user, updateProfile } = useAuth()
+  const { logout, updateProfile, user } = useAuth()
   const { notify } = useToast()
+  const savedQuery = useSavedRecipes()
+  const historyQuery = useRecipeHistory()
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [isSendingReset, setIsSendingReset] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
-  const [editingName, setEditingName] = useState(false)
-  const [editingEmail, setEditingEmail] = useState(false)
-  const [nameError, setNameError] = useState<string | null>(null)
-  const [emailError, setEmailError] = useState<string | null>(null)
+  const [draftName, setDraftName] = useState('')
+  const [draftEmail, setDraftEmail] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<{ name?: string; email?: string }>({})
 
   const isVerified = Boolean(user?.email_verified_at)
   const since = memberSince(user?.created_at)
+  const savedCount = savedQuery.data?.pages[0]?.pagination.total
+  const viewedCount = historyQuery.data?.pages[0]?.pagination.total
+
+  function startEditing() {
+    setDraftName(user?.name ?? '')
+    setDraftEmail(user?.email ?? '')
+    setFieldErrors({})
+    setIsEditing(true)
+  }
+
+  async function handleSave(event: FormEvent) {
+    event.preventDefault()
+    if (!user) {
+      return
+    }
+    const name = draftName.trim()
+    const email = draftEmail.trim()
+    if (!name || !email) {
+      setFieldErrors({
+        name: name ? undefined : 'Enter your name.',
+        email: email ? undefined : 'Enter your email address.',
+      })
+      return
+    }
+    setIsSaving(true)
+    setFieldErrors({})
+    try {
+      const updated = await updateProfile({ name, email })
+      setIsEditing(false)
+      notify(
+        updated.email !== user.email
+          ? 'Profile saved. Check your new email address for a verification link.'
+          : 'Profile saved.',
+        'success',
+      )
+    } catch (error) {
+      const apiError = toApiError(error)
+      if (apiError.status === 422 && (apiError.details?.name || apiError.details?.email)) {
+        setFieldErrors({
+          name: apiError.details?.name?.[0],
+          email: apiError.details?.email?.[0],
+        })
+      } else {
+        notify(`Could not save your profile. ${apiError.message}`, 'error')
+      }
+    } finally {
+      setIsSaving(false)
+    }
+  }
 
   async function handleSignOut() {
     setIsLoggingOut(true)
@@ -82,118 +152,141 @@ export function ProfileScreen() {
     }
   }
 
-  async function handleSaveName() {
-    if (!user) {
-      return
-    }
-    setIsSaving(true)
-    setNameError(null)
-    try {
-      const updated = await updateProfile({
-        name: user.name,
-        email: user.email,
-      })
-      setEditingName(false)
-      notify('Name updated.', 'success')
-      return updated
-    } catch (error) {
-      const apiError = toApiError(error)
-      if (apiError.status === 422 && apiError.details?.name) {
-        setNameError(apiError.details.name[0])
-      } else {
-        notify(`Could not update name. ${apiError.message}`, 'error')
-      }
-    } finally {
-      setIsSaving(false)
-    }
-  }
-
-  async function handleSaveEmail() {
-    if (!user) {
-      return
-    }
-    setIsSaving(true)
-    setEmailError(null)
-    try {
-      const updated = await updateProfile({
-        name: user.name,
-        email: user.email,
-      })
-      setEditingEmail(false)
-      if (updated.email !== user.email) {
-        notify('A verification email has been sent to your new address.', 'success')
-      } else {
-        notify('Email updated.', 'success')
-      }
-      return updated
-    } catch (error) {
-      const apiError = toApiError(error)
-      if (apiError.status === 422 && apiError.details?.email) {
-        setEmailError(apiError.details.email[0])
-      } else {
-        notify(`Could not update email. ${apiError.message}`, 'error')
-      }
-    } finally {
-      setIsSaving(false)
-    }
-  }
-
-  function handleNameChange(value: string) {
-    if (user) {
-      setNameError(null)
-      user.name = value
-    }
-  }
-
-  function handleEmailChange(value: string) {
-    if (user) {
-      setEmailError(null)
-      user.email = value
-    }
-  }
-
   return (
     <MobileScreen aria-labelledby="profile-title" className="pb-28">
-      <header className="flex min-h-11 items-center" />
-
       <h1
-        className="mt-[28px] font-display text-[1.75rem] leading-tight"
+        className="mt-10 font-display text-[1.9rem] leading-tight font-semibold md:mt-4"
         id="profile-title"
       >
         Profile
       </h1>
 
-      <div className="mt-[9px] grid gap-8 lg:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.2fr)] lg:items-start">
-        <div>
-          <div className="hero-card flex flex-col items-center rounded-card px-4 py-5 text-center">
-            <span className="flex h-[92px] w-[92px] items-center justify-center rounded-full bg-sage text-forest-green">
-              <UserRound aria-hidden="true" size={40} />
-            </span>
-            <p className="mt-3 font-display text-[1.25rem] font-semibold leading-tight">
-              {user?.name}
-            </p>
-            <p className="mt-1 break-all text-sm text-secondary-text">{user?.email}</p>
-            <p
-              className={
-                isVerified
-                  ? 'mt-2 flex items-center gap-1 text-xs font-semibold text-forest-green'
-                  : 'mt-2 flex items-center gap-1 text-xs font-semibold text-spice-orange'
-              }
-            >
-              {isVerified ? (
-                <BadgeCheck aria-hidden="true" size={14} />
-              ) : (
-                <MailWarning aria-hidden="true" size={14} />
-              )}
-              {isVerified ? 'Email verified' : 'Email not verified'}
-            </p>
-            {since && (
-              <p className="mt-1 text-xs text-secondary-text">Member since {since}</p>
-            )}
-          </div>
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(300px,0.85fr)_minmax(0,1.15fr)] lg:items-start">
+        <div className="grid gap-4">
+          <section
+            aria-label="Your account"
+            className="relative overflow-hidden rounded-[24px] bg-forest-green px-5 pt-6 pb-5 text-white shadow-elevated"
+          >
+            <div
+              aria-hidden="true"
+              className="absolute -top-16 -right-12 h-44 w-44 rounded-full bg-terracotta/50 blur-2xl"
+            />
+            <div className="relative flex items-center gap-4">
+              <span
+                aria-hidden="true"
+                className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full bg-white font-display text-2xl font-semibold text-forest-green ring-4 ring-white/20"
+              >
+                {initials(user?.name)}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate font-display text-[1.3rem] leading-tight font-semibold">
+                  {user?.name}
+                </p>
+                <p className="mt-0.5 truncate text-sm text-white/80">{user?.email}</p>
+                <p
+                  className={
+                    isVerified
+                      ? 'mt-2 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold'
+                      : 'mt-2 inline-flex items-center gap-1 rounded-full bg-spice-orange px-2.5 py-0.5 text-xs font-semibold'
+                  }
+                >
+                  {isVerified ? (
+                    <BadgeCheck aria-hidden="true" size={13} />
+                  ) : (
+                    <MailWarning aria-hidden="true" size={13} />
+                  )}
+                  {isVerified ? 'Email verified' : 'Email not verified'}
+                </p>
+              </div>
+            </div>
 
-          <Card className="mt-4 rounded-card p-4 shadow-none">
-            <h2 className="text-sm font-bold text-ink">Account security</h2>
+            <div className="relative mt-5 grid grid-cols-2 gap-2">
+              <button
+                className="rounded-2xl bg-white/10 px-3 py-2.5 text-left transition-colors hover:bg-white/15"
+                onClick={() => navigate('/saved')}
+                type="button"
+              >
+                <span className="block font-display text-xl font-semibold">{savedCount ?? '–'}</span>
+                <span className="block text-[11px] text-white/80">Saved recipes</span>
+              </button>
+              <button
+                className="rounded-2xl bg-white/10 px-3 py-2.5 text-left transition-colors hover:bg-white/15"
+                onClick={() => navigate('/history')}
+                type="button"
+              >
+                <span className="block font-display text-xl font-semibold">{viewedCount ?? '–'}</span>
+                <span className="block text-[11px] text-white/80">Recipes viewed</span>
+              </button>
+            </div>
+            {since && (
+              <p className="relative mt-3 text-xs text-white/70">Member since {since}</p>
+            )}
+          </section>
+
+          <Card className="rounded-card p-4 shadow-none sm:p-4">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-display text-base font-semibold text-ink">Profile details</h2>
+              {!isEditing && (
+                <Button onClick={startEditing} size="sm" variant="ghost">
+                  <PencilLine aria-hidden="true" size={15} />
+                  Edit profile
+                </Button>
+              )}
+            </div>
+
+            {isEditing ? (
+              <form className="mt-3 grid gap-3" noValidate onSubmit={(event) => void handleSave(event)}>
+                <Input
+                  autoComplete="name"
+                  disabled={isSaving}
+                  error={fieldErrors.name}
+                  label="Name"
+                  onChange={(event) => setDraftName(event.target.value)}
+                  value={draftName}
+                />
+                <Input
+                  autoComplete="email"
+                  disabled={isSaving}
+                  error={fieldErrors.email}
+                  label="Email address"
+                  onChange={(event) => setDraftEmail(event.target.value)}
+                  type="email"
+                  value={draftEmail}
+                />
+                <p className="text-[11px] leading-4 text-muted">
+                  Changing your email address sends a new verification email.
+                </p>
+                <div className="flex gap-2">
+                  <Button className="flex-1" disabled={isSaving} size="sm" type="submit">
+                    {isSaving ? 'Saving…' : 'Save changes'}
+                  </Button>
+                  <Button
+                    className="flex-1"
+                    disabled={isSaving}
+                    onClick={() => setIsEditing(false)}
+                    size="sm"
+                    variant="secondary"
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </form>
+            ) : (
+              <dl className="mt-3 grid gap-3 text-sm">
+                <div>
+                  <dt className="text-[11px] font-semibold tracking-wide text-muted uppercase">Name</dt>
+                  <dd className="mt-0.5 font-semibold text-ink">{user?.name}</dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] font-semibold tracking-wide text-muted uppercase">Email</dt>
+                  <dd className="mt-0.5 font-semibold break-all text-ink">{user?.email}</dd>
+                </div>
+              </dl>
+            )}
+          </Card>
+
+          <Card className="rounded-card p-4 shadow-none sm:p-4">
+            <h2 className="font-display text-base font-semibold text-ink">Account security</h2>
             <p className="mt-1 text-xs leading-5 text-secondary-text">
               To change your password, we&apos;ll email you a secure reset link.
             </p>
@@ -208,107 +301,45 @@ export function ProfileScreen() {
               {isSendingReset ? 'Sending link…' : 'Email me a password reset link'}
             </Button>
           </Card>
-
-          <Card className="mt-4 rounded-card p-4 shadow-none">
-            <h2 className="text-sm font-bold text-ink">Profile details</h2>
-
-            <Input
-              label="Name"
-              value={user?.name ?? ''}
-              onChange={(event) => handleNameChange(event.target.value)}
-              error={nameError}
-              disabled={!editingName || isSaving}
-            />
-
-            <div className="mt-2 flex gap-2">
-              <Button
-                className="flex-1"
-                disabled={isSaving || !editingName}
-                onClick={handleSaveName}
-                size="sm"
-                variant="secondary"
-              >
-                {isSaving ? 'Saving…' : editingName ? 'Save name' : 'Edit name'}
-              </Button>
-              {editingName && (
-                <Button
-                  className="flex-1 text-xs"
-                  onClick={() => setEditingName(false)}
-                  size="sm"
-                  variant="outline"
-                >
-                  Cancel
-                </Button>
-              )}
-            </div>
-
-            <Input
-              className="mt-4"
-              label="Email address"
-              value={user?.email ?? ''}
-              onChange={(event) => handleEmailChange(event.target.value)}
-              error={emailError}
-              disabled={!editingEmail || isSaving}
-            />
-
-            <div className="mt-2 flex gap-2">
-              <Button
-                className="flex-1"
-                disabled={isSaving || !editingEmail}
-                onClick={handleSaveEmail}
-                size="sm"
-                variant="secondary"
-              >
-                {isSaving ? 'Saving…' : editingEmail ? 'Save email' : 'Edit email'}
-              </Button>
-              {editingEmail && (
-                <Button
-                  className="flex-1 text-xs"
-                  onClick={() => setEditingEmail(false)}
-                  size="sm"
-                  variant="outline"
-                >
-                  Cancel
-                </Button>
-              )}
-            </div>
-
-            <p className="mt-3 text-[11px] leading-4 text-muted">
-              Changing your email address sends a new verification email.
-            </p>
-          </Card>
         </div>
 
-        <div className="paper-panel overflow-hidden rounded-card">
-          <ul className="divide-y divide-light-border">
-            {MENU_ITEMS.map((item) => (
-              <li key={item.id}>
-                <button
-                  className="flex min-h-[62px] w-full items-center justify-between px-4 text-left text-[13px] font-semibold text-dark-text transition-colors hover:bg-warm-cream"
-                  onClick={() => navigate(item.to)}
-                  type="button"
-                >
-                  <span>{item.label}</span>
-                  <ChevronRight
-                    aria-hidden="true"
-                    className="text-terracotta"
-                    size={18}
-                  />
-                </button>
-              </li>
-            ))}
-            <li>
-              <button
-                className="flex min-h-[52px] w-full items-center gap-2 px-4 text-left text-sm font-semibold text-chilli-red transition-colors hover:bg-chilli-red/5 disabled:opacity-50"
-                disabled={isLoggingOut}
-                onClick={() => void handleSignOut()}
-                type="button"
-              >
-                <LogOut aria-hidden="true" size={16} />
-                {isLoggingOut ? 'Signing out…' : 'Sign out'}
-              </button>
-            </li>
-          </ul>
+        <div className="grid gap-4">
+          <nav aria-label="Profile menu" className="paper-panel overflow-hidden rounded-card">
+            <ul className="divide-y divide-light-border">
+              {MENU_ITEMS.map(({ hint, icon: Icon, id, label, to, tone }) => (
+                <li key={id}>
+                  <button
+                    aria-label={label}
+                    className="flex min-h-[64px] w-full items-center gap-3 px-4 text-left transition-colors hover:bg-warm-cream"
+                    onClick={() => navigate(to)}
+                    type="button"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone}`}
+                    >
+                      <Icon size={18} />
+                    </span>
+                    <span aria-hidden="true" className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-dark-text">{label}</span>
+                      <span className="block text-xs text-muted">{hint}</span>
+                    </span>
+                    <ChevronRight aria-hidden="true" className="text-terracotta" size={18} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <button
+            className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-card border border-chilli-red/25 bg-white text-sm font-semibold text-chilli-red transition-colors hover:bg-chilli-red/5 disabled:opacity-50"
+            disabled={isLoggingOut}
+            onClick={() => void handleSignOut()}
+            type="button"
+          >
+            <LogOut aria-hidden="true" size={16} />
+            {isLoggingOut ? 'Signing out…' : 'Sign out'}
+          </button>
         </div>
       </div>
 

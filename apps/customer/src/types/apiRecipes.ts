@@ -134,4 +134,6 @@ export interface RecipeListParams {
   search?: string
   /** Canonical category slug, e.g. `parippu`. */
   category?: string
+  /** Catalogue ingredient ID: only recipes that use this ingredient. */
+  ingredient?: number
 }

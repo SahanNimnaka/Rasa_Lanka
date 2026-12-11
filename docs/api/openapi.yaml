@@ -969,7 +969,7 @@ paths:
       summary: List published recipes
       description: |
         Returns a paginated list of published recipes. Supports search,
-        category filtering, and pagination.
+        category and ingredient filtering, and pagination.
       operationId: listRecipes
       security: []
       parameters:
@@ -980,6 +980,16 @@ paths:
           description: Approved category slug filter
           schema:
             type: string
+        - name: ingredient
+          in: query
+          description: |
+            Catalogue ingredient ID. Returns only recipes with at least one
+            ingredient line linked to it. Added so the customer app's
+            ingredient detail can list other recipes using the ingredient.
+            Non-numeric values are ignored.
+          schema:
+            type: integer
+            minimum: 1
         - name: q
           in: query
           description: Case-insensitive recipe name search

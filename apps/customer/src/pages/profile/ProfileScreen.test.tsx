@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { InternalAxiosRequestConfig } from 'axios'
 import { ApiError } from '../../services/api'
@@ -21,14 +21,60 @@ describe('ProfileScreen', () => {
     renderScreen()
 
     expect(screen.getByRole('heading', { name: 'Profile' })).toBeInTheDocument()
-    expect(screen.getByText('Sahan Perera')).toBeInTheDocument()
-    expect(screen.getByText('sahan@example.com')).toBeInTheDocument()
+    const account = screen.getByRole('region', { name: 'Your account' })
+    expect(within(account).getByText('Sahan Perera')).toBeInTheDocument()
+    expect(within(account).getByText('sahan@example.com')).toBeInTheDocument()
+    expect(within(account).getByText('SP')).toBeInTheDocument()
     expect(screen.getByText('Email verified')).toBeInTheDocument()
     expect(screen.getByText('Member since November 2026')).toBeInTheDocument()
-    expect(
-      screen.getByText('Editing your name or email is not available in the app yet.'),
-    ).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /edit profile/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit profile' })).toBeInTheDocument()
+  })
+
+  it('edits the name and email with a form and saves them', async () => {
+    const updateProfile = vi.fn().mockResolvedValue({ ...testUser, name: 'Sahan P' })
+    const user = userEvent.setup()
+    renderScreen({ updateProfile })
+
+    await user.click(screen.getByRole('button', { name: 'Edit profile' }))
+    const name = screen.getByLabelText('Name')
+    expect(name).toHaveValue('Sahan Perera')
+    await user.clear(name)
+    await user.type(name, 'Sahan P')
+    expect(name).toHaveValue('Sahan P')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(updateProfile).toHaveBeenCalledWith({ name: 'Sahan P', email: 'sahan@example.com' })
+    expect(await screen.findByText('Profile saved.')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
+  })
+
+  it('shows field errors returned by the API and keeps the form open', async () => {
+    const updateProfile = vi.fn().mockRejectedValue(
+      new ApiError('The given data was invalid.', 422, 'validation_error', {
+        email: ['That email address is already in use.'],
+      }),
+    )
+    const user = userEvent.setup()
+    renderScreen({ updateProfile })
+
+    await user.click(screen.getByRole('button', { name: 'Edit profile' }))
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(await screen.findByText('That email address is already in use.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Email address')).toBeInTheDocument()
+  })
+
+  it('cancels editing without saving', async () => {
+    const updateProfile = vi.fn()
+    const user = userEvent.setup()
+    renderScreen({ updateProfile })
+
+    await user.click(screen.getByRole('button', { name: 'Edit profile' }))
+    await user.type(screen.getByLabelText('Name'), ' changed')
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(updateProfile).not.toHaveBeenCalled()
+    expect(screen.getAllByText('Sahan Perera').length).toBeGreaterThan(0)
   })
 
   it('flags an unverified email address', () => {

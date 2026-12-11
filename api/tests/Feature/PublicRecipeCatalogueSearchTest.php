@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Ingredient;
+use App\Models\RecipeIngredient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\InteractsWithCatalog;
 use Tests\TestCase;
@@ -105,5 +107,36 @@ class PublicRecipeCatalogueSearchTest extends TestCase
         $this->assertSame('2.5', $item['base_servings']);
         $this->assertArrayNotHasKey('ingredients', $item);
         $this->assertArrayNotHasKey('instructions', $item);
+    }
+    public function test_ingredient_filter_returns_only_published_recipes_using_it(): void
+    {
+        $garlic = Ingredient::query()->create(['canonical_name' => 'Fixture garlic', 'normalized_name' => 'fixture garlic', 'status' => 'active']);
+        $other = Ingredient::query()->create(['canonical_name' => 'Fixture other', 'normalized_name' => 'fixture other', 'status' => 'active']);
+
+        $uses = $this->makePublishedRecipe(['source_title' => 'Uses garlic fixture']);
+        $doesNot = $this->makePublishedRecipe(['source_title' => 'No garlic fixture']);
+        $draft = $this->makeRecipe(['source_title' => 'Draft garlic fixture', 'publication_status' => 'draft']);
+
+        foreach ([[$uses, $garlic], [$doesNot, $other], [$draft, $garlic]] as $index => [$recipe, $ingredient]) {
+            RecipeIngredient::query()->create([
+                'recipe_id' => $recipe->id,
+                'ingredient_id' => $ingredient->id,
+                'source_line_id' => 'FIXTURE-LINE-'.$index,
+                'source_order' => 1,
+                'source_ingredient_name' => $ingredient->canonical_name,
+            ]);
+        }
+
+        $this->assertSame([$uses->id], $this->ids('?ingredient='.$garlic->id));
+        $this->assertSame([$doesNot->id], $this->ids('?ingredient='.$other->id));
+        $this->assertSame([], $this->ids('?ingredient=999999'));
+    }
+
+    public function test_non_numeric_ingredient_filter_is_ignored(): void
+    {
+        $recipe = $this->makePublishedRecipe(['source_title' => 'Any fixture']);
+
+        $this->assertSame([$recipe->id], $this->ids('?ingredient=abc'));
+        $this->assertSame([$recipe->id], $this->ids('?ingredient[]=1'));
     }
 }

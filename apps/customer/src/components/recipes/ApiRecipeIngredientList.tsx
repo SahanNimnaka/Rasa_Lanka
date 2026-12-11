@@ -1,4 +1,5 @@
-import { Check, Circle } from 'lucide-react'
+import { Check, ChevronRight } from 'lucide-react'
+import { IngredientThumb } from '../ingredients/IngredientThumb'
 import { Card } from '../ui/Card'
 import type { RecipeIngredientViewModel } from '../../services/mappers/recipeMappers'
 import {
@@ -22,6 +23,8 @@ export interface ApiRecipeIngredientListProps {
   /** Enables a tickable checklist (cooking mode). */
   checkedIds?: ReadonlySet<string>
   onToggleChecked?: (ingredientId: string) => void
+  /** Opens the ingredient's detail (not used in checklist mode). */
+  onSelectIngredient?: (ingredient: RecipeIngredientViewModel) => void
 }
 
 /**
@@ -31,6 +34,7 @@ export interface ApiRecipeIngredientListProps {
 export function ApiRecipeIngredientList({
   checkedIds,
   ingredients,
+  onSelectIngredient,
   onToggleChecked,
   userIngredients = [],
 }: ApiRecipeIngredientListProps) {
@@ -59,23 +63,30 @@ export function ApiRecipeIngredientList({
           displayValue(ingredient.requiredLabel),
         ].filter((value): value is string => value !== null)
         const isChecked = checkedIds?.has(ingredient.id) ?? false
+        const canOpen = !isChecklist && onSelectIngredient !== undefined
 
         const body = (
           <>
-            <span
-              aria-hidden="true"
-              className={cn(
-                'mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full',
-                isChecklist
-                  ? isChecked
-                    ? 'bg-fresh-green text-white'
-                    : 'border border-forest-green/25 text-transparent'
-                  : userMatch
-                    ? 'bg-fresh-green/15 text-fresh-green'
-                    : 'bg-warm-cream text-forest-green/40',
+            <span className="relative shrink-0">
+              <IngredientThumb
+                className={cn(isChecked && 'opacity-50 grayscale')}
+                names={[ingredient.name, ingredient.ingredientName]}
+              />
+              {(isChecklist || userMatch) && (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'absolute -right-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full ring-2 ring-white',
+                    isChecklist
+                      ? isChecked
+                        ? 'bg-fresh-green text-white'
+                        : 'border border-forest-green/30 bg-white text-transparent'
+                      : 'bg-fresh-green text-white',
+                  )}
+                >
+                  <Check size={12} strokeWidth={3} />
+                </span>
               )}
-            >
-              {isChecklist || userMatch ? <Check size={14} /> : <Circle size={10} />}
             </span>
             <span className="min-w-0 flex-1">
               <span
@@ -98,9 +109,12 @@ export function ApiRecipeIngredientList({
                 </span>
               )}
             </span>
-            <span className="shrink-0 text-right text-xs font-semibold text-ink">
+            <span className="max-w-[40%] shrink-0 text-right text-xs font-semibold text-ink">
               {quantity ?? <span className="font-normal text-muted">Amount not given</span>}
             </span>
+            {canOpen && (
+              <ChevronRight aria-hidden="true" className="-mr-1 shrink-0 self-center text-terracotta/70" size={16} />
+            )}
           </>
         )
 
@@ -112,15 +126,25 @@ export function ApiRecipeIngredientList({
             {isChecklist ? (
               <button
                 aria-pressed={isChecked}
-                className="flex w-full items-start gap-3 px-4 py-3 text-left"
+                className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-warm-cream/60"
                 onClick={() => onToggleChecked(ingredient.id)}
                 type="button"
               >
                 <span className="sr-only">{isChecked ? 'Unmark ' : 'Mark '}</span>
                 {body}
               </button>
+            ) : onSelectIngredient ? (
+              <button
+                aria-haspopup="dialog"
+                aria-label={`Details for ${ingredient.name}, ${quantity ?? 'amount not given'}`}
+                className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-warm-cream/60"
+                onClick={() => onSelectIngredient(ingredient)}
+                type="button"
+              >
+                {body}
+              </button>
             ) : (
-              <div className="flex items-start gap-3 px-4 py-3">{body}</div>
+              <div className="flex items-center gap-3 px-4 py-3">{body}</div>
             )}
           </li>
         )

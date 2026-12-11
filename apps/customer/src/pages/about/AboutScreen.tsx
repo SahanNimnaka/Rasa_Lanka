@@ -69,6 +69,29 @@ export function AboutScreen() {
             </div>
           </div>
         </section>
+
+        <section aria-labelledby="credits-title" className="mt-14">
+          <p className="eyebrow-label uppercase" id="credits-title">
+            Photo credits
+          </p>
+          <p className="mt-3 text-[13px] leading-[1.6] text-secondary-text">
+            Dish and ingredient photos come from Wikimedia Commons and are used
+            under their Creative Commons licences. Dish photos are
+            representative of the dish type and may not show the exact recipe.
+          </p>
+          <ul className="mt-3 grid gap-2 text-[13px] font-semibold">
+            <li>
+              <a className="text-terracotta underline" href="/images/recipes/CREDITS.md" rel="noreferrer" target="_blank">
+                Dish photo credits
+              </a>
+            </li>
+            <li>
+              <a className="text-terracotta underline" href="/images/ingredients/CREDITS.md" rel="noreferrer" target="_blank">
+                Ingredient photo credits
+              </a>
+            </li>
+          </ul>
+        </section>
       </div>
     </MobileScreen>
   )

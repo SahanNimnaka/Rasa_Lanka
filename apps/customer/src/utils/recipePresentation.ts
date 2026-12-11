@@ -1,9 +1,11 @@
 import type { RecipeSummaryViewModel } from '../services/mappers/recipeMappers'
 
 /**
- * Three credited project photographs (see `public/images/recipes/CREDITS.md`).
- * The customer API does not publish recipe media yet, so these are matched by
- * recipe name; every other recipe shows the neutral placeholder.
+ * Credited Wikimedia Commons photographs (see `public/images/recipes/CREDITS.md`).
+ * The customer API does not publish recipe media yet, so a representative
+ * photo of the dish type is chosen from the recipe name. Exact names win;
+ * then the first matching rule. Dishes with no faithful photo (devilled
+ * dishes, salads, sambols) get none rather than a picture of something else.
  */
 const RECIPE_IMAGES: Record<string, string> = {
   'dhal curry': '/images/recipes/dhal-curry.jpg',
@@ -11,13 +13,47 @@ const RECIPE_IMAGES: Record<string, string> = {
   'pol sambol': '/images/recipes/pol-sambol.jpg',
 }
 
+const DISH_RULES: Array<[RegExp, string | null]> = [
+  [/moju/, 'moju'],
+  [/devill?ed|salad|mallum|sambol|pickle|pahi/, null],
+  [/parippu|lentil|dhal|\bdal\b/, 'parippu'],
+  [/jackfruit|polos|kiri kos/, 'kos'],
+  [/pumpkin|wattakk?a/, 'pumpkin'],
+  [/potato|\bala\b/, 'potato'],
+  [/chicken/, 'chicken'],
+  [/brinjal|eggplant|wambatu/, 'brinjal'],
+]
+
 export function recipeImageForName(
   name: string | null | undefined,
 ): string | null {
-  if (!name) {
+  const text = name?.trim().toLowerCase()
+  if (!text) {
     return null
   }
-  return RECIPE_IMAGES[name.trim().toLowerCase()] ?? null
+  if (RECIPE_IMAGES[text]) {
+    return RECIPE_IMAGES[text]
+  }
+  for (const [pattern, key] of DISH_RULES) {
+    if (pattern.test(text)) {
+      return key ? `/images/recipes/${key}.jpg` : null
+    }
+  }
+  return null
+}
+
+/** Photo for a recipe category tile, by canonical category slug. */
+const CATEGORY_IMAGES: Record<string, string> = {
+  brinjal: '/images/recipes/brinjal.jpg',
+  chicken: '/images/recipes/chicken.jpg',
+  jackfruit: '/images/recipes/kos.jpg',
+  parippu: '/images/recipes/parippu.jpg',
+  potato: '/images/recipes/potato.jpg',
+  pumpkin: '/images/recipes/pumpkin.jpg',
+}
+
+export function categoryImageFor(slug: string | null | undefined): string | null {
+  return slug ? (CATEGORY_IMAGES[slug.trim().toLowerCase()] ?? null) : null
 }
 
 export function recipeDurationLabel(

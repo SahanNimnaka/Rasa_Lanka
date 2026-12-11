@@ -1,7 +1,7 @@
 import type { RecipeMediaViewModel } from '../../services/mappers/recipeMappers'
 import { VideoOff } from 'lucide-react'
 import { Card } from '../ui/Card'
-import { BACKEND_URL } from '../services/api'
+import { BACKEND_URL } from '../../services/api'
 
 export interface RecipeMediaPanelProps {
   recipeName: string
@@ -49,7 +49,11 @@ export function RecipeMediaPanel({ recipeName, media }: RecipeMediaPanelProps) {
               <video
                 controls
                 className="w-full h-auto rounded-card bg-white"
-                poster={imageMedia.length > 0 ? mediaUrl(imageMedia[0].storageKey, imageMedia[0].externalUrl) : undefined}
+                poster={
+                  (imageMedia.length > 0
+                    ? mediaUrl(imageMedia[0].storageKey, imageMedia[0].externalUrl)
+                    : null) ?? undefined
+                }
               >
                 <source src={mediaUrl(item.storageKey, item.externalUrl)!} />
                 {item.altText && <track kind="captions" label={item.altText} />}

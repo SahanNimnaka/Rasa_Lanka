@@ -3,7 +3,9 @@ import { Clock, Info, Tag, Users } from 'lucide-react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { MobileScreen } from '../../components/layout/MobileScreen'
 import { ScreenHeader } from '../../components/layout/ScreenHeader'
+import { IngredientThumb } from '../../components/ingredients/IngredientThumb'
 import { ApiRecipeIngredientList } from '../../components/recipes/ApiRecipeIngredientList'
+import { IngredientDetailSheet } from '../../components/recipes/IngredientDetailSheet'
 import { RecipeMediaPanel } from '../../components/recipes/RecipeMediaPanel'
 import { RecipeSourceList } from '../../components/recipes/RecipeSourceList'
 import { RecipeTabs } from '../../components/recipes/RecipeTabs'
@@ -132,6 +134,7 @@ export function RecipeDetailsScreen() {
   const [activeTab, setActiveTab] = useState<RecipeTab>(
     routeState?.tab ?? 'ingredients',
   )
+  const [openIngredientId, setOpenIngredientId] = useState<string | null>(null)
 
   const hasValidId = parseApiId(recipeId) !== null
   const recipeQuery = useRecipe(recipeId)
@@ -198,6 +201,7 @@ export function RecipeDetailsScreen() {
     (line) => findUserIngredient(line, flow.ingredients) !== undefined,
   ).length
   const steps = cookingSteps(recipe.instructions)
+  const openIngredient = recipe.ingredients.find((line) => line.id === openIngredientId)
   const isResuming =
     flow.selectedRecipeId === recipe.id && flow.stepIndex > 0 && steps.length > 0
 
@@ -212,17 +216,26 @@ export function RecipeDetailsScreen() {
 
       <div className="lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-10">
         <div>
-          <div className="relative mt-2 overflow-hidden rounded-card">
+          <div className="relative mt-2 overflow-hidden rounded-[24px] shadow-elevated">
             {image ? (
-              <img
-                alt={recipe.name}
-                className="h-[196px] w-full rounded-card object-cover md:h-[280px]"
-                src={image}
-              />
+              <>
+                <img
+                  alt={`${recipe.name}, representative photo of the dish`}
+                  className="h-[240px] w-full object-cover md:h-[320px]"
+                  src={image}
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent"
+                />
+                <span className="absolute bottom-3 left-3 rounded-full bg-black/45 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white backdrop-blur-sm">
+                  Representative photo
+                </span>
+              </>
             ) : (
               <WireframeImagePlaceholder
                 accessibleLabel={`No photo is available for ${recipe.name}`}
-                className="h-[196px] w-full rounded-card md:h-[280px]"
+                className="h-[200px] w-full rounded-none md:h-[280px]"
                 label="Photo not available yet"
               />
             )}
@@ -276,6 +289,34 @@ export function RecipeDetailsScreen() {
 
             {displayValue(recipe.summary) && (
               <p className="mt-4 text-sm leading-6 text-muted">{recipe.summary}</p>
+            )}
+
+            {recipe.ingredients.length > 0 && (
+              <section aria-labelledby="recipe-needs-title" className="mt-5">
+                <h2
+                  className="font-sans! text-[11px]! font-semibold tracking-wide text-muted! uppercase"
+                  id="recipe-needs-title"
+                >
+                  What you&apos;ll need · {recipe.ingredients.length} ingredients
+                </h2>
+                <ul className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+                  {recipe.ingredients.map((line) => (
+                    <li className="shrink-0" key={line.id}>
+                      <button
+                        aria-haspopup="dialog"
+                        className="flex w-16 flex-col items-center gap-1 rounded-xl p-1 text-center transition-colors hover:bg-white"
+                        onClick={() => setOpenIngredientId(line.id)}
+                        type="button"
+                      >
+                        <IngredientThumb names={[line.name, line.ingredientName]} size="md" />
+                        <span className="line-clamp-2 text-[10px] leading-tight font-semibold text-ink">
+                          {line.name}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
 
             <dl className="mt-5 grid grid-cols-3 divide-x divide-light-border rounded-card border border-light-border bg-white shadow-card [&>div]:px-3 [&>div]:py-3.5 [&>div:first-child]:pl-4">
@@ -334,8 +375,10 @@ export function RecipeDetailsScreen() {
                     listed ingredients.
                   </p>
                 )}
+                <p className="mb-2 text-xs text-muted">Tap an ingredient to see details.</p>
                 <ApiRecipeIngredientList
                   ingredients={recipe.ingredients}
+                  onSelectIngredient={(line) => setOpenIngredientId(line.id)}
                   userIngredients={flow.ingredients}
                 />
               </>
@@ -376,6 +419,17 @@ export function RecipeDetailsScreen() {
           </section>
         </section>
       </div>
+
+      <IngredientDetailSheet
+        currentRecipeId={recipe.id}
+        ingredient={openIngredient ?? null}
+        onClose={() => setOpenIngredientId(null)}
+        onOpenRecipe={(id) => {
+          setOpenIngredientId(null)
+          navigate(`/recipes/${id}`)
+        }}
+        userMatch={openIngredient ? findUserIngredient(openIngredient, flow.ingredients) : undefined}
+      />
     </MobileScreen>
   )
 }

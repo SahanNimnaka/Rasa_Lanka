@@ -1,4 +1,4 @@
-import { ImageIcon } from 'lucide-react'
+import { IngredientThumb } from './IngredientThumb'
 import type { IngredientWithQuantity } from '../../types/ingredients'
 import { Card } from '../ui/Card'
 import { QuantityInput } from './QuantityInput'
@@ -29,7 +29,7 @@ export function IngredientQuantityCard({
             width={56}
           />
         ) : (
-          <ImageIcon aria-hidden="true" size={24} strokeWidth={1.7} />
+          <IngredientThumb className="h-full w-full rounded-none ring-0 shadow-none" names={[ingredient.name]} size="lg" />
         )}
       </div>
 

@@ -54,6 +54,20 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest}'],
+        // Photo credit files are real documents, not app routes.
+        navigateFallbackDenylist: [/^\/images\//, /^\/api\//],
+        // Dish and ingredient photos are cached when first seen rather than
+        // precached, so installing the app stays small.
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/images/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'rasalanka-photos',
+              expiration: { maxEntries: 120, maxAgeSeconds: 60 * 60 * 24 * 30 },
+            },
+          },
+        ],
       },
     }),
   ],

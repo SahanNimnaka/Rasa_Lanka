@@ -20,10 +20,13 @@ import { BrandLogo } from '../../components/BrandLogo'
 import { Button } from '../../components/ui/Button'
 import { LoadingIndicator } from '../../components/ui/LoadingIndicator'
 import {
+  categoryImageFor,
   recipeDurationLabel,
   recipeImageForName,
   recipeMetaLabel,
 } from '../../utils/recipePresentation'
+
+const HERO_IMAGE = '/images/recipes/parippu.jpg'
 
 const shortcuts = [
   {
@@ -46,7 +49,7 @@ const shortcuts = [
   },
 ] as const
 
-const HOME_RECIPE_COUNT = 4
+const HOME_RECIPE_COUNT = 6
 
 function firstName(name: string | undefined): string | null {
   const first = name?.trim().split(/\s+/)[0]
@@ -86,27 +89,39 @@ export function HomeScreen() {
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-8 lg:items-start">
         <div>
-          <section className="mt-[29px]">
-            <h1
-              className="font-display text-[1.8rem] leading-tight"
-              id="home-title"
-            >
-              {greetingName ? `Welcome, ${greetingName}` : 'Welcome'}
-            </h1>
-            <p className="mt-2 text-sm leading-[1.55] text-secondary-text">
-              Discover Sri Lankan recipes from
-              <br />
-              the ingredients you have.
-            </p>
+          <section className="relative mt-6 overflow-hidden rounded-[28px] shadow-elevated md:mt-2">
+            <img
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover"
+              src={HERO_IMAGE}
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-r from-[#1f2a22]/90 via-[#1f2a22]/65 to-[#1f2a22]/10"
+            />
+            <div className="relative px-5 py-7 text-white md:px-7 md:py-10">
+              <p className="text-xs font-semibold tracking-[0.18em] text-white/75 uppercase">
+                Ayubowan
+              </p>
+              <h1
+                className="mt-1 font-display text-[1.9rem]! leading-tight font-semibold text-white!"
+                id="home-title"
+              >
+                {greetingName ? `Welcome, ${greetingName}` : 'Welcome'}
+              </h1>
+              <p className="mt-2 max-w-[230px] text-sm leading-[1.5] text-white/85">
+                Discover Sri Lankan recipes from the ingredients you have.
+              </p>
+            </div>
           </section>
 
-          <div className="mt-6 grid gap-1 lg:grid-cols-1">
+          <div className="mt-4 grid grid-cols-2 gap-3">
             <button
-              className="group h-[86px] w-full overflow-hidden rounded-card bg-terracotta text-left text-white"
+              className="group relative w-full overflow-hidden rounded-[22px] bg-terracotta text-left text-white shadow-card transition-transform hover:-translate-y-0.5"
               onClick={() => navigate('/ingredients/camera')}
               type="button"
             >
-              <span className="flex h-full items-center gap-5 px-4">
+              <span className="flex h-full flex-col gap-3 p-4">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/10">
                   <Camera aria-hidden="true" size={24} />
                 </span>
@@ -120,18 +135,18 @@ export function HomeScreen() {
                 </span>
                 <ArrowRight
                   aria-hidden="true"
-                  className="shrink-0 transition-transform group-hover:translate-x-1"
+                  className="absolute right-4 top-5 shrink-0 transition-transform group-hover:translate-x-1"
                   size={18}
                 />
               </span>
             </button>
 
             <button
-              className="group h-[86px] w-full overflow-hidden rounded-card bg-sage text-left text-forest-green"
+              className="group relative w-full overflow-hidden rounded-[22px] bg-sage text-left text-forest-green shadow-card transition-transform hover:-translate-y-0.5"
               onClick={() => navigate('/ingredients/upload')}
               type="button"
             >
-              <span className="flex h-full items-center gap-5 px-4">
+              <span className="flex h-full flex-col gap-3 p-4">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-forest-green/15 bg-white/60">
                   <ImageUp aria-hidden="true" size={24} />
                 </span>
@@ -145,31 +160,31 @@ export function HomeScreen() {
                 </span>
                 <ArrowRight
                   aria-hidden="true"
-                  className="shrink-0 transition-transform group-hover:translate-x-1"
+                  className="absolute right-4 top-5 shrink-0 transition-transform group-hover:translate-x-1"
                   size={18}
                 />
               </span>
             </button>
           </div>
 
-          <div className="mt-[15px] grid grid-cols-3 gap-[9px]">
+          <div className="mt-3 grid grid-cols-3 gap-3">
             {shortcuts.map(({ icon: Icon, label, to, tile }) => (
               <button key={to} onClick={() => navigate(to)} type="button">
-                <div
-                  className={`flex h-[58px] flex-col items-center justify-center gap-1.5 rounded-card border border-light-border px-1 py-2 text-center shadow-card ${tile}`}
+                <span
+                  className={`flex h-[64px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-light-border px-1 py-2 text-center shadow-card transition-transform hover:-translate-y-0.5 ${tile}`}
                 >
                   <Icon aria-hidden="true" size={18} strokeWidth={1.9} />
                   <span className="text-[11px] font-semibold leading-tight">
                     {label}
                   </span>
-                </div>
+                </span>
               </button>
             ))}
           </div>
         </div>
 
         <div>
-          <section aria-labelledby="categories-title" className="mt-[39px]">
+          <section aria-labelledby="categories-title" className="mt-8 lg:mt-2">
             <h2
               className="font-display text-lg font-semibold"
               id="categories-title"
@@ -194,21 +209,38 @@ export function HomeScreen() {
             ) : (
               <ul
                 aria-label="Recipe categories"
-                className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-3"
+                className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-6 lg:grid-cols-3"
               >
-                {categories.map((category) => (
-                  <li key={category.id}>
-                    <button
-                      className="flex min-h-11 w-full items-center justify-center rounded-card border border-light-border bg-white px-2 text-xs font-semibold text-forest-green shadow-card transition-colors hover:border-terracotta/40 hover:bg-warm-cream"
-                      onClick={() =>
-                        navigate(`/search?category=${encodeURIComponent(category.slug)}`)
-                      }
-                      type="button"
-                    >
-                      {category.name}
-                    </button>
-                  </li>
-                ))}
+                {categories.map((category) => {
+                  const photo = categoryImageFor(category.slug)
+                  return (
+                    <li key={category.id}>
+                      <button
+                        className="group relative flex h-[84px] w-full items-end overflow-hidden rounded-2xl bg-sage text-left shadow-card md:h-[96px]"
+                        onClick={() =>
+                          navigate(`/search?category=${encodeURIComponent(category.slug)}`)
+                        }
+                        type="button"
+                      >
+                        {photo && (
+                          <img
+                            alt=""
+                            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            loading="lazy"
+                            src={photo}
+                          />
+                        )}
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent"
+                        />
+                        <span className="relative w-full px-2.5 pb-2 text-xs font-semibold text-white">
+                          {category.name}
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
               </ul>
             )}
           </section>
@@ -267,7 +299,7 @@ export function HomeScreen() {
                 </p>
               </div>
             ) : (
-              <div className="mt-4 grid grid-cols-2 gap-[11px]">
+              <div className="mt-4 grid grid-cols-2 gap-3">
                 {recipes.map((recipe) => (
                   <RecipeCard
                     compact

@@ -19,6 +19,7 @@ function cleanParams(params: RecipeListParams): RecipeListParams {
     ...(params.per_page ? { per_page: params.per_page } : {}),
     ...(search ? { search } : {}),
     ...(category ? { category } : {}),
+    ...(params.ingredient ? { ingredient: params.ingredient } : {}),
   }
 }
 

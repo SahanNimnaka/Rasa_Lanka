@@ -71,7 +71,7 @@ describe('HomeScreen', () => {
     expect(screen.getByText('35 min')).toBeInTheDocument()
     expect(calls.find((call) => call.url === '/recipes')?.params).toEqual({
       page: 1,
-      per_page: 4,
+      per_page: 6,
     })
     expect(screen.queryByText(/popular|rating/i)).not.toBeInTheDocument()
   })

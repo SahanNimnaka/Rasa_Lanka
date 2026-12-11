@@ -1,5 +1,6 @@
+import { IngredientThumb } from './IngredientThumb'
 import type { ReactNode } from 'react'
-import { Image as ImageIcon, Trash } from 'lucide-react'
+import { Trash } from 'lucide-react'
 import type { SelectedIngredient } from '../../types/ingredients'
 import { Button } from '../ui/Button'
 
@@ -39,9 +40,7 @@ export function IngredientRow({
 
   return (
     <div className="flex h-[70px] items-center gap-[14px] rounded-card border border-light-border bg-white px-4">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-sage text-forest-green">
-        <ImageIcon aria-hidden="true" size={20} strokeWidth={1.7} />
-      </span>
+      <IngredientThumb names={[ingredient.name]} />
 
       <span className="min-w-0 flex-1">
         <span className="block truncate font-display text-sm font-semibold text-dark-text">

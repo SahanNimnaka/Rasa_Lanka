@@ -438,3 +438,29 @@ p {
 [data-theme='dark'] .toggle-knob {
   background-color: #ffffff !important;
 }
+
+/* ---------- Bottom sheet ---------- */
+@keyframes sheet-backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+.sheet-backdrop {
+  animation: sheet-backdrop-in 180ms ease-out;
+}
+
+.sheet-panel {
+  animation: sheet-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+[data-theme='dark'] .sheet-panel {
+  background: #232923;
+}

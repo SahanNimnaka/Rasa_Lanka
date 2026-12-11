@@ -204,7 +204,7 @@ describe('frontend auth integration', () => {
     expect(
       await screen.findByRole('heading', { name: 'Profile' }),
     ).toBeInTheDocument()
-    expect(screen.getByText(testUser.email)).toBeInTheDocument()
+    expect(screen.getAllByText(testUser.email).length).toBeGreaterThan(0)
     expect(getCurrentUser).toHaveBeenCalledTimes(1)
   })
 

@@ -29,6 +29,13 @@ class RecipeController extends Controller
             $query->whereHas('category', fn ($q) => $q->where('slug', $request->string('category')));
         }
 
+        // Recipes that use one catalogue ingredient (customer ingredient detail).
+        // Non-numeric values are ignored rather than rejected.
+        $ingredientId = $request->input('ingredient');
+        if (is_scalar($ingredientId) && ctype_digit((string) $ingredientId)) {
+            $query->whereHas('ingredients', fn ($q) => $q->where('ingredient_id', (int) $ingredientId));
+        }
+
         $term = trim((string) $request->input('search', ''));
         if ($term !== '') {
             // Case-insensitive on PostgreSQL and SQLite; LIKE wildcards in the term are literal.

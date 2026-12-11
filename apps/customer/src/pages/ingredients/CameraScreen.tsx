@@ -31,6 +31,7 @@ import {
   stopStream,
 } from '../../services/cameraService'
 import { readImageFile, validateImageFile } from '../../services/imageService'
+import { toApiError } from '../../services/api'
 import { authService } from '../../services/authService'
 import { rememberRecentImage } from '../../services/recentImages'
 import type { ImagePreviewData } from '../../types/ingredients'

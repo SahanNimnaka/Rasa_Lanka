@@ -172,6 +172,7 @@ export const recipeDetailDto: RecipeDetailDto = {
     { id: 3, step: 2, text: 'Simmer until tender.' },
   ],
   sources: [{ id: 5, title: 'Family recipe book', url: null }],
+  media: [],
 }
 
 export const ingredientDto: IngredientDto = {

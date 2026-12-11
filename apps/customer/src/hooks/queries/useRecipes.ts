@@ -22,7 +22,10 @@ import type {
 
 export type RecipeIdInput = number | string | null | undefined
 
-export function useRecipes(params: RecipeListParams = {}) {
+export function useRecipes(
+  params: RecipeListParams = {},
+  options: { enabled?: boolean } = {},
+) {
   return useQuery<
     ApiListResult<RecipeSummaryDto>,
     ApiError,
@@ -30,6 +33,7 @@ export function useRecipes(params: RecipeListParams = {}) {
   >({
     queryKey: queryKeys.recipes.list(params),
     queryFn: ({ signal }) => listRecipes(params, signal),
+    enabled: options.enabled ?? true,
     placeholderData: keepPreviousData,
     select: (result) => ({
       ...result,

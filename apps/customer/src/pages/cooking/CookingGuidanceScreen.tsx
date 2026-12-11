@@ -125,7 +125,7 @@ export function CookingGuidanceScreen() {
           id="guidance-panel"
           role="tabpanel"
         >
-          <RecipeMediaPanel recipeName={recipe.name} />
+          <RecipeMediaPanel media={recipe.media} recipeName={recipe.name} />
 
           <Card className="mt-8 rounded-card p-4">
             <h2 className="font-display text-base font-semibold text-forest-green">

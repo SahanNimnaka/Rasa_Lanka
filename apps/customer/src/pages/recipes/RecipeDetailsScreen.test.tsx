@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import type { InternalAxiosRequestConfig } from 'axios'
 import {
   itemEnvelope,
+  laravelPage,
   paginatedEnvelope,
   recipeDetailDto,
   resourceEnvelope,
@@ -257,5 +258,91 @@ describe('RecipeDetailsScreen', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Parippu' }))
     expect(screen.getByTestId('location')).toHaveTextContent('/search?category=parippu')
+  })
+})
+
+describe('RecipeDetailsScreen ingredient details', () => {
+  function serveWithIngredient(calls: InternalAxiosRequestConfig[] = []) {
+    setApiAdapter(async (config) => {
+      calls.push(config)
+      if (config.url === `/recipes/${recipeDetailDto.id}`) {
+        return makeAxiosResponse(config, resourceEnvelope(recipeDetailDto))
+      }
+      if (config.url === '/ingredients/81') {
+        return makeAxiosResponse(
+          config,
+          resourceEnvelope({
+            id: 81,
+            canonical_name: 'Red lentils (masoor dhal)',
+            normalized_name: 'red lentils',
+            description: 'Split red lentils that cook down quickly.',
+            status: 'active',
+          }),
+        )
+      }
+      if (config.url === '/recipes') {
+        return makeAxiosResponse(
+          config,
+          laravelPage([
+            { ...recipeDetailDto, id: recipeDetailDto.id },
+            { ...recipeDetailDto, id: 31, name: 'Dhal with Maldive Fish and Temper' },
+          ]),
+        )
+      }
+      return makeAxiosResponse(config, paginatedEnvelope([]))
+    })
+    return calls
+  }
+
+  it('opens a sheet with the amount, description and other recipes', async () => {
+    const calls = serveWithIngredient()
+    const user = userEvent.setup()
+    renderDetails()
+
+    const list = await screen.findByRole('list', { name: 'Recipe ingredients' })
+    await user.click(within(list).getByRole('button', { name: /Details for Red lentils/ }))
+
+    const sheet = await screen.findByRole('dialog', { name: 'Red lentils' })
+    expect(within(sheet).getByText('200 g')).toBeInTheDocument()
+    expect(within(sheet).getByText('washed')).toBeInTheDocument()
+    expect(
+      await within(sheet).findByText('Split red lentils that cook down quickly.'),
+    ).toBeInTheDocument()
+    expect(
+      await within(sheet).findByRole('button', { name: /Dhal with Maldive Fish and Temper/ }),
+    ).toBeInTheDocument()
+    // The recipe being viewed is not suggested again.
+    expect(within(sheet).queryByRole('button', { name: /^Sri Lankan Parippu Curry/ })).not.toBeInTheDocument()
+    expect(calls.find((call) => call.url === '/recipes')?.params).toMatchObject({ ingredient: 81 })
+
+    await user.click(within(sheet).getByRole('button', { name: /Dhal with Maldive Fish/ }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent('/recipes/31')
+  })
+
+  it('closes with Escape and does not look up uncatalogued ingredients', async () => {
+    const calls = serveWithIngredient()
+    const user = userEvent.setup()
+    renderDetails()
+
+    const list = await screen.findByRole('list', { name: 'Recipe ingredients' })
+    await user.click(within(list).getByRole('button', { name: /Details for Coconut milk/ }))
+    const sheet = await screen.findByRole('dialog', { name: 'Coconut milk' })
+    expect(within(sheet).getByText('1 cup')).toBeInTheDocument()
+    expect(within(sheet).queryByText(/More recipes with/)).not.toBeInTheDocument()
+    expect(calls.some((call) => call.url?.startsWith('/ingredients/'))).toBe(false)
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('opens the same sheet from the ingredient photo strip', async () => {
+    serveWithIngredient()
+    const user = userEvent.setup()
+    renderDetails()
+
+    const strip = await screen.findByRole('region', { name: /What you.ll need/ })
+    await user.click(within(strip).getByRole('button', { name: 'Coconut milk' }))
+    expect(await screen.findByRole('dialog', { name: 'Coconut milk' })).toBeInTheDocument()
   })
 })
