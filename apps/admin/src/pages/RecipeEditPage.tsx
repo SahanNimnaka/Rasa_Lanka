@@ -226,7 +226,10 @@ function RecipeEditForm({ recipe }: { recipe: Recipe }) {
         display_description: displayDescription || undefined,
         base_servings: baseServings,
         yield_basis: yieldBasis,
-        ingredients: ingredients.map((ing, idx) => ({
+        ingredients: ingredients
+          // Blank rows (no name, no linked ingredient) are left out.
+          .filter((ing) => (ing.source_ingredient_name ?? '').trim() !== '' || ing.ingredient_id !== null)
+          .map((ing, idx) => ({
           ...ing,
           source_order: ing.source_order ?? idx + 1,
         })),
