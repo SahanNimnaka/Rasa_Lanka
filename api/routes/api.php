@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\Customer\RecipeHistoryController as CustomerRecipeHistoryController;
 use App\Http\Controllers\Api\V1\Customer\SavedRecipeController as CustomerSavedRecipeController;
 use App\Http\Controllers\Api\V1\IngredientController;
+use App\Http\Controllers\Api\V1\IngredientRecognitionController;
 use App\Http\Controllers\Api\V1\RecipeController;
 use App\Http\Controllers\Api\V1\RecipeMediaController;
 use App\Http\Middleware\EnforceAbsoluteSessionLifetime;
@@ -41,6 +42,11 @@ Route::prefix('v1')->group(function () {
 
     Route::get('/ingredients', [IngredientController::class, 'index']);
     Route::get('/ingredients/{ingredient}', [IngredientController::class, 'show']);
+
+    // Photo -> ingredient suggestions. Public like the rest of the catalogue;
+    // throttled because each call runs the recognition model.
+    Route::post('/ingredient-recognition', [IngredientRecognitionController::class, 'store'])
+        ->middleware('throttle:ingredient.recognition');
 
     // Pending-MFA authentication flow: session-based, NOT auth.
     Route::middleware([StartSession::class])->group(function () {

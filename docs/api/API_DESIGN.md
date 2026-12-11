@@ -79,6 +79,14 @@ Recommendations should not imply quantity sufficiency if units cannot be compare
 
 Do not invoke an external AI provider in this project phase. Define the response schema and request/correlation IDs so an approved later provider can be substituted without changing pantry domain behavior. File size/type, retention, and direct-vs-mediated upload are TBD.
 
+### Implemented: trained six-ingredient model
+
+| Method/path | Access | Purpose |
+|---|---|---|
+| `POST /api/v1/ingredient-recognition` | Public, throttled (10/min per IP, `ingredient.recognition`) | Multipart `image` (jpg/png/webp, max 8 MB). Forwarded in memory to the self-hosted model service in `services/recognition` (no external AI provider, nothing stored). Returns `{status: 'completed', provider, suggestions: [{label, model_label, confidence (0-100), ingredient_id, uncertain}]}`, or `{status: 'unavailable', reason}` when `RECOGNITION_ENABLED` is false; 503 `recognition_unavailable` if the service is down. |
+
+The route is public (not under `/me`) because the customer recognition screen is public like the catalogue. Suggestions are never auto-selected; the customer confirms each one. Labels map to catalogue ingredients through `config/recognition.php` (`parippu` maps to `Dhal`, etc.).
+
 ## Admin routes
 
 All routes below require admin authentication plus appropriate role/permission and resource-level authorization. Route names are indicative.

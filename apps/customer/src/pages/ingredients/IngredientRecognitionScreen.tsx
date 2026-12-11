@@ -171,6 +171,10 @@ export function IngredientRecognitionScreen() {
               </p>
             ) : (
               <div className="mt-3 grid gap-3">
+                <p className="text-xs text-muted">
+                  Suggestions from the photo can be wrong. Tick only the ones
+                  you really have.
+                </p>
                 {suggestions.map((suggestion) => {
                   const id = parseApiId(suggestion.ingredientId)
                   return id === null ? (
@@ -180,7 +184,9 @@ export function IngredientRecognitionScreen() {
                     >
                       <span>
                         {suggestion.label}{' '}
-                        <span className="text-xs text-muted">(not in catalogue)</span>
+                        <span className="text-xs text-muted">
+                          (not in catalogue{suggestion.uncertain ? ', not sure' : ''})
+                        </span>
                       </span>
                       <Button
                         onClick={() => {
@@ -195,7 +201,11 @@ export function IngredientRecognitionScreen() {
                     </div>
                   ) : (
                     <IngredientRow
-                      confidenceLabel="Recognition confidence"
+                      confidenceLabel={
+                        suggestion.uncertain
+                          ? 'Not sure, please check'
+                          : 'Recognition confidence'
+                      }
                       ingredient={{
                         id: String(id),
                         name: suggestion.label,
