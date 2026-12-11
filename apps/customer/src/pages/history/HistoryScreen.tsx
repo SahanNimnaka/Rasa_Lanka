@@ -45,7 +45,7 @@ export function HistoryScreen() {
       <ScreenHeader onBack={goBack} />
 
       <h1
-        className="mt-10 font-display text-[1.9rem] leading-tight font-semibold"
+        className="mt-10 font-display text-[1.9rem] leading-tight font-semibold md:mt-2 md:text-4xl"
         id="history-title"
       >
         History

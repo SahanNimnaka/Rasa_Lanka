@@ -46,7 +46,8 @@ const shortcuts = [
   },
 ] as const
 
-const HOME_RECIPE_COUNT = 4
+/** Phones show the first 4; tablets and computers show all 8. */
+const HOME_RECIPE_COUNT = 8
 
 function firstName(name: string | undefined): string | null {
   const first = name?.trim().split(/\s+/)[0]
@@ -84,23 +85,27 @@ export function HomeScreen() {
         )}
       </header>
 
-      <div className="lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-8 lg:items-start">
-        <div>
-          <section className="mt-[29px]">
+      <div>
+        <div className="md:relative md:overflow-hidden md:rounded-[28px] md:bg-gradient-to-br md:from-[#1f4d2b] md:via-[#2E5E3E] md:to-[#2F7A3E] md:px-10 md:py-10 md:text-white md:shadow-elevated lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center lg:gap-10 lg:px-12 lg:py-12">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 -right-24 hidden h-72 w-72 rounded-full bg-white/5 md:block"
+          />
+          <section className="mt-[29px] md:mt-0">
             <h1
-              className="font-display text-[1.8rem] leading-tight"
+              className="font-display text-[1.8rem] leading-tight md:text-[2.6rem] lg:text-5xl home-hero-title"
               id="home-title"
             >
               {greetingName ? `Welcome, ${greetingName}` : 'Welcome'}
             </h1>
-            <p className="mt-2 text-sm leading-[1.55] text-secondary-text">
+            <p className="mt-2 text-sm leading-[1.55] text-secondary-text md:mt-3 md:max-w-md md:text-base md:text-white/80">
               Discover Sri Lankan recipes from
-              <br />
-              the ingredients you have.
+              <br className="md:hidden" /> the ingredients you have.
             </p>
           </section>
 
-          <div className="mt-6 grid gap-1 lg:grid-cols-1">
+          <div className="relative">
+          <div className="mt-6 grid gap-1 md:grid-cols-2 md:gap-3 lg:mt-0 lg:grid-cols-1">
             <button
               className="group h-[86px] w-full overflow-hidden rounded-card bg-terracotta text-left text-white"
               onClick={() => navigate('/ingredients/camera')}
@@ -152,7 +157,7 @@ export function HomeScreen() {
             </button>
           </div>
 
-          <div className="mt-[15px] grid grid-cols-3 gap-[9px]">
+          <div className="mt-[15px] grid grid-cols-3 gap-[9px] md:mt-3 md:gap-3">
             {shortcuts.map(({ icon: Icon, label, to, tile }) => (
               <button key={to} onClick={() => navigate(to)} type="button">
                 <div
@@ -166,12 +171,13 @@ export function HomeScreen() {
               </button>
             ))}
           </div>
+          </div>
         </div>
 
         <div>
-          <section aria-labelledby="categories-title" className="mt-[39px]">
+          <section aria-labelledby="categories-title" className="mt-[39px] md:mt-12">
             <h2
-              className="font-display text-lg font-semibold"
+              className="font-display text-lg font-semibold md:text-2xl"
               id="categories-title"
             >
               Browse by Category
@@ -194,7 +200,7 @@ export function HomeScreen() {
             ) : (
               <ul
                 aria-label="Recipe categories"
-                className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-3"
+                className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-4 md:gap-4 lg:grid-cols-7"
               >
                 {categories.map((category) => (
                   <li key={category.id}>
@@ -235,17 +241,17 @@ export function HomeScreen() {
             )}
           </section>
 
-          <section aria-labelledby="recipes-title" className="mt-8">
+          <section aria-labelledby="recipes-title" className="mt-8 md:mt-12">
             <div className="flex items-center justify-between gap-3">
               <h2
-                className="font-display text-lg font-semibold"
+                className="font-display text-lg font-semibold md:text-2xl"
                 id="recipes-title"
               >
                 Sri Lankan Recipes
               </h2>
               {recipes.length > 0 && (
                 <Button
-                  className="min-h-8 px-2 text-xs"
+                  className="min-h-8 px-2 text-xs md:text-sm"
                   onClick={() => navigate('/search')}
                   size="sm"
                   variant="ghost"
@@ -289,7 +295,7 @@ export function HomeScreen() {
                 </p>
               </div>
             ) : (
-              <div className="mt-4 grid grid-cols-2 gap-[11px]">
+              <div className="mt-4 grid grid-cols-2 gap-[11px] max-md:[&>*:nth-child(n+5)]:hidden md:grid-cols-3 md:gap-5 lg:grid-cols-4">
                 {recipes.map((recipe) => (
                   <RecipeCard
                     compact

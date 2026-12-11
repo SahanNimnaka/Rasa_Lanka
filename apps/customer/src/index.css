@@ -260,6 +260,21 @@ p {
   display: none;
 }
 
+/* The home welcome sits on a green banner on tablets and computers. */
+@media (min-width: 768px) {
+  .home-hero-title {
+    color: #fff;
+  }
+}
+
+/* On computers there is room to show every chip, so wrap instead of scroll. */
+@media (min-width: 1024px) {
+  .chip-row-wrap {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
 .chip-row > .choice-chip {
   width: auto;
   flex: 0 0 auto;
@@ -308,8 +323,13 @@ p {
 }
 
 .desktop-nav {
+  background: rgb(255 253 249 / 0.92);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 1px 12px rgb(31 77 43 / 0.06);
+}
+
+.desktop-footer {
   background: #fffdf9;
-  backdrop-filter: none;
 }
 
 .desktop-nav-link {
@@ -418,6 +438,7 @@ p {
 }
 
 [data-theme='dark'] .bottom-nav,
+[data-theme='dark'] .desktop-footer,
 [data-theme='dark'] .desktop-nav {
   background: #232a25;
   border-color: var(--color-light-border);

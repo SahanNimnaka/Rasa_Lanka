@@ -77,10 +77,10 @@ export function ProfileScreen() {
 
   return (
     <MobileScreen aria-labelledby="profile-title" className="pb-28">
-      <header className="flex min-h-11 items-center" />
+      <header className="flex min-h-11 items-center md:hidden" />
 
       <h1
-        className="mt-[28px] font-display text-[1.75rem] leading-tight"
+        className="mt-[28px] font-display text-[1.75rem] leading-tight md:mt-2 md:text-4xl"
         id="profile-title"
       >
         Profile

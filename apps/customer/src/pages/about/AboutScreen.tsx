@@ -8,7 +8,7 @@ export function AboutScreen() {
   const goBack = useNavigateBack('/profile')
 
   return (
-    <MobileScreen aria-labelledby="about-title" className="pb-12">
+    <MobileScreen width="narrow" aria-labelledby="about-title" className="pb-12">
       <ScreenHeader className="pt-[52px]" onBack={goBack} showBackLabel />
 
       <h1 className="sr-only" id="about-title">

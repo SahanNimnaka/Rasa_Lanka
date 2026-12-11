@@ -77,8 +77,8 @@ export function LoginScreen() {
   }
 
   return (
-    <MobileScreen aria-labelledby="login-title">
-      <div className="relative pt-10">
+    <MobileScreen width="narrow" aria-labelledby="login-title">
+      <div className="relative pt-10 md:hidden">
         <BrandLogo
           imageAlt="RasaLanka logo"
           showWordmark={false}
@@ -87,7 +87,7 @@ export function LoginScreen() {
         />
       </div>
 
-      <section className="mt-11 lg:mx-auto lg:max-w-2xl">
+      <section className="mt-11 md:mx-auto md:mt-6 md:max-w-xl md:rounded-[24px] md:border md:border-light-border md:bg-white md:p-10 md:shadow-card">
         <h1 className="text-[2rem] font-semibold" id="login-title">
           Welcome Back
         </h1>

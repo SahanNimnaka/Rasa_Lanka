@@ -213,8 +213,8 @@ export function RecipeDetailsScreen() {
     <MobileScreen aria-labelledby="recipe-details-title" className="pb-12">
       <ScreenHeader onBack={goBack} />
 
-      <div className="lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-10">
-        <div>
+      <div className="lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start lg:gap-10">
+        <div className="lg:sticky lg:top-24">
           <div className="relative mt-2 overflow-hidden rounded-card">
             {image ? (
               <img

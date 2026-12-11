@@ -31,7 +31,7 @@ export function WireframeImagePlaceholder({
     <div
       {...a11y}
       className={cn(
-        'relative flex shrink-0 flex-col items-center justify-center gap-2 overflow-hidden rounded-lg bg-sage px-2 text-center text-xs font-semibold leading-4 text-forest-green/70',
+        'relative flex shrink-0 flex-col items-center justify-center gap-2 overflow-hidden rounded-lg bg-gradient-to-br from-sage via-[#eef0e4] to-[#f4e6d4] px-2 text-center text-xs font-semibold leading-4 text-forest-green/70',
         className,
       )}
     >

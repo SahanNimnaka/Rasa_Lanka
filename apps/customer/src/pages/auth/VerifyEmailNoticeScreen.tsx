@@ -69,10 +69,10 @@ export function VerifyEmailNoticeScreen() {
   }
 
   return (
-    <MobileScreen aria-labelledby="verify-notice-title">
+    <MobileScreen width="narrow" aria-labelledby="verify-notice-title">
       <ScreenHeader className="pt-[52px]" onBack={goBack} showBackLabel />
 
-      <section className="mt-7 lg:mx-auto lg:max-w-2xl">
+      <section className="mt-7 md:mx-auto md:mt-6 md:max-w-xl md:rounded-[24px] md:border md:border-light-border md:bg-white md:p-10 md:shadow-card">
         <span className="flex h-14 w-14 items-center justify-center rounded-full bg-sage text-forest-green">
           <MailCheck aria-hidden="true" size={28} />
         </span>
