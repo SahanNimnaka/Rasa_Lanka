@@ -11,7 +11,7 @@
   --color-warm-cream: #fbf7ef;
   --color-chilli-red: #a83b2a;
   --color-ink: #30332d;
-  --color-muted: #85847b;
+  --color-muted: #6b6a61;
   --color-progress-track: #e5ebdd;
 
   --color-terracotta: #b9442b;
@@ -20,7 +20,7 @@
   --color-sage-dark: #315b48;
   --color-light-border: #eae5da;
   --color-dark-text: #30332d;
-  --color-secondary-text: #85847b;
+  --color-secondary-text: #6b6a61;
 
   --font-sans:
     'Segoe UI', 'Helvetica Neue', Arial, ui-sans-serif, system-ui, sans-serif;
@@ -243,6 +243,30 @@ p {
   transition:
     background 160ms ease,
     border-color 160ms ease;
+}
+
+/* A single horizontally scrolling row of chips (wireframes 17 and 18). */
+.chip-row {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  margin-inline: -0.25rem;
+  padding: 0.25rem;
+}
+
+.chip-row::-webkit-scrollbar {
+  display: none;
+}
+
+.chip-row > .choice-chip {
+  width: auto;
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  padding-inline: 0.95rem;
+  white-space: nowrap;
+  border-radius: 999px;
 }
 
 .choice-chip:hover {

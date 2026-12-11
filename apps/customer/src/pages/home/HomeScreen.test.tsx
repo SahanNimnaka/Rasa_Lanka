@@ -119,7 +119,7 @@ describe('HomeScreen', () => {
     const user = userEvent.setup()
     renderHome()
 
-    await user.click(await screen.findByRole('heading', { name: 'Sri Lankan Parippu Curry' }))
+    await user.click(await screen.findByRole('button', { name: 'Sri Lankan Parippu Curry' }))
     expect(screen.getByTestId('location')).toHaveTextContent('/recipes/11')
   })
 

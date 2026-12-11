@@ -1,4 +1,5 @@
 import {
+  use,
   useCallback,
   useEffect,
   useMemo,
@@ -22,7 +23,33 @@ import {
   loadCookingFlowState,
   type CookingFlowContextValue,
   type CookingFlowState,
+  DEFAULT_COOKING_FLOW_STATE,
 } from './cookingFlowStore'
+import { AuthContext } from './authStore'
+
+/** Prefix shared by every per-tab customer key in sessionStorage. */
+const SESSION_KEY_PREFIX = 'rasalanka.'
+
+/**
+ * Removes this tab's cooking data (flow, ingredient checklists, recent
+ * images) so the next person on a shared device does not inherit it.
+ */
+function clearCustomerSessionData(): void {
+  try {
+    const keys: string[] = []
+    for (let index = 0; index < window.sessionStorage.length; index += 1) {
+      const key = window.sessionStorage.key(index)
+      if (key?.startsWith(SESSION_KEY_PREFIX)) {
+        keys.push(key)
+      }
+    }
+    for (const key of keys) {
+      window.sessionStorage.removeItem(key)
+    }
+  } catch {
+    // Storage unavailable: nothing was persisted.
+  }
+}
 
 function normalizeIngredients(
   ingredients: Array<SelectedIngredient | IngredientWithQuantity>,
@@ -57,6 +84,32 @@ function normalizeIngredients(
 
 export function CookingFlowProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<CookingFlowState>(loadCookingFlowState)
+
+  // Sign-out (or a different customer signing in) ends this cooking session.
+  // An expired session keeps progress so the customer can sign back in.
+  const auth = use(AuthContext)
+  const userId = auth?.user ? String(auth.user.id) : null
+  const [trackedUserId, setTrackedUserId] = useState(userId)
+  const [lastSignedInId, setLastSignedInId] = useState(userId)
+  const [resetCount, setResetCount] = useState(0)
+  if (auth && userId !== trackedUserId) {
+    const signedOut = trackedUserId !== null && userId === null && !auth.sessionExpired
+    const switched = userId !== null && lastSignedInId !== null && userId !== lastSignedInId
+    setTrackedUserId(userId)
+    if (userId !== null) {
+      setLastSignedInId(userId)
+    }
+    if (signedOut || switched) {
+      setState(DEFAULT_COOKING_FLOW_STATE)
+      setResetCount((count) => count + 1)
+    }
+  }
+
+  useEffect(() => {
+    if (resetCount > 0) {
+      clearCustomerSessionData()
+    }
+  }, [resetCount])
 
   useEffect(() => {
     try {

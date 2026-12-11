@@ -136,7 +136,7 @@ describe('Screens 11–15 cooking flow', () => {
     ).toBeInTheDocument()
     expect(screen.getByText(/cooking for 3 people/)).toBeInTheDocument()
 
-    await user.click(await screen.findByRole('heading', { name: 'Dhal Curry' }))
+    await user.click(await screen.findByRole('button', { name: 'Dhal Curry' }))
     expect(
       await screen.findByRole('button', { name: 'Start Cooking' }),
     ).toBeInTheDocument()

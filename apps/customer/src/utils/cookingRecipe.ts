@@ -9,9 +9,13 @@ export interface CookingQuantity {
   unit: string
 }
 
+/**
+ * Source text worth showing, or null. Blank values and the bare dash the
+ * source workbook uses for "no value" (-, –, —) count as empty.
+ */
 export function displayValue(value: string | null | undefined): string | null {
   const trimmed = value?.trim()
-  return trimmed ? trimmed : null
+  return trimmed && !/^[-–—]+$/.test(trimmed) ? trimmed : null
 }
 
 export function minuteLabel(minutes: number | null | undefined): string {
@@ -49,6 +53,20 @@ export function recipeYieldLabel(
   }
   const numeric = Number(base)
   return Number.isFinite(numeric) && numeric === 1 ? '1 serving' : `${base} servings`
+}
+
+/**
+ * The yield as a phrase for the recipe header: "Serves 4" stays as written,
+ * a bare "4 servings" reads "Makes 4 servings".
+ */
+export function recipeYieldPhrase(
+  recipe: Pick<RecipeSummaryViewModel, 'servingsLabel' | 'baseServings'>,
+): string | null {
+  const label = recipeYieldLabel(recipe)
+  if (!label) {
+    return null
+  }
+  return /^(serves|makes|yields?|feeds)\b/i.test(label) ? label : `Makes ${label}`
 }
 
 /**

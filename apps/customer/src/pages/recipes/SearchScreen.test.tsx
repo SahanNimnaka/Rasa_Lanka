@@ -16,6 +16,7 @@ import {
 } from '../../test/queryTestUtils'
 import { renderPage } from '../../test/pageTestUtils'
 import type { RecipeSummaryDto } from '../../types/apiRecipes'
+import { useNavigate } from 'react-router-dom'
 import { SEARCH_PAGE_SIZE, SearchScreen } from './SearchScreen'
 
 const quick: RecipeSummaryDto = {
@@ -200,7 +201,34 @@ describe('SearchScreen', () => {
     const user = userEvent.setup()
     renderScreen()
 
-    await user.click(await screen.findByRole('heading', { name: 'Potato Tempered' }))
+    await user.click(await screen.findByRole('button', { name: 'Potato Tempered' }))
     expect(screen.getByTestId('location')).toHaveTextContent('/recipes/12')
+  })
+
+  it('follows the address when the browser goes back', async () => {
+    serve()
+    const user = userEvent.setup()
+    function WithBack() {
+      const navigate = useNavigate()
+      return (
+        <>
+          <SearchScreen />
+          <button onClick={() => navigate(-1)} type="button">Browser back</button>
+        </>
+      )
+    }
+    renderPage(<WithBack />, {
+      path: '/search',
+      initialEntries: ['/search?q=dhal', '/search?q=potato'],
+    })
+
+    const input = screen.getByRole('searchbox', { name: 'Search recipes by name' })
+    expect(input).toHaveValue('potato')
+
+    await user.click(screen.getByRole('button', { name: 'Browser back' }))
+
+    expect(input).toHaveValue('dhal')
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect(screen.getByTestId('location')).toHaveTextContent('/search?q=dhal')
   })
 })

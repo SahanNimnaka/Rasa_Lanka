@@ -25,6 +25,7 @@ import {
   findUserIngredient,
   minuteLabel,
   recipeYieldLabel,
+  recipeYieldPhrase,
 } from '../../utils/cookingRecipe'
 import { recipeImageForName } from '../../utils/recipePresentation'
 
@@ -57,22 +58,35 @@ function StateCard({ action, message, onBack, title }: StateCardProps) {
   )
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+interface TimeFact {
+  value: string
+  note: string | null
+}
+
+function Fact({ label, value: { note, value } }: { label: string; value: TimeFact }) {
   return (
     <div className="min-w-0">
-      <dt className="font-semibold text-ink">{label}</dt>
-      <dd className="mt-0.5 text-muted">{value}</dd>
+      <dt className="text-[11px] font-semibold tracking-wide text-muted uppercase">{label}</dt>
+      <dd className="mt-1 font-display text-base leading-tight font-semibold text-ink">
+        {value}
+      </dd>
+      {note && <dd className="mt-0.5 text-[11px] leading-4 text-muted">{note}</dd>}
     </div>
   )
 }
 
-function timeFact(minutes: number | null, basis: string | null | undefined, text: string | null) {
-  const value = minuteLabel(minutes)
-  const qualifier = basisLabel(basis)
-  if (minutes === null && text) {
-    return `${text} (source wording)`
+function timeFact(
+  minutes: number | null,
+  basis: string | null | undefined,
+  text: string | null,
+): TimeFact {
+  if (minutes === null && displayValue(text)) {
+    return { value: displayValue(text)!, note: 'source wording' }
   }
-  return qualifier && minutes !== null ? `${value} (${qualifier})` : value
+  return {
+    value: minuteLabel(minutes),
+    note: minutes !== null ? basisLabel(basis) : null,
+  }
 }
 
 function RecipeInstructions({ recipe }: { recipe: RecipeDetailViewModel }) {
@@ -208,8 +222,8 @@ export function RecipeDetailsScreen() {
             ) : (
               <WireframeImagePlaceholder
                 accessibleLabel={`No photo is available for ${recipe.name}`}
-                className="h-[196px] w-full rounded-card border-0 md:h-[280px]"
-                label="Photo not available"
+                className="h-[196px] w-full rounded-card md:h-[280px]"
+                label="Photo not available yet"
               />
             )}
             <SaveRecipeButton
@@ -256,7 +270,7 @@ export function RecipeDetailsScreen() {
               </span>
               <span className="flex items-center gap-1.5 font-semibold text-ink">
                 <Users aria-hidden="true" size={15} />
-                <span>{yieldLabel ? `Makes ${yieldLabel}` : 'Yield not provided'}</span>
+                <span>{recipeYieldPhrase(recipe) ?? 'Yield not provided'}</span>
               </span>
             </div>
 
@@ -264,7 +278,7 @@ export function RecipeDetailsScreen() {
               <p className="mt-4 text-sm leading-6 text-muted">{recipe.summary}</p>
             )}
 
-            <dl className="glass-panel mt-5 grid grid-cols-2 gap-4 rounded-card p-4 text-xs sm:grid-cols-3">
+            <dl className="mt-5 grid grid-cols-3 divide-x divide-light-border rounded-card border border-light-border bg-white shadow-card [&>div]:px-3 [&>div]:py-3.5 [&>div:first-child]:pl-4">
               <Fact
                 label="Preparation"
                 value={timeFact(recipe.prepMinutes, recipe.timeBasis?.preparation, recipe.timeText.preparation)}

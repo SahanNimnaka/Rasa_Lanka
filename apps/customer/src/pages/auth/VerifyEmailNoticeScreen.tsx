@@ -48,11 +48,11 @@ export function VerifyEmailNoticeScreen() {
     setSentMessage('')
     setErrorMessage('')
     try {
-      const result = await authService.resendVerificationEmail(values.email.trim())
+      // The API answers every address the same way, so the screen does too
+      // and never reveals whether an account exists or is verified.
+      await authService.resendVerificationEmail(values.email.trim())
       setSentMessage(
-        result.message === 'Email already verified.'
-          ? 'This email address is already verified. You can log in now.'
-          : 'If that address has an unverified account, a new verification email has been sent.',
+        'If that address has an unverified account, a new verification email has been sent.',
       )
     } catch (error) {
       const apiError = toApiError(error)

@@ -132,6 +132,11 @@ describe('ResetPasswordScreen', () => {
     const user = userEvent.setup()
     renderScreen()
 
+    // The token is read once and removed from the address bar.
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent(/^\/reset-password$/),
+    )
+
     await fillPasswords(user)
     await user.click(screen.getByRole('button', { name: 'Reset password' }))
 
@@ -195,15 +200,16 @@ describe('VerifyEmailNoticeScreen', () => {
     })
   })
 
-  it('reports an address that is already verified', async () => {
+  it('never reveals whether an address is already verified', async () => {
     captureApi(() => messageEnvelope('Email already verified.'))
     const user = userEvent.setup()
     renderScreen()
 
     await user.click(screen.getByRole('button', { name: 'Resend verification email' }))
     expect(
-      await screen.findByText(/This email address is already verified\. You can log in now\./),
+      await screen.findByText(/If that address has an unverified account, a new verification email has been sent\./),
     ).toBeInTheDocument()
+    expect(screen.queryByText(/already verified/)).not.toBeInTheDocument()
   })
 })
 

@@ -69,10 +69,12 @@ describe('RecipeDetailsScreen', () => {
       await screen.findByRole('heading', { name: 'Sri Lankan Parippu Curry' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Parippu' })).toBeInTheDocument()
-    expect(screen.getByText('Makes Serves 4')).toBeInTheDocument()
+    expect(screen.getByText('Serves 4')).toBeInTheDocument()
     expect(screen.getByText('35 min total')).toBeInTheDocument()
-    expect(screen.getByText('10 min (as stated in the source)')).toBeInTheDocument()
-    expect(screen.getByText('35 min (derived from the source)')).toBeInTheDocument()
+    expect(screen.getByText('10 min')).toBeInTheDocument()
+    expect(screen.getAllByText('as stated in the source').length).toBeGreaterThan(0)
+    expect(screen.getByText('35 min')).toBeInTheDocument()
+    expect(screen.getByText('derived from the source')).toBeInTheDocument()
 
     const list = screen.getByRole('list', { name: 'Recipe ingredients' })
     expect(within(list).getByText('Red lentils')).toBeInTheDocument()

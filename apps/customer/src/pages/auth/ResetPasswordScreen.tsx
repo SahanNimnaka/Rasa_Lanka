@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { Mail } from 'lucide-react'
@@ -32,9 +32,16 @@ export function ResetPasswordScreen() {
   const navigate = useNavigate()
   const { isAuthenticated, refresh } = useAuth()
   const goBack = useNavigateBack(isAuthenticated ? '/profile' : '/login')
-  const [searchParams] = useSearchParams()
-  const token = searchParams.get('token')?.trim() ?? ''
-  const emailFromLink = searchParams.get('email')?.trim() ?? ''
+  const [searchParams, setSearchParams] = useSearchParams()
+  // Read the link once, then drop the token and email from the address bar
+  // so they do not linger in history, screenshots or shared URLs.
+  const [token] = useState(() => searchParams.get('token')?.trim() ?? '')
+  const [emailFromLink] = useState(() => searchParams.get('email')?.trim() ?? '')
+  useEffect(() => {
+    if (searchParams.has('token') || searchParams.has('email')) {
+      setSearchParams(new URLSearchParams(), { replace: true })
+    }
+  }, [searchParams, setSearchParams])
   const [errorMessage, setErrorMessage] = useState('')
   const {
     formState: { errors, isSubmitting },

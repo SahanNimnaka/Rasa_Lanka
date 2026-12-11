@@ -42,16 +42,16 @@ export function HistoryScreen() {
 
   return (
     <MobileScreen aria-labelledby="history-title" className="pb-12">
-      <ScreenHeader className="pt-[50px]" onBack={goBack} />
+      <ScreenHeader onBack={goBack} />
 
       <h1
-        className="mt-[5px] font-display text-[1.75rem] leading-tight"
+        className="mt-10 font-display text-[1.9rem] leading-tight font-semibold"
         id="history-title"
       >
         History
       </h1>
 
-      <section aria-labelledby="recently-viewed-title" className="mt-[40px]">
+      <section aria-labelledby="recently-viewed-title" className="mt-8">
         <h2
           className="font-display text-[1.05rem] font-semibold"
           id="recently-viewed-title"
@@ -99,13 +99,13 @@ export function HistoryScreen() {
             </Button>
           </div>
         ) : (
-          <div className="mt-[14px] grid gap-[14px] md:grid-cols-2 md:gap-5">
+          <div className="mt-[14px] grid grid-cols-1 gap-[14px] md:grid-cols-2 md:gap-5">
             {items.map((item) => {
               const recipeId = parseApiId(item.recipeId)
               const image = recipeImageForName(item.recipe.name)
               return (
                 <button
-                  className="paper-panel flex w-full items-center gap-4 rounded-card px-2.5 py-4 text-left shadow-card transition-colors hover:border-sage-dark"
+                  className="paper-panel flex w-full min-w-0 items-center gap-4 rounded-card p-2.5 text-left shadow-card transition-colors hover:border-sage-dark"
                   key={item.recipeId}
                   onClick={() => {
                     if (recipeId !== null) {
@@ -123,11 +123,11 @@ export function HistoryScreen() {
                         src={image}
                       />
                     ) : (
-                      <WireframeImagePlaceholder className="h-[88px] w-[88px]" />
+                      <WireframeImagePlaceholder className="h-[88px] w-[88px]" decorative />
                     )}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-display text-[15px] font-semibold text-dark-text">
+                    <span className="line-clamp-2 block font-display text-[15px] leading-snug font-semibold text-dark-text">
                       {item.recipe.name}
                     </span>
                     {item.recipe.category && (

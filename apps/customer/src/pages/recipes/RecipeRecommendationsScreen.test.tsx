@@ -179,7 +179,7 @@ describe('RecipeRecommendationsScreen', () => {
     const user = userEvent.setup()
     renderScreen()
 
-    await user.click(await screen.findByRole('heading', { name: 'Ala Thel Dala' }))
+    await user.click(await screen.findByRole('button', { name: 'Ala Thel Dala' }))
     expect(screen.getByTestId('location')).toHaveTextContent('/recipes/12')
     await waitFor(() =>
       expect(

@@ -81,6 +81,16 @@ export function SearchScreen() {
   const page = parsePage(searchParams.get('page'))
 
   const [draftQuery, setDraftQuery] = useState(appliedQuery)
+  // Keep the input in step with the URL when it changes from outside the
+  // input (browser back/forward, a link). Adjusting state during render is
+  // React's recommended pattern for deriving state from a changing prop.
+  const [syncedQuery, setSyncedQuery] = useState(appliedQuery)
+  if (syncedQuery !== appliedQuery) {
+    setSyncedQuery(appliedQuery)
+    if (draftQuery.trim() !== appliedQuery) {
+      setDraftQuery(appliedQuery)
+    }
+  }
   const [debouncedQuery] = useDebouncedValue(draftQuery, SEARCH_DELAY_MS)
 
   const updateParams = useCallback(
@@ -113,8 +123,11 @@ export function SearchScreen() {
       return
     }
     lastDebounced.current = debouncedQuery
+    if (debouncedQuery.trim() === appliedQuery) {
+      return
+    }
     updateParams({ q: debouncedQuery.trim() })
-  }, [debouncedQuery, updateParams])
+  }, [appliedQuery, debouncedQuery, updateParams])
 
   const categoriesQuery = useRecipeCategories()
   const categories = categoriesQuery.data ?? []
@@ -151,7 +164,7 @@ export function SearchScreen() {
         Search and Filters
       </h1>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)] lg:items-start">
+      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)] lg:items-start">
         <div>
           <form
             onSubmit={(event) => {
@@ -198,7 +211,7 @@ export function SearchScreen() {
             </h3>
             <div
               aria-label="Recipe category"
-              className="mt-3 flex flex-wrap gap-2"
+              className="chip-row mt-3"
               role="group"
             >
               <ChoiceChip
@@ -207,7 +220,7 @@ export function SearchScreen() {
                 selected={category === ''}
               />
               {categoriesQuery.isPending ? (
-                <p className="text-xs text-muted">Loading categories...</p>
+                <p className="self-center whitespace-nowrap text-xs text-muted">Loading categories...</p>
               ) : categoriesQuery.isError ? (
                 <p className="text-xs text-chilli-red">
                   Categories are unavailable.
@@ -237,7 +250,7 @@ export function SearchScreen() {
             </h3>
             <div
               aria-label="Cooking time"
-              className="mt-3 grid grid-cols-3 gap-2"
+              className="chip-row mt-3"
               role="group"
             >
               {TIME_OPTIONS.map((option) => (
@@ -317,7 +330,7 @@ export function SearchScreen() {
 
           <div
             aria-busy={recipesQuery.isFetching}
-            className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+            className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
           >
             {recipes.map((recipe) => (
               <RecipeCard

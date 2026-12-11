@@ -43,10 +43,10 @@ function SavedRecipeRow({ isPending, item, onRemove, onSelect }: SavedRecipeRowP
             src={image}
           />
         ) : (
-          <WireframeImagePlaceholder className="h-[92px] w-[92px] shrink-0" />
+          <WireframeImagePlaceholder className="h-[92px] w-[92px] shrink-0" decorative />
         )}
         <span className="min-w-0 flex-1">
-          <span className="block font-display text-sm font-semibold text-ink">
+          <span className="line-clamp-2 block font-display text-sm leading-snug font-semibold text-ink">
             {item.recipe.name}
           </span>
           <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
@@ -113,7 +113,7 @@ export function SavedRecipesScreen() {
       {categories.length > 0 && (
         <div
           aria-label="Filter saved recipes by category"
-          className="glass-panel mt-8 flex flex-wrap gap-2 rounded-card p-2"
+          className="chip-row mt-8"
           role="group"
         >
           <ChoiceChip
@@ -177,7 +177,7 @@ export function SavedRecipesScreen() {
       ) : (
         <ul
           aria-label="Saved recipes"
-          className="mt-8 grid gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3"
+          className="mt-8 grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3"
         >
           {visibleItems.map((item) => (
             <SavedRecipeRow
