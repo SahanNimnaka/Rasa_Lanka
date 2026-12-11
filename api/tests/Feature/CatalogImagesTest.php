@@ -169,6 +169,8 @@ class CatalogImagesTest extends TestCase
 
         $this->asAdmin($role)->deleteJson("/api/v1/recipes/{$recipe->id}/media/{$second['id']}")->assertNoContent();
         Storage::disk('public')->assertMissing($second['storage_key']);
+        // Removed outright: a row with no file would break the recipe_media_source_check rule on PostgreSQL.
+        $this->assertDatabaseMissing('recipe_media', ['id' => $second['id']]);
         $this->assertStringEndsWith($first['storage_key'], $this->getJson('/api/v1/recipes')->json('data.0.image_url'));
     }
 

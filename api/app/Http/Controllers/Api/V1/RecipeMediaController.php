@@ -143,10 +143,9 @@ class RecipeMediaController extends Controller
 
         $storageKey = $media->storage_key;
 
-        $media->update([
-            'status' => 'deleted',
-            'storage_key' => null,
-        ]);
+        // Remove the row: clearing storage_key alone would break the database
+        // rule that every media row points at a file, a URL or a provider id.
+        $media->delete();
 
         if ($storageKey) {
             Storage::disk('public')->delete($storageKey);
