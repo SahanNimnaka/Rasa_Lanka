@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import { useAuth } from '../../context/AuthProvider'
+import { useAuth } from '../../context/authContext'
 import { Shield, Users, LayoutDashboard, LogOut, BookOpen } from 'lucide-react'
 import { cn } from '../../utils/cn'
 

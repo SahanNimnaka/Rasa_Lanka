@@ -9,6 +9,7 @@ import { LoadingIndicator } from '../components/ui/LoadingIndicator'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import type { RecipeFormInput } from '../types/admin'
 import { PUBLICATION_STATUS_OPTIONS, QUANTITY_KIND_OPTIONS } from '../types/admin'
+import { BACKEND_URL, toFormErrors } from '../services/api'
 
 const DEFAULT_INGREDIENT: RecipeFormInput['ingredients'][number] = {
   ingredient_id: null,
@@ -194,12 +195,8 @@ export function RecipeEditPage() {
       }
 
       await updateMutation.mutateAsync(payload)
-    } catch (err: any) {
-      if (err?.errors) {
-        setErrors(err.errors)
-      } else {
-        setErrors({ _form: err?.message || 'Failed to update recipe.' })
-      }
+    } catch (err) {
+      setErrors(toFormErrors(err, 'Failed to update recipe.'))
     } finally {
       setIsLoading(false)
     }
@@ -216,8 +213,8 @@ export function RecipeEditPage() {
     setUploadingImage(true)
     try {
       await uploadImageMutation.mutateAsync()
-    } catch (err: any) {
-      setErrors((prev) => ({ ...prev, _form: err?.message || 'Failed to upload image.' }))
+    } catch (err) {
+      setErrors((prev) => ({ ...prev, ...toFormErrors(err, 'Failed to upload image.') }))
     } finally {
       setUploadingImage(false)
     }
@@ -227,8 +224,8 @@ export function RecipeEditPage() {
     e.preventDefault()
     try {
       await addVideoMutation.mutateAsync()
-    } catch (err: any) {
-      setErrors((prev) => ({ ...prev, _form: err?.message || 'Failed to add video.' }))
+    } catch (err) {
+      setErrors((prev) => ({ ...prev, ...toFormErrors(err, 'Failed to add video.') }))
     }
   }
 
@@ -530,7 +527,7 @@ export function RecipeEditPage() {
                   >
                     {img.storage_key ? (
                       <img
-                        src={`${(import.meta as any).env?.VITE_API_URL || 'http://localhost:8000'}/storage/${img.storage_key}`}
+                        src={`${BACKEND_URL}/storage/${img.storage_key}`}
                         alt={img.alt_text || img.title || 'Recipe image'}
                         className="w-full h-32 object-cover rounded-control mb-3"
                         loading="lazy"

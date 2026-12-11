@@ -17,6 +17,21 @@ export interface AuthEnvelope<T> {
   }
 }
 
+export interface AdminLoginResult {
+  mfa_required: true
+  email: string
+}
+
+export interface MfaEnrolment {
+  secret: string
+  provisioning_uri: string
+}
+
+export interface MfaConfirmResult {
+  mfa_enabled: true
+  recovery_codes: string[]
+}
+
 export interface LoginPayload {
   email: string
   password: string

@@ -8,6 +8,7 @@ import { Button } from '../components/ui/Button'
 import { LoadingIndicator } from '../components/ui/LoadingIndicator'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { cn } from '../utils/cn'
+import { BACKEND_URL } from '../services/api'
 
 export function RecipeDetailsPage() {
   const { id } = useParams<{ id: string }>()
@@ -315,7 +316,7 @@ export function RecipeDetailsPage() {
               <div key={img.id} className="border border-light-border rounded-control p-3 bg-background">
                 {img.storage_key ? (
                   <img
-                    src={`${(import.meta as any).env?.VITE_API_URL || 'http://localhost:8000'}/storage/${img.storage_key}`}
+                    src={`${BACKEND_URL}/storage/${img.storage_key}`}
                     alt={img.alt_text || img.title || 'Recipe image'}
                     className="w-full h-40 object-cover rounded-control mb-2"
                     loading="lazy"
@@ -335,7 +336,7 @@ export function RecipeDetailsPage() {
                     size="sm"
                     onClick={() => {
   const url = img.storage_key
-    ? `${(import.meta as any).env?.VITE_API_URL || 'http://localhost:8000'}/storage/${img.storage_key}`
+    ? `${BACKEND_URL}/storage/${img.storage_key}`
     : img.external_url
   if (url) window.open(url, '_blank')
 }}

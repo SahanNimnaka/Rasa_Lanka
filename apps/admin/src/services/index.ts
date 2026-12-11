@@ -1,5 +1,12 @@
 import { apiClient, bootstrapCsrf, toApiError } from './api'
-import type { AuthUser, AuthEnvelope, LoginPayload } from '../types/auth'
+import type {
+  AdminLoginResult,
+  AuthUser,
+  AuthEnvelope,
+  LoginPayload,
+  MfaConfirmResult,
+  MfaEnrolment,
+} from '../types/auth'
 import type {
   DashboardStats,
   Customer,
@@ -17,11 +24,48 @@ async function unwrap<T>(response: { data: AuthEnvelope<T> }): Promise<T> {
 }
 
 export const authService = {
-  async login(payload: LoginPayload): Promise<AuthUser> {
+  /** Step 1: password check. The API always answers with mfa_required. */
+  async login(payload: LoginPayload): Promise<AdminLoginResult> {
     await bootstrapCsrf()
     return unwrap(
-      await apiClient.post<AuthEnvelope<AuthUser>>('/admin/auth/login', payload),
+      await apiClient.post<AuthEnvelope<AdminLoginResult>>(
+        '/admin/auth/login',
+        payload,
+      ),
     )
+  },
+
+  /** Step 2: 6-digit code from the admin's authenticator app. */
+  async verifyMfa(code: string): Promise<void> {
+    await bootstrapCsrf()
+    await apiClient.post('/admin/mfa/verify', { code })
+  },
+
+  /** First login only: create an authenticator secret. */
+  async startMfaEnrolment(): Promise<MfaEnrolment> {
+    await bootstrapCsrf()
+    return unwrap(
+      await apiClient.post<AuthEnvelope<MfaEnrolment>>('/admin/mfa/enrol'),
+    )
+  },
+
+  /** First login only: confirm the secret; returns one-time recovery codes. */
+  async confirmMfaEnrolment(
+    code: string,
+    password: string,
+  ): Promise<MfaConfirmResult> {
+    await bootstrapCsrf()
+    return unwrap(
+      await apiClient.post<AuthEnvelope<MfaConfirmResult>>(
+        '/admin/mfa/confirm',
+        { code, password },
+      ),
+    )
+  },
+
+  async recoverMfa(recoveryCode: string): Promise<void> {
+    await bootstrapCsrf()
+    await apiClient.post('/admin/mfa/recover', { recovery_code: recoveryCode })
   },
 
   async logout(): Promise<void> {

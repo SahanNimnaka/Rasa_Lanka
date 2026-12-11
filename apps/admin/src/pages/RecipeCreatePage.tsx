@@ -9,6 +9,7 @@ import { LoadingIndicator } from '../components/ui/LoadingIndicator'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import type { RecipeFormInput } from '../types/admin'
 import { PUBLICATION_STATUS_OPTIONS, QUANTITY_KIND_OPTIONS } from '../types/admin'
+import { toFormErrors } from '../services/api'
 
 const DEFAULT_INGREDIENT: RecipeFormInput['ingredients'][number] = {
   ingredient_id: null,
@@ -100,12 +101,8 @@ export function RecipeCreatePage() {
       }
 
       await createMutation.mutateAsync(payload)
-    } catch (err: any) {
-      if (err?.errors) {
-        setErrors(err.errors)
-      } else {
-        setErrors({ _form: err?.message || 'Failed to create recipe.' })
-      }
+    } catch (err) {
+      setErrors(toFormErrors(err, 'Failed to create recipe.'))
     } finally {
       setIsLoading(false)
     }
