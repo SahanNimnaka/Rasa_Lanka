@@ -23,6 +23,7 @@ composer install
 php artisan key:generate
 php artisan migrate
 php artisan admin:create you@example.com   # first admin (asks for a password)
+php artisan recipes:import --publish       # 47 recipes from data/recipes/Sri_Lankan_Recipes_Master_Final.xlsx
 php artisan serve               # http://localhost:8000
 
 # 2. Recognition service (needs the model files, see services/recognition/README.md)
@@ -50,11 +51,15 @@ api/                   Laravel API
 apps/customer/         Customer PWA
 apps/admin/            Admin dashboard
 services/recognition/  Ingredient recognition service (model files git-ignored)
-data/recipes/          Recipe workbooks and reports (import gated by approvals)
+data/recipes/          Recipe workbooks and reports (Sri_Lankan_Recipes_Master_Final.xlsx is imported)
 docs/                  Project, API, database, security and architecture documents
 research/              Scripts, datasets, reports and provenance
 .github/workflows/     CI: API tests, customer and admin lint/test/build, recognition tests
 ```
+
+## Recipe data
+
+`php artisan recipes:import` loads `api/database/data/recipe_catalogue_v1.json`, which `research/scripts/export_recipe_catalogue.py` builds from `data/recipes/Sri_Lankan_Recipes_Master_Final.xlsx` (47 recipes, 744 ingredient lines, steps and sources). It can be re-run safely. Recipes are marked `unreviewed` because the workbook records that expert validation of quantities is still pending; `--publish` makes them visible in the customer app.
 
 ## Checks
 
