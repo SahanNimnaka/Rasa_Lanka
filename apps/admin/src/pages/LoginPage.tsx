@@ -177,7 +177,7 @@ export function LoginPage() {
 
         {step.name === 'code' && (
           <form onSubmit={handleCode} className="space-y-4">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-muted">
               Enter the 6-digit code from your authenticator app for {email}.
             </p>
             <Input
@@ -213,13 +213,13 @@ export function LoginPage() {
 
         {step.name === 'enrol' && (
           <form onSubmit={handleConfirmEnrolment} className="space-y-4">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-muted">
               Add this account to an authenticator app (Google Authenticator,
               Microsoft Authenticator, 1Password…) using the setup key below,
               then enter the 6-digit code it shows.
             </p>
             <div className="rounded-control border p-3">
-              <p className="text-xs text-muted-foreground">Setup key</p>
+              <p className="text-xs text-muted">Setup key</p>
               <code className="block break-all text-sm font-semibold" data-testid="mfa-secret">
                 {step.enrolment.secret}
               </code>
@@ -245,7 +245,7 @@ export function LoginPage() {
 
         {step.name === 'recovery-codes' && (
           <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-muted">
               Each code works once if you lose your phone. They will not be
               shown again, so store them somewhere safe now.
             </p>
