@@ -205,6 +205,45 @@ export const PUBLICATION_STATUS_OPTIONS: Array<{ value: string; label: string }>
   { value: 'archived', label: 'Archived' },
 ]
 
+export interface Setting {
+  key: string
+  value: string
+  description: string
+  type: 'string' | 'boolean' | 'integer' | 'enum'
+}
+
+export interface AuditLogEntry {
+  id: number
+  action: string
+  target_type: string
+  target_id: string
+  actor: {
+    id: number
+    name: string
+    email: string
+    role: string
+  } | null
+  context: Record<string, unknown>
+  created_at: string
+}
+
+export interface Ingredient {
+  id: number
+  canonical_name: string
+  normalized_name: string
+  description: string | null
+  status: string
+}
+
+export interface MfaEnrolRequest {
+  password: string
+}
+
+export interface MfaConfirmRequest {
+  secret: string
+  code: string
+}
+
 export const QUANTITY_KIND_OPTIONS: Array<{ value: string; label: string }> = [
   { value: 'exact', label: 'Exact' },
   { value: 'range', label: 'Range' },

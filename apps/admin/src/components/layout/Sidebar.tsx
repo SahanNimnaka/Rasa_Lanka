@@ -1,12 +1,17 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthProvider'
-import { Shield, Users, LayoutDashboard, LogOut, BookOpen } from 'lucide-react'
+import { Shield, Users, LayoutDashboard, LogOut, BookOpen, Settings, Activity, LayoutList, ShieldCheck } from 'lucide-react'
 import { cn } from '../../utils/cn'
 
 const navItems = [
   { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { path: '/customers', label: 'Customers', icon: Users },
   { path: '/recipes', label: 'Recipes', icon: BookOpen },
+  { path: '/settings', label: 'Settings', icon: Settings },
+  { path: '/audit-log', label: 'Audit Log', icon: Activity },
+  { path: '/categories', label: 'Categories', icon: LayoutList },
+  { path: '/ingredients', label: 'Ingredients', icon: Shield },
+  { path: '/mfa/enrol', label: 'MFA Enrolment', icon: ShieldCheck },
 ]
 
 export function Sidebar() {

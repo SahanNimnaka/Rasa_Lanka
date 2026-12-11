@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Catalog;
 
+use App\Http\Resources\RecipeMediaResource;
 use Illuminate\Http\Request;
 
 class RecipeDetailResource extends RecipeSummaryResource
@@ -18,6 +19,7 @@ class RecipeDetailResource extends RecipeSummaryResource
             'ingredients' => RecipeIngredientLineResource::collection($this->whenLoaded('ingredients')),
             'instructions' => RecipeInstructionStepResource::collection($this->whenLoaded('instructions')),
             'sources' => RecipeSourceReferenceResource::collection($this->whenLoaded('sources')),
+            'media' => RecipeMediaResource::collection($this->whenLoaded('media')),
         ];
     }
 }

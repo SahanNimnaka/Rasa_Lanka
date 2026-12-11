@@ -136,5 +136,33 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perMinute(10)->by($request->user()?->id ?: $request->ip()),
             ];
         });
+
+        RateLimiter::for('pantry.write', function ($request) {
+            return [
+                Limit::perMinute(30)->by($request->ip()),
+                Limit::perMinute(30)->by($request->user()?->id ?: $request->ip()),
+            ];
+        });
+
+        RateLimiter::for('customer.profile.update', function ($request) {
+            return [
+                Limit::perMinute(10)->by($request->ip()),
+                Limit::perMinute(10)->by($request->user()?->id ?: $request->ip()),
+            ];
+        });
+
+        RateLimiter::for('ingredient.image.upload', function ($request) {
+            return [
+                Limit::perMinute(10)->by($request->ip()),
+                Limit::perMinute(10)->by($request->user()?->id ?: $request->ip()),
+            ];
+        });
+
+        RateLimiter::for('recommendations', function ($request) {
+            return [
+                Limit::perMinute(30)->by($request->ip()),
+                Limit::perMinute(30)->by($request->user()?->id ?: $request->ip()),
+            ];
+        });
     }
 }

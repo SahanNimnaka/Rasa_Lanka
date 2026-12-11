@@ -45,6 +45,10 @@ export interface ImagePreviewData {
   size?: number
   type?: string
   source: 'camera' | 'gallery' | 'upload' | 'recent'
+  /** Server-provided URL after upload (if uploaded via the ingredient-images API). */
+  serverUrl?: string | null
+  /** Server-provided image ID after upload (for later deletion). */
+  imageId?: string | null
 }
 
 export interface IngredientRecognitionState {

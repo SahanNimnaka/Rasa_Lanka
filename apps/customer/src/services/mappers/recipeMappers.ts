@@ -3,6 +3,7 @@ import type {
   RecipeDetailDto,
   RecipeIngredientLineDto,
   RecipeInstructionStepDto,
+  RecipeMediaDto,
   RecipeSourceReferenceDto,
   RecipeSummaryDto,
 } from '../../types/apiRecipes'
@@ -80,6 +81,19 @@ export interface RecipeSourceViewModel {
   url: string | null
 }
 
+export interface RecipeMediaViewModel {
+  id: string
+  mediaType: string
+  storageKey: string | null
+  externalUrl: string | null
+  title: string | null
+  description: string | null
+  altText: string | null
+  durationSeconds: number | null
+  sortOrder: number
+  status: string
+}
+
 export interface RecipeDetailViewModel extends RecipeSummaryViewModel {
   timeText: {
     preparation: string | null
@@ -89,6 +103,7 @@ export interface RecipeDetailViewModel extends RecipeSummaryViewModel {
   ingredients: RecipeIngredientViewModel[]
   instructions: RecipeInstructionViewModel[]
   sources: RecipeSourceViewModel[]
+  media: RecipeMediaViewModel[]
 }
 
 function toNullableString(value: string | number | null | undefined): string | null {
@@ -197,6 +212,21 @@ export function mapRecipeSource(
   }
 }
 
+export function mapRecipeMedia(dto: RecipeMediaDto): RecipeMediaViewModel {
+  return {
+    id: String(dto.id),
+    mediaType: dto.media_type,
+    storageKey: dto.storage_key,
+    externalUrl: dto.external_url,
+    title: toNullableString(dto.title),
+    description: toNullableString(dto.description),
+    altText: toNullableString(dto.alt_text),
+    durationSeconds: toNullableNumber(dto.duration_seconds),
+    sortOrder: dto.sort_order,
+    status: dto.status,
+  }
+}
+
 export function mapRecipeDetail(dto: RecipeDetailDto): RecipeDetailViewModel {
   return {
     ...mapRecipeSummary(dto),
@@ -216,5 +246,8 @@ export function mapRecipeDetail(dto: RecipeDetailDto): RecipeDetailViewModel {
       .map(mapRecipeInstruction)
       .sort((first, second) => first.step - second.step),
     sources: (dto.sources ?? []).map(mapRecipeSource),
+    media: (dto.media ?? [])
+      .map(mapRecipeMedia)
+      .sort((first, second) => first.sortOrder - second.sortOrder),
   }
 }

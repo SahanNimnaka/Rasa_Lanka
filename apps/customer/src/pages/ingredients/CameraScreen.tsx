@@ -31,6 +31,7 @@ import {
   stopStream,
 } from '../../services/cameraService'
 import { readImageFile, validateImageFile } from '../../services/imageService'
+import { authService } from '../../services/authService'
 import { rememberRecentImage } from '../../services/recentImages'
 import type { ImagePreviewData } from '../../types/ingredients'
 
@@ -161,7 +162,7 @@ export function CameraScreen() {
     }
   }
 
-  function handleCapture() {
+  async function handleCapture() {
     const dataUrl = captureFrame(videoRef.current)
     if (!dataUrl) {
       setNotice('The camera preview is not ready yet. Try again in a moment.')
@@ -175,12 +176,30 @@ export function CameraScreen() {
       dataUrl,
       createdAt: Date.now(),
     })
-    const image: ImagePreviewData = {
-      dataUrl,
-      name: imageName,
-      source: 'camera',
+
+    // Convert data URL to a File for upload.
+    const response = await fetch(dataUrl)
+    const blob = await response.blob()
+    const file = new File([blob], imageName, { type: 'image/jpeg' })
+
+    try {
+      const uploaded = await authService.uploadIngredientImage(file)
+      const image: ImagePreviewData = {
+        dataUrl,
+        name: imageName,
+        source: 'camera',
+        serverUrl: uploaded.url,
+        imageId: uploaded.id,
+      }
+      navigate('/ingredients/recognition', { state: { image } })
+    } catch (caughtError) {
+      const apiError = toApiError(caughtError)
+      setNotice(
+        apiError.status === 413 || apiError.message.includes('5 MB')
+          ? 'Choose an image smaller than 5 MB.'
+          : 'Could not upload the image. Please try again.',
+      )
     }
-    navigate('/ingredients/recognition', { state: { image } })
   }
 
   function openGallery() {

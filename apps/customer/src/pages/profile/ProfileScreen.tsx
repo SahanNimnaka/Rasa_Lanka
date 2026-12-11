@@ -5,10 +5,12 @@ import { MobileScreen } from '../../components/layout/MobileScreen'
 import { BottomNavigation } from '../../components/navigation/BottomNavigation'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
+import { Input } from '../../components/ui/Input'
 import { useAuth } from '../../context/authStore'
 import { useToast } from '../../context/toastStore'
 import { toApiError } from '../../services/api'
 import { authService } from '../../services/authService'
+import type { UpdateProfilePayload } from '../../types/auth'
 
 const MENU_ITEMS = [
   { id: 'saved', label: 'Saved Recipes', to: '/saved' },
@@ -29,16 +31,21 @@ function memberSince(value: string | null | undefined): string | null {
 }
 
 /**
- * Screen 20 — profile. Shows the account returned by `GET /auth/me`. The API
- * has no customer profile-update or password-change endpoint, so the name and
- * email are read-only; password changes use the email reset flow.
+ * Screen 20 — profile. Shows the account returned by `GET /auth/me`. Customers
+ * can update their name and email; changing email triggers a new verification
+ * email. Password changes use the email reset flow.
  */
 export function ProfileScreen() {
   const navigate = useNavigate()
-  const { logout, user } = useAuth()
+  const { logout, user, updateProfile } = useAuth()
   const { notify } = useToast()
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [isSendingReset, setIsSendingReset] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
+  const [editingName, setEditingName] = useState(false)
+  const [editingEmail, setEditingEmail] = useState(false)
+  const [nameError, setNameError] = useState<string | null>(null)
+  const [emailError, setEmailError] = useState<string | null>(null)
 
   const isVerified = Boolean(user?.email_verified_at)
   const since = memberSince(user?.created_at)
@@ -72,6 +79,76 @@ export function ProfileScreen() {
       )
     } finally {
       setIsSendingReset(false)
+    }
+  }
+
+  async function handleSaveName() {
+    if (!user) {
+      return
+    }
+    setIsSaving(true)
+    setNameError(null)
+    try {
+      const updated = await updateProfile({
+        name: user.name,
+        email: user.email,
+      })
+      setEditingName(false)
+      notify('Name updated.', 'success')
+      return updated
+    } catch (error) {
+      const apiError = toApiError(error)
+      if (apiError.status === 422 && apiError.details?.name) {
+        setNameError(apiError.details.name[0])
+      } else {
+        notify(`Could not update name. ${apiError.message}`, 'error')
+      }
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  async function handleSaveEmail() {
+    if (!user) {
+      return
+    }
+    setIsSaving(true)
+    setEmailError(null)
+    try {
+      const updated = await updateProfile({
+        name: user.name,
+        email: user.email,
+      })
+      setEditingEmail(false)
+      if (updated.email !== user.email) {
+        notify('A verification email has been sent to your new address.', 'success')
+      } else {
+        notify('Email updated.', 'success')
+      }
+      return updated
+    } catch (error) {
+      const apiError = toApiError(error)
+      if (apiError.status === 422 && apiError.details?.email) {
+        setEmailError(apiError.details.email[0])
+      } else {
+        notify(`Could not update email. ${apiError.message}`, 'error')
+      }
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  function handleNameChange(value: string) {
+    if (user) {
+      setNameError(null)
+      user.name = value
+    }
+  }
+
+  function handleEmailChange(value: string) {
+    if (user) {
+      setEmailError(null)
+      user.email = value
     }
   }
 
@@ -130,8 +207,74 @@ export function ProfileScreen() {
               <KeyRound aria-hidden="true" size={15} />
               {isSendingReset ? 'Sending link…' : 'Email me a password reset link'}
             </Button>
+          </Card>
+
+          <Card className="mt-4 rounded-card p-4 shadow-none">
+            <h2 className="text-sm font-bold text-ink">Profile details</h2>
+
+            <Input
+              label="Name"
+              value={user?.name ?? ''}
+              onChange={(event) => handleNameChange(event.target.value)}
+              error={nameError}
+              disabled={!editingName || isSaving}
+            />
+
+            <div className="mt-2 flex gap-2">
+              <Button
+                className="flex-1"
+                disabled={isSaving || !editingName}
+                onClick={handleSaveName}
+                size="sm"
+                variant="secondary"
+              >
+                {isSaving ? 'Saving…' : editingName ? 'Save name' : 'Edit name'}
+              </Button>
+              {editingName && (
+                <Button
+                  className="flex-1 text-xs"
+                  onClick={() => setEditingName(false)}
+                  size="sm"
+                  variant="outline"
+                >
+                  Cancel
+                </Button>
+              )}
+            </div>
+
+            <Input
+              className="mt-4"
+              label="Email address"
+              value={user?.email ?? ''}
+              onChange={(event) => handleEmailChange(event.target.value)}
+              error={emailError}
+              disabled={!editingEmail || isSaving}
+            />
+
+            <div className="mt-2 flex gap-2">
+              <Button
+                className="flex-1"
+                disabled={isSaving || !editingEmail}
+                onClick={handleSaveEmail}
+                size="sm"
+                variant="secondary"
+              >
+                {isSaving ? 'Saving…' : editingEmail ? 'Save email' : 'Edit email'}
+              </Button>
+              {editingEmail && (
+                <Button
+                  className="flex-1 text-xs"
+                  onClick={() => setEditingEmail(false)}
+                  size="sm"
+                  variant="outline"
+                >
+                  Cancel
+                </Button>
+              )}
+            </div>
+
             <p className="mt-3 text-[11px] leading-4 text-muted">
-              Editing your name or email is not available in the app yet.
+              Changing your email address sends a new verification email.
             </p>
           </Card>
         </div>

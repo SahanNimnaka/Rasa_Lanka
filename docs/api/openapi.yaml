@@ -1,22 +1,17 @@
 openapi: 3.1.0
 info:
   title: RasaLanka Customer API
-  version: 0.1.0-m1
-  summary: Versioned customer authentication and catalog read contract
+  version: 0.2.0-m2
+  summary: Versioned customer authentication and catalog contract
   description: |
-    Foundation contract for the RasaLanka customer API (Milestone M1).
+    Foundation contract for the RasaLanka customer API.
 
-    Implemented in M1: customer registration, login, logout and current-user
-    retrieval using first-party Sanctum SPA cookie sessions.
+    Implemented: customer registration, login, logout, current-user retrieval,
+    email verification, password reset, profile update, pantry entries,
+    ingredient images, recipe recommendations, and public recipe media.
 
-    Customer registration no longer authenticates automatically. A verification
-    email is sent and the customer must verify their email address before they
-    can log in. Unverified customers receive HTTP 403 on login attempts.
-
-    Contract only in M1: catalog read surfaces. Recipe/catalog domain routes,
-    tables and data are **not implemented**, and recipe content is not approved
-    for release. Quantity and serving fields are intentionally left unfinalized
-    until the Phase 2 data review and P2-15 schema approval are complete.
+    Catalog read surfaces are implemented. Recipe/catalog domain routes,
+    tables and data are implemented for published content.
 
     The frontend-facing paths are `/api/v1/auth/*`. The equivalent
     `/api/v1/register`, `/api/v1/login`, `/api/v1/logout`, `/api/v1/me` and
@@ -39,6 +34,8 @@ tags:
     description: Admin recipe media management (images, videos, ordering)
   - name: Catalog
     description: Public catalog read contract
+  - name: Customer
+    description: Customer-facing features (pantry, profile, recommendations, ingredient images)
 security:
   - sanctumSession: []
 paths:
@@ -171,6 +168,39 @@ paths:
                 $ref: '#/components/schemas/UserItemResponse'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+    patch:
+      tags: [Auth]
+      summary: Update the current customer profile
+      description: |
+        Updates the authenticated customer's name and/or email address.
+        Changing the email address marks it unverified and sends a new
+        verification email.
+      operationId: updateCustomerProfile
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      responses:
+        '200':
+          description: Profile updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/v1/register:
     post:
       tags: [Auth]
@@ -2343,6 +2373,220 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/RateLimited'
+  /api/v1/me/ingredients:
+    get:
+      tags: [Customer]
+      summary: List customer pantry entries
+      operationId: listPantryEntries
+      responses:
+        '200':
+          description: Paginated pantry entries
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PantryEntryCollectionResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Customer]
+      summary: Add a pantry entry
+      description: |
+        Creates or updates a pantry entry for an ingredient. If an entry
+        already exists for the customer+ingredient pair, it is updated.
+      operationId: createPantryEntry
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PantryEntryRequest'
+      responses:
+        '201':
+          description: Pantry entry created or updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PantryEntryItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/me/ingredients/{entry_id}:
+    parameters:
+      - name: entry_id
+        in: path
+        required: true
+        description: Pantry entry ID
+        schema:
+          type: integer
+    patch:
+      tags: [Customer]
+      summary: Update a pantry entry
+      operationId: updatePantryEntry
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PantryEntryUpdateRequest'
+      responses:
+        '200':
+          description: Pantry entry updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PantryEntryItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    delete:
+      tags: [Customer]
+      summary: Delete a pantry entry
+      operationId: deletePantryEntry
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      responses:
+        '200':
+          description: Pantry entry deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NullItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/me/ingredient-images:
+    post:
+      tags: [Customer]
+      summary: Upload an ingredient image
+      description: |
+        Uploads an ingredient image (JPG/PNG, max 5 MB). Images expire
+        after 24 hours.
+      operationId: uploadIngredientImage
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IngredientImageUploadRequest'
+      responses:
+        '201':
+          description: Image uploaded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngredientImageItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          description: Image too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/me/ingredient-images/{image_id}:
+    parameters:
+      - name: image_id
+        in: path
+        required: true
+        description: Ingredient image ID
+        schema:
+          type: integer
+    delete:
+      tags: [Customer]
+      summary: Delete an ingredient image
+      operationId: deleteIngredientImage
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      responses:
+        '200':
+          description: Image deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NullItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/recommendations:
+    post:
+      tags: [Customer]
+      summary: Get recipe recommendations
+      description: |
+        Returns published recipes ranked by how many of their ingredients
+        the customer has in their pantry. Optional desired_servings acts
+        as a secondary sort preference.
+      operationId: getRecipeRecommendations
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecommendationRequest'
+      responses:
+        '200':
+          description: Recommended recipes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecommendationListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '419':
+          $ref: '#/components/responses/CsrfMismatch'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 components:
   securitySchemes:
     sanctumSession:
@@ -2497,6 +2741,181 @@ components:
             type: array
             items:
               type: string
+    UpdateProfileRequest:
+      type: object
+      required: [name, email]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 80
+        email:
+          type: string
+          format: email
+          maxLength: 255
+    PantryEntryRequest:
+      type: object
+      required: [ingredient_id, quantity, unit]
+      properties:
+        ingredient_id:
+          type: integer
+        quantity:
+          type: number
+          minimum: 0
+        unit:
+          type: string
+          maxLength: 32
+    PantryEntryUpdateRequest:
+      type: object
+      properties:
+        quantity:
+          type: number
+          minimum: 0
+        unit:
+          type: string
+          maxLength: 32
+    PantryEntry:
+      type: object
+      required: [id, ingredient_id, quantity, unit, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+        ingredient_id:
+          type: integer
+        ingredient:
+          type: object
+          properties:
+            id:
+              type: integer
+            canonical_name:
+              type: string
+            normalized_name:
+              type: string
+        quantity:
+          type: number
+        unit:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    PantryEntryItemResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/PantryEntry'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    PantryEntryCollectionResponse:
+      type: object
+      required: [success, data, links, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PantryEntry'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    IngredientImageUploadRequest:
+      type: object
+      required: [image]
+      properties:
+        image:
+          type: string
+          format: binary
+    IngredientImage:
+      type: object
+      required: [id, storage_key, original_name, mime_type, file_size, expires_at, created_at]
+      properties:
+        id:
+          type: integer
+        storage_key:
+          type: string
+        url:
+          type: string
+          format: uri
+        original_name:
+          type: string
+        mime_type:
+          type: string
+        file_size:
+          type: integer
+        expires_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    IngredientImageItemResponse:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          $ref: '#/components/schemas/IngredientImage'
+        meta:
+          $ref: '#/components/schemas/Meta'
+    RecommendationRequest:
+      type: object
+      properties:
+        desired_servings:
+          type: integer
+          minimum: 1
+          maximum: 50
+    RecommendationItem:
+      type: object
+      required: [id, name, match_percent, matched_count, missing_count, ingredient_count, matched_ingredients, missing_ingredients]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        match_percent:
+          type: integer
+        matched_count:
+          type: integer
+        missing_count:
+          type: integer
+        ingredient_count:
+          type: integer
+        matched_ingredients:
+          type: array
+          items:
+            type: object
+        missing_ingredients:
+          type: array
+          items:
+            type: object
+        summary:
+          $ref: '#/components/schemas/RecipeSummary'
+    RecommendationListResponse:
+      type: object
+      required: [success, data, links, meta]
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecommendationItem'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+        meta:
+          $ref: '#/components/schemas/Meta'
     User:
       type: object
       required: [id, name, email, role, email_verified_at, created_at, updated_at]

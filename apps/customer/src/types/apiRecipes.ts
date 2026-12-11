@@ -96,6 +96,24 @@ export interface RecipeSourceReferenceDto {
   url: string | null
 }
 
+/** `RecipeMediaResource`. */
+export interface RecipeMediaDto {
+  id: number
+  media_type: string
+  storage_key: string | null
+  external_url: string | null
+  provider_reference: string | null
+  mime_type: string | null
+  byte_size: number | null
+  duration_seconds: number | null
+  title: string | null
+  description: string | null
+  alt_text: string | null
+  sort_order: number
+  status: string
+  published_at: string | null
+}
+
 /** `RecipeDetailResource` (`GET /recipes/{id}`). */
 export interface RecipeDetailDto extends RecipeSummaryDto {
   time_text: {
@@ -106,6 +124,7 @@ export interface RecipeDetailDto extends RecipeSummaryDto {
   ingredients: RecipeIngredientLineDto[]
   instructions: RecipeInstructionStepDto[]
   sources: RecipeSourceReferenceDto[]
+  media: RecipeMediaDto[]
 }
 
 /** Query parameters accepted by `RecipeController@index`. */

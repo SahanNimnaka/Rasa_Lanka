@@ -130,7 +130,7 @@ export function IngredientRecognitionScreen() {
             <img
               alt="Your ingredient photo"
               className="h-full w-full object-cover"
-              src={image.dataUrl}
+              src={image.serverUrl ?? image.dataUrl}
             />
             {!provider.isAvailable && (
               <figcaption className="absolute inset-x-0 bottom-0 bg-white/90 px-3 py-2 text-[11px] font-bold text-dark-text">

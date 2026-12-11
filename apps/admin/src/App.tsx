@@ -16,6 +16,11 @@ import { RecipeListingPage } from './pages/RecipeListingPage'
 import { RecipeCreatePage } from './pages/RecipeCreatePage'
 import { RecipeEditPage } from './pages/RecipeEditPage'
 import { RecipeDetailsPage } from './pages/RecipeDetailsPage'
+import { SettingsPage } from './pages/SettingsPage'
+import { AuditLogPage } from './pages/AuditLogPage'
+import { CategoryManagementPage } from './pages/CategoryManagementPage'
+import { IngredientManagementPage } from './pages/IngredientManagementPage'
+import { MfaEnrolPage } from './pages/MfaEnrolPage'
 
 function AppRoutes() {
   const { user, isAuthenticated, isLoading } = useAuth()
@@ -47,6 +52,11 @@ function AppRoutes() {
         <Route path="recipes/create" element={<RecipeCreatePage />} />
         <Route path="recipes/:id/edit" element={<RecipeEditPage />} />
         <Route path="recipes/:id" element={<RecipeDetailsPage />} />
+        <Route path="settings" element={<SettingsPage />} />
+        <Route path="audit-log" element={<AuditLogPage />} />
+        <Route path="categories" element={<CategoryManagementPage />} />
+        <Route path="ingredients" element={<IngredientManagementPage />} />
+        <Route path="mfa/enrol" element={<MfaEnrolPage />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>
     </Routes>

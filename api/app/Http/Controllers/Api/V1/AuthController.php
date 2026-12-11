@@ -8,6 +8,7 @@ use App\Http\Requests\Auth\PasswordResetLinkRequest;
 use App\Http\Requests\Auth\PasswordResetRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\ResendVerificationEmailRequest;
+use App\Http\Requests\Customer\UpdateProfileRequest;
 use App\Http\Resources\UserResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\User;
@@ -94,6 +95,29 @@ class AuthController extends Controller
     public function me(Request $request): JsonResponse
     {
         return ApiResponse::item(new UserResource($request->user()));
+    }
+
+    public function updateProfile(UpdateProfileRequest $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $validated = $request->validated();
+
+        $previousName = $user->name;
+        $previousEmail = $user->email;
+        $emailChanged = $previousEmail !== $validated['email'];
+
+        $user->update([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+        ]);
+
+        if ($emailChanged) {
+            $user->update(['email_verified_at' => null]);
+            $user->sendEmailVerificationNotification();
+        }
+
+        return ApiResponse::item(new UserResource($user->refresh()));
     }
 
     public function verifyEmail(Request $request, string $id, string $hash): JsonResponse

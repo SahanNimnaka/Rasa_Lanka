@@ -343,7 +343,7 @@ export function RecipeDetailsScreen() {
 
             {activeTab === 'instructions' && <RecipeInstructions recipe={recipe} />}
 
-            {activeTab === 'video' && <RecipeMediaPanel recipeName={recipe.name} />}
+            {activeTab === 'video' && <RecipeMediaPanel recipeName={recipe.name} media={recipe.media} />}
           </div>
 
           <Button

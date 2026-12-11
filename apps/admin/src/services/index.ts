@@ -1,10 +1,15 @@
 import { apiClient, bootstrapCsrf, toApiError } from './api'
 import type { AuthUser, AuthEnvelope, LoginPayload } from '../types/auth'
 import type {
+  AuditLogEntry,
   DashboardStats,
   Customer,
   CustomerFilters,
+  Ingredient,
+  MfaConfirmRequest,
+  MfaEnrolRequest,
   Recipe,
+  RecipeCategory,
   RecipeFilters,
   RecipeFormInput,
   PaginatedRecipesResponse,
@@ -198,14 +203,6 @@ export const recipeService = {
 }
 
 export const recipeMediaService = {
-  async list(recipeId: number): Promise<RecipeMedia[]> {
-    const response = await apiClient.get<{
-      success: boolean
-      data: RecipeMedia[]
-      meta: { api_version: string }
-    }>(`/recipes/${recipeId}/media`)
-    return response.data.data
-  },
 
   async uploadImage(recipeId: number, file: File, payload: {
     title?: string
@@ -291,5 +288,190 @@ export const recipeMediaService = {
   async reorder(recipeId: number, media: Array<{ id: number; sort_order: number }>): Promise<void> {
     await bootstrapCsrf()
     await apiClient.post(`/recipes/${recipeId}/media/reorder`, { media })
+  },
+}
+
+export const settingsService = {
+  async list(): Promise<Record<string, string>> {
+    const response = await apiClient.get<{
+      success: boolean
+      data: Record<string, string>
+      meta: { api_version: string }
+    }>('/admin/settings')
+    return response.data.data
+  },
+
+  async update(key: string, value: string): Promise<{ key: string; value: string }> {
+    await bootstrapCsrf()
+    const response = await apiClient.patch<{
+      success: boolean
+      data: { key: string; value: string }
+      meta: { api_version: string }
+    }>(`/admin/settings/${key}`, { value })
+    return response.data.data
+  },
+}
+
+export const auditService = {
+  async list(filters: {
+    action?: string
+    target_type?: string
+    actor_id?: number
+    from?: string
+    to?: string
+    page?: number
+    per_page?: number
+  } = {}): Promise<{
+    data: AuditLogEntry[]
+    pagination: {
+      current_page: number
+      last_page: number
+      per_page: number
+      total: number
+    }
+  }> {
+    const response = await apiClient.get<{
+      success: boolean
+      data: AuditLogEntry[]
+      meta: {
+        api_version: string
+        pagination: {
+          current_page: number
+          last_page: number
+          per_page: number
+          total: number
+        }
+      }
+    }>('/admin/activity', { params: filters })
+    return {
+      data: response.data.data,
+      pagination: response.data.meta.pagination,
+    }
+  },
+}
+
+export const mfaService = {
+  async enrol(payload: MfaEnrolRequest): Promise<{
+    secret: string
+    qr_code_url: string
+  }> {
+    await bootstrapCsrf()
+    const response = await apiClient.post<{
+      success: boolean
+      data: { secret: string; qr_code_url: string }
+      meta: { api_version: string }
+    }>('/admin/mfa/enrol', payload)
+    return response.data.data
+  },
+
+  async confirm(payload: MfaConfirmRequest): Promise<{
+    enabled: boolean
+    recovery_codes: string[]
+  }> {
+    await bootstrapCsrf()
+    const response = await apiClient.post<{
+      success: boolean
+      data: { enabled: boolean; recovery_codes: string[] }
+      meta: { api_version: string }
+    }>('/admin/mfa/confirm', payload)
+    return response.data.data
+  },
+}
+
+export const ingredientService = {
+  async list(filters: { search?: string; page?: number; per_page?: number } = {}): Promise<{
+    data: Ingredient[]
+    pagination: {
+      current_page: number
+      last_page: number
+      per_page: number
+      total: number
+    }
+  }> {
+    const response = await apiClient.get<{
+      success: boolean
+      data: Ingredient[]
+      meta: {
+        api_version: string
+        pagination: {
+          current_page: number
+          last_page: number
+          per_page: number
+          total: number
+        }
+      }
+    }>('/ingredients', { params: filters })
+    return {
+      data: response.data.data,
+      pagination: response.data.meta.pagination,
+    }
+  },
+
+  async create(payload: {
+    canonical_name: string
+    normalized_name: string
+    description?: string | null
+    status?: 'active' | 'inactive'
+  }): Promise<Ingredient> {
+    await bootstrapCsrf()
+    const response = await apiClient.post<{
+      success: boolean
+      data: Ingredient
+      meta: { api_version: string }
+    }>('/ingredients', payload)
+    return response.data.data
+  },
+
+  async update(
+    id: number,
+    payload: {
+      canonical_name?: string
+      normalized_name?: string
+      description?: string | null
+      status?: 'active' | 'inactive'
+    },
+  ): Promise<Ingredient> {
+    await bootstrapCsrf()
+    const response = await apiClient.put<{
+      success: boolean
+      data: Ingredient
+      meta: { api_version: string }
+    }>(`/ingredients/${id}`, payload)
+    return response.data.data
+  },
+
+  async delete(id: number): Promise<void> {
+    await bootstrapCsrf()
+    await apiClient.delete(`/ingredients/${id}`)
+  },
+}
+
+export const categoryService = {
+  async list(filters: { search?: string; page?: number; per_page?: number } = {}): Promise<{
+    data: RecipeCategory[]
+    pagination: {
+      current_page: number
+      last_page: number
+      per_page: number
+      total: number
+    }
+  }> {
+    const response = await apiClient.get<{
+      success: boolean
+      data: RecipeCategory[]
+      meta: {
+        api_version: string
+        pagination: {
+          current_page: number
+          last_page: number
+          per_page: number
+          total: number
+        }
+      }
+    }>('/categories', { params: filters })
+    return {
+      data: response.data.data,
+      pagination: response.data.meta.pagination,
+    }
   },
 }

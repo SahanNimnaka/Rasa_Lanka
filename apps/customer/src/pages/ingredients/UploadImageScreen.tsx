@@ -11,6 +11,7 @@ import {
   readImageFile,
   validateImageFile,
 } from '../../services/imageService'
+import { authService } from '../../services/authService'
 import {
   getRecentImages,
   rememberRecentImage,
@@ -104,12 +105,41 @@ export function UploadImageScreen() {
     setNotice('Image removed. Choose another image to continue.')
   }
 
-  function handleContinue() {
+  async function handleContinue() {
     if (!selected) {
       setError('Choose an image before continuing.')
       return
     }
-    navigate('/ingredients/recognition', { state: { image: selected } })
+
+    // Convert data URL to a File for upload.
+    try {
+      const response = await fetch(selected.dataUrl)
+      const blob = await response.blob()
+      const file = new File(
+        [blob],
+        selected.name ?? 'ingredient-image.jpg',
+        { type: selected.type ?? 'image/jpeg' },
+      )
+
+      const uploaded = await authService.uploadIngredientImage(file)
+      const image: ImagePreviewData = {
+        dataUrl: selected.dataUrl,
+        name: selected.name,
+        size: selected.size,
+        type: selected.type,
+        source: selected.source,
+        serverUrl: uploaded.url,
+        imageId: uploaded.id,
+      }
+      navigate('/ingredients/recognition', { state: { image } })
+    } catch (caughtError) {
+      const apiError = toApiError(caughtError)
+      setError(
+        apiError.status === 413 || apiError.message.includes('5 MB')
+          ? 'Choose an image smaller than 5 MB.'
+          : 'Could not upload the image. Please try again.',
+      )
+    }
   }
 
   function selectRecent(image: RecentImage) {

@@ -73,7 +73,12 @@ class User extends Authenticatable implements MustVerifyEmail
         $url = FrontendUrl::verifyEmail($signedApiUrl, $id, $hash);
 
         Mail::raw(
-            "Verify your email address by clicking the following link: {$url}",
+            "Welcome to RasaLanka.\n\n"
+            ."Please verify your email address by clicking the link below:\n"
+            ."{$url}\n\n"
+            ."This link will expire in 60 minutes.\n\n"
+            ."If you did not create a RasaLanka account, you can safely ignore this email.\n\n"
+            .'— The RasaLanka Team',
             function ($message) {
                 $message->to($this->email)
                     ->subject('Verify your email address - RasaLanka');

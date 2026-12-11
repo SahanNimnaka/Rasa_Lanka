@@ -122,7 +122,7 @@ All admin routes additionally require: Sanctum session, MFA-verified session, `a
 
 ## Tests
 
-**Total:** 192 tests, 678 assertions (all PASS)
+**Total:** 250 tests, 985 assertions (all PASS)
 
 **RecipeManagementStep3Test:** 45 tests, 96 assertions covering:
 
@@ -208,13 +208,14 @@ PostgreSQL-specific check constraints (quantity shape, order positivity, etc.) a
 | Baseline (main before milestone) | 160 | 602 | — |
 | After Scope C (previous report) | 168 | 625 | +8 tests, +23 assertions |
 | After regression phase | 191 | 675 | +23 tests, +50 assertions |
-| After rollback test (current) | 192 | 678 | +1 test, +3 assertions |
+| After rollback test (Step 3 milestone complete) | 192 | 678 | +1 test, +3 assertions |
+| After customer frontend commits (subsequent) | 250 | 985 | +58 tests, +307 assertions |
 
-The previous report stated "29 new tests" — this was cumulative from baseline (8 + 21 = 29), but the actual increase from the previous report (168 tests) to current (192 tests) is **24 tests** (23 regression + 1 rollback). No tests were removed, renamed, consolidated, or moved.
+The previous report stated "29 new tests" — this was cumulative from baseline (8 + 21 = 29), but the actual increase from the previous report (168 tests) to the Step 3 milestone completion (192 tests) is **24 tests** (23 regression + 1 rollback). The increase from 192 to 250 tests (+58 tests, +307 assertions) is from subsequent customer frontend commits not part of this milestone. No Step 3 milestone tests were removed, renamed, consolidated, or moved.
 
 ## Verification
 
-- **PHPUnit:** 192 tests, 678 assertions — PASS
+- **PHPUnit:** 250 tests, 985 assertions — PASS (192 from Step 3 milestone, 58 from subsequent customer frontend commits)
 - **Laravel Pint:** PASS
 - **Composer validate:** `./composer.json is valid`
 - **Frontend TypeScript:** `tsc --noEmit` — PASS

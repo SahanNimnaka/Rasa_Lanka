@@ -11,7 +11,7 @@ import { QueryClientContext } from '@tanstack/react-query'
 import { authService } from '../services/authService'
 import { setUnauthorizedHandler } from '../services/api'
 import { queryKeys } from '../services/queries/queryKeys'
-import type { AuthUser, LoginPayload, RegisterPayload } from '../types/auth'
+import type { AuthUser, LoginPayload, RegisterPayload, UpdateProfilePayload } from '../types/auth'
 import {
   AuthContext,
   type AuthContextValue,
@@ -137,6 +137,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
     clearUser()
   }, [clearUser])
 
+  const updateProfile = useCallback(
+    async (payload: UpdateProfilePayload) => {
+      const updatedUser = await authService.updateProfile(payload)
+      setAuthenticatedUser(updatedUser)
+      return updatedUser
+    },
+    [setAuthenticatedUser],
+  )
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -144,11 +153,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
       isAuthenticated: status === 'authenticated',
       sessionExpired,
       login,
-      register,
       logout,
       refresh,
+      register,
+      updateProfile,
     }),
-    [login, logout, refresh, register, sessionExpired, status, user],
+    [login, logout, refresh, register, updateProfile, sessionExpired, status, user],
   )
 
   return <AuthContext value={value}>{children}</AuthContext>

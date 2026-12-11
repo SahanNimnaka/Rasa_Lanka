@@ -1,5 +1,5 @@
 import { createContext, use } from 'react'
-import type { AuthUser, LoginPayload, RegisterPayload } from '../types/auth'
+import type { AuthUser, LoginPayload, RegisterPayload, UpdateProfilePayload } from '../types/auth'
 
 export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated'
 
@@ -14,6 +14,8 @@ export interface AuthContextValue {
   register: (payload: RegisterPayload) => Promise<AuthUser>
   logout: () => Promise<void>
   refresh: () => Promise<void>
+  /** Updates the caller's name and/or email. Email change triggers re-verification. */
+  updateProfile: (payload: UpdateProfilePayload) => Promise<AuthUser>
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)

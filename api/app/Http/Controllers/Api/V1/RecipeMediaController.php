@@ -28,6 +28,19 @@ class RecipeMediaController extends Controller
         return RecipeMediaResource::collection($media);
     }
 
+    public function publicIndex(Recipe $recipe)
+    {
+        $this->authorize('view', $recipe);
+
+        $media = $recipe->media()
+            ->where('status', 'ready')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        return RecipeMediaResource::collection($media);
+    }
+
     public function store(StoreRecipeMediaRequest $request, Recipe $recipe)
     {
         $this->authorize('uploadMedia', $recipe);

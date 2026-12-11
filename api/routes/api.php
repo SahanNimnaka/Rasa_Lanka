@@ -12,7 +12,10 @@ use App\Http\Controllers\Api\V1\Admin\RecipeSourceController as AdminRecipeSourc
 use App\Http\Controllers\Api\V1\Admin\SettingsController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\Customer\IngredientImageController;
+use App\Http\Controllers\Api\V1\Customer\PantryController;
 use App\Http\Controllers\Api\V1\Customer\RecipeHistoryController as CustomerRecipeHistoryController;
+use App\Http\Controllers\Api\V1\Customer\RecommendationController;
 use App\Http\Controllers\Api\V1\Customer\SavedRecipeController as CustomerSavedRecipeController;
 use App\Http\Controllers\Api\V1\IngredientController;
 use App\Http\Controllers\Api\V1\RecipeController;
@@ -38,6 +41,7 @@ Route::prefix('v1')->group(function () {
 
     Route::get('/recipes', [RecipeController::class, 'index']);
     Route::get('/recipes/{recipe}', [RecipeController::class, 'show']);
+    Route::get('/recipes/{recipe}/media', [RecipeMediaController::class, 'publicIndex']);
 
     Route::get('/ingredients', [IngredientController::class, 'index']);
     Route::get('/ingredients/{ingredient}', [IngredientController::class, 'show']);
@@ -126,6 +130,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/user', [AuthController::class, 'me']);
         Route::get('/me', [AuthController::class, 'me']);
         Route::get('/auth/me', [AuthController::class, 'me']);
+        Route::patch('/me', [AuthController::class, 'updateProfile'])->middleware('throttle:customer.profile.update');
 
         Route::get('/saved-recipes', [CustomerSavedRecipeController::class, 'index']);
         Route::post('/saved-recipes', [CustomerSavedRecipeController::class, 'store']);
@@ -134,6 +139,19 @@ Route::prefix('v1')->group(function () {
         Route::get('/recipe-history', [CustomerRecipeHistoryController::class, 'index']);
         Route::post('/recipe-history', [CustomerRecipeHistoryController::class, 'store']);
         Route::delete('/recipe-history', [CustomerRecipeHistoryController::class, 'destroy']);
+
+        // Customer pantry
+        Route::get('/me/ingredients', [PantryController::class, 'index']);
+        Route::post('/me/ingredients', [PantryController::class, 'store'])->middleware('throttle:pantry.write');
+        Route::patch('/me/ingredients/{entry}', [PantryController::class, 'update'])->middleware('throttle:pantry.write');
+        Route::delete('/me/ingredients/{entry}', [PantryController::class, 'destroy'])->middleware('throttle:pantry.write');
+
+        // Customer ingredient images (temporary, 24-hour retention)
+        Route::post('/me/ingredient-images', [IngredientImageController::class, 'store'])->middleware('throttle:ingredient.image.upload');
+        Route::delete('/me/ingredient-images/{image}', [IngredientImageController::class, 'destroy'])->middleware('throttle:ingredient.image.upload');
+
+        // Customer recipe recommendations
+        Route::post('/recommendations', [RecommendationController::class, '__invoke'])->middleware('throttle:recommendations');
     });
 
     Route::middleware(['auth:sanctum'])->group(function () {

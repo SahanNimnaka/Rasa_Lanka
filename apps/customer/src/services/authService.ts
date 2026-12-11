@@ -7,6 +7,7 @@ import type {
   MessageResponse,
   PasswordResetPayload,
   RegisterPayload,
+  UpdateProfilePayload,
 } from '../types/auth'
 
 async function unwrap<T>(response: { data: AuthEnvelope<T> }): Promise<T> {
@@ -136,5 +137,40 @@ export const authService = {
     } catch (error) {
       throw toApiError(error)
     }
+  },
+
+  /** `PATCH /auth/me` — updates name and/or email. Email change triggers re-verification. */
+  async updateProfile(payload: UpdateProfilePayload): Promise<AuthUser> {
+    await bootstrapCsrf()
+    return unwrap(
+      await apiClient.patch<AuthEnvelope<AuthUser>>('/auth/me', payload),
+    )
+  },
+
+  /** `POST /me/ingredient-images` — uploads a validated ingredient image. */
+  async uploadIngredientImage(file: File): Promise<{
+    id: string
+    storageKey: string
+    url: string
+    originalName: string
+    mimeType: string
+    fileSize: number
+    expiresAt: string
+  }> {
+    await bootstrapCsrf()
+    const formData = new FormData()
+    formData.append('image', file)
+
+    const response = await apiClient.post(
+      '/me/ingredient-images',
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      },
+    )
+
+    return unwrap(response)
   },
 }
