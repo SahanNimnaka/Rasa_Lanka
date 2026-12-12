@@ -151,7 +151,7 @@ export const authService = {
   async uploadIngredientImage(file: File): Promise<{
     id: string
     storageKey: string
-    url: string
+    url: string | null
     originalName: string
     mimeType: string
     fileSize: number

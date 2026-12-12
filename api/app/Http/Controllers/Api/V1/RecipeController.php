@@ -11,9 +11,9 @@ use App\Http\Resources\RecipeResource;
 use App\Models\AdminActivityLog;
 use App\Models\Recipe;
 use App\Support\CaseInsensitiveSearch;
+use App\Support\MediaStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 class RecipeController extends Controller
 {
@@ -240,7 +240,7 @@ class RecipeController extends Controller
         });
 
         if ($storedFiles !== []) {
-            Storage::disk('public')->delete($storedFiles);
+            MediaStorage::disk()->delete($storedFiles);
         }
 
         return response()->noContent();

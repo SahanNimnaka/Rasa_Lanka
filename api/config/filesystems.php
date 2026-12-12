@@ -17,6 +17,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Uploaded media disks
+    |--------------------------------------------------------------------------
+    |
+    | media_disk holds admin-uploaded recipe and catalogue photos, which the
+    | API streams through /api/v1/media, so the disk itself can be private.
+    | private_media_disk holds customers' temporary ingredient photos, which
+    | are never served publicly. In production point both at persistent
+    | object storage (for example a Laravel Cloud bucket or Cloudflare R2
+    | through the s3 driver); a server's local disk is lost on redeploy.
+    |
+    */
+
+    'media_disk' => env('MEDIA_DISK', 'public'),
+
+    'private_media_disk' => env('PRIVATE_MEDIA_DISK', 'local'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Filesystem Disks
     |--------------------------------------------------------------------------
     |

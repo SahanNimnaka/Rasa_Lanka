@@ -2855,6 +2855,8 @@ components:
         url:
           type: string
           format: uri
+          nullable: true
+          description: Always null. Ingredient photos are private and temporary (deleted after 24 hours), so they are never served by URL; clients show their own local preview.
         original_name:
           type: string
         mime_type:

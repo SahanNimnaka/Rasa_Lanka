@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Support\Facades\Storage;
+use App\Support\MediaStorage;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Serves uploaded photos from the public disk. Only the photo folders are
+ * Serves uploaded photos from the media disk (local or object storage). Only the photo folders are
  * reachable, so nothing else on the disk can be fetched.
  */
 class MediaFileController extends Controller
@@ -19,11 +19,11 @@ class MediaFileController extends Controller
         $path = ltrim($path, '/');
         $allowed = collect(self::ALLOWED_PREFIXES)->contains(fn ($prefix) => str_starts_with($path, $prefix));
 
-        if (! $allowed || str_contains($path, '..') || ! Storage::disk('public')->exists($path)) {
+        if (! $allowed || str_contains($path, '..') || ! MediaStorage::disk()->exists($path)) {
             abort(404);
         }
 
-        return Storage::disk('public')->response($path, null, [
+        return MediaStorage::disk()->response($path, null, [
             'Cache-Control' => 'public, max-age=86400',
             'X-Content-Type-Options' => 'nosniff',
         ]);

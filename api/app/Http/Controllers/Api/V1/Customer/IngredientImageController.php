@@ -6,13 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Customer\StoreIngredientImageRequest;
 use App\Http\Responses\ApiResponse;
 use App\Models\IngredientImage;
+use App\Support\MediaStorage;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Customer ingredient image uploads. Images are stored temporarily (24-hour
- * expiry) and are owner-bound — only the uploading customer can reference or
- * delete them. No external AI/recognition provider is invoked in this phase.
+ * expiry, removed by ingredient-images:prune) on the private media disk and are
+ * owner-bound — only the uploading customer can reference or delete them. They
+ * are never served by URL, so the response url is always null.
  */
 class IngredientImageController extends Controller
 {
@@ -23,7 +24,7 @@ class IngredientImageController extends Controller
         $file = $request->file('image');
         $user = $request->user();
 
-        $stored = $file->store('ingredient_images/'.$user->id, 'public');
+        $stored = $file->store('ingredient_images/'.$user->id, ['disk' => config('filesystems.private_media_disk', 'local')]);
 
         $image = IngredientImage::create([
             'user_id' => $user->id,
@@ -37,7 +38,7 @@ class IngredientImageController extends Controller
         return ApiResponse::item([
             'id' => $image->id,
             'storage_key' => $image->storage_key,
-            'url' => $image->storageUrl(config('app.url')),
+            'url' => null,
             'original_name' => $image->original_name,
             'mime_type' => $image->mime_type,
             'file_size' => $image->file_size,
@@ -58,7 +59,7 @@ class IngredientImageController extends Controller
         $storageKey = $image->storage_key;
         $image->delete();
 
-        Storage::disk('public')->delete($storageKey);
+        MediaStorage::privateDisk()->delete($storageKey);
 
         return ApiResponse::item(null);
     }

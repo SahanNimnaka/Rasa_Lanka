@@ -3,12 +3,12 @@
 namespace App\Support;
 
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
  * Photos for ingredients and recipe categories, kept as one file per item
- * on the public disk (catalog-images/{type}/{id}-{random}.{ext}). No
+ * on the media disk (catalog-images/{type}/{id}-{random}.{ext}). No
  * database column is needed, so no schema change is required.
  */
 final class CatalogImages
@@ -34,7 +34,7 @@ final class CatalogImages
     {
         self::delete($type, $id);
         $extension = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension() ?: 'jpg');
-        $path = Storage::disk('public')->putFileAs("catalog-images/{$type}", $file, $id.'-'.Str::lower(Str::random(8)).'.'.$extension);
+        $path = MediaStorage::disk()->putFileAs("catalog-images/{$type}", $file, $id.'-'.Str::lower(Str::random(8)).'.'.$extension);
         self::forget();
 
         return self::publicUrl($path);
@@ -42,7 +42,7 @@ final class CatalogImages
 
     public static function delete(string $type, int $id): void
     {
-        $disk = Storage::disk('public');
+        $disk = MediaStorage::disk();
         foreach ($disk->files("catalog-images/{$type}") as $file) {
             if (str_starts_with(basename($file), $id.'-')) {
                 $disk->delete($file);
@@ -57,11 +57,22 @@ final class CatalogImages
         return url('/api/v1/media/'.ltrim($path, '/'));
     }
 
+    /** How long the shared folder listing is kept; uploads and deletes clear it at once. */
+    private const LISTING_TTL_SECONDS = 600;
+
     private static function forget(): void
     {
         if (self::$cache !== null) {
             unset(self::$cache[app()]);
         }
+        foreach (self::TYPES as $type) {
+            Cache::forget(self::listingKey($type));
+        }
+    }
+
+    private static function listingKey(string $type): string
+    {
+        return 'catalog-images:listing:'.$type;
     }
 
     private static function pathFor(string $type, int $id): ?string
@@ -70,11 +81,16 @@ final class CatalogImages
         $index = self::$cache[app()] ?? [];
 
         if (! isset($index[$type])) {
-            $index[$type] = [];
-            foreach (Storage::disk('public')->files("catalog-images/{$type}") as $file) {
-                $itemId = (int) strtok(basename($file), '-');
-                $index[$type][$itemId] = $file;
-            }
+            // Listing an object-storage folder is a slow, billed call, so the
+            // result is shared through the cache instead of listed per request.
+            $index[$type] = Cache::remember(self::listingKey($type), self::LISTING_TTL_SECONDS, function () use ($type): array {
+                $files = [];
+                foreach (MediaStorage::disk()->files("catalog-images/{$type}") as $file) {
+                    $files[(int) strtok(basename($file), '-')] = $file;
+                }
+
+                return $files;
+            });
             self::$cache[app()] = $index;
         }
 

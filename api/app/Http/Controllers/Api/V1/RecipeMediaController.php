@@ -9,8 +9,8 @@ use App\Http\Resources\RecipeMediaResource;
 use App\Models\AdminActivityLog;
 use App\Models\Recipe;
 use App\Models\RecipeMedia;
+use App\Support\MediaStorage;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class RecipeMediaController extends Controller
@@ -60,11 +60,10 @@ class RecipeMediaController extends Controller
             $extension = $file->getClientOriginalExtension();
             $uniqueName = 'recipe_media/'.$recipe->id.'/'.Str::uuid().'.'.$extension;
 
-            $path = Storage::disk('public')->putFileAs(
+            $path = MediaStorage::disk()->putFileAs(
                 dirname($uniqueName),
                 $file,
                 basename($uniqueName),
-                'public'
             );
 
             $storageKey = $path;
@@ -161,7 +160,7 @@ class RecipeMediaController extends Controller
         $media->delete();
 
         if ($storageKey) {
-            Storage::disk('public')->delete($storageKey);
+            MediaStorage::disk()->delete($storageKey);
         }
 
         AdminActivityLog::create([

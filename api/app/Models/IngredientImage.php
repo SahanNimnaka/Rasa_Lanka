@@ -29,11 +29,4 @@ class IngredientImage extends Model
             ? $this->expires_at->isPast()
             : Carbon::parse((string) $this->expires_at)->isPast();
     }
-
-    public function storageUrl(?string $appUrl = null): string
-    {
-        $base = rtrim($appUrl ?? config('app.url', 'http://localhost'), '/');
-
-        return $base.'/storage/'.$this->storage_key;
-    }
 }

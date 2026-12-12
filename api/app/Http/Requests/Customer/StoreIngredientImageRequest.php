@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Customer;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class StoreIngredientImageRequest extends FormRequest
 {
@@ -21,7 +20,7 @@ class StoreIngredientImageRequest extends FormRequest
             'image' => [
                 'required',
                 'file',
-                Rule::mimes('jpeg', 'png'),
+                'mimes:jpeg,jpg,png',
                 'max:5120',
             ],
         ];
