@@ -11,10 +11,13 @@ import {
   householdSize,
   type Household,
 } from '../../services/servingService'
+import { recipeImageForName } from '../../utils/recipePresentation'
 
 interface ServingSizeRouteState {
   servings?: number
 }
+
+const DHAL_CURRY_IMAGE = recipeImageForName('Dhal Curry') ?? undefined
 
 export function ServingSizeScreen() {
   const navigate = useNavigate()
@@ -61,7 +64,7 @@ export function ServingSizeScreen() {
             alt=""
             aria-hidden="true"
             className="h-[110px] w-[200px] rounded-[50%] object-cover"
-            src="/images/recipes/dhal-curry.jpg"
+            src={DHAL_CURRY_IMAGE}
           />
         </div>
 

@@ -19,10 +19,13 @@ import {
   type RecentImage,
 } from '../../services/recentImages'
 import type { ImagePreviewData } from '../../types/ingredients'
+import { ingredientImageFor } from '../../utils/ingredientImages'
 
 interface UploadLocationState {
   preloadedImage?: ImagePreviewData
 }
+
+const RED_LENTILS_FALLBACK = ingredientImageFor('Red Lentils') ?? undefined
 
 export function UploadImageScreen() {
   const navigate = useNavigate()
@@ -187,7 +190,7 @@ export function UploadImageScreen() {
               alt={selected ? 'Selected ingredient image preview' : ''}
               aria-hidden={selected ? undefined : 'true'}
               className="absolute inset-0 h-full w-full object-cover"
-              src={selected?.dataUrl ?? '/images/ingredients/red-lentils.jpg'}
+              src={selected?.dataUrl ?? RED_LENTILS_FALLBACK}
             />
             <span
               aria-hidden="true"

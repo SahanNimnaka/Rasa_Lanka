@@ -26,7 +26,7 @@ import {
   recipeMetaLabel,
 } from '../../utils/recipePresentation'
 
-const HERO_IMAGE = '/images/recipes/parippu.jpg'
+const HERO_IMAGE = categoryImageFor('parippu') ?? undefined
 
 const shortcuts = [
   {

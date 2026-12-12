@@ -3,6 +3,8 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { Sparkles } from 'lucide-react'
 import { BrandLogo } from '../components/BrandLogo'
 import { LoadingIndicator } from '../components/ui/LoadingIndicator'
+import { ingredientImageFor } from '../utils/ingredientImages'
+import { recipeImageForName } from '../utils/recipePresentation'
 
 export interface SplashScreenProps {
   onComplete?: () => void
@@ -10,6 +12,9 @@ export interface SplashScreenProps {
 
 export function SplashScreen({ onComplete }: SplashScreenProps) {
   const prefersReducedMotion = useReducedMotion() ?? false
+  const dhalCurryImage = recipeImageForName('Dhal Curry') ?? undefined
+  const redLentilsImage = ingredientImageFor('Red Lentils') ?? undefined
+  const coconutMilkImage = ingredientImageFor('Coconut Milk') ?? undefined
 
   useEffect(() => {
     if (!onComplete) {
@@ -76,17 +81,17 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
         <img
           alt=""
           className="absolute -bottom-14 left-1/2 h-[240px] w-[240px] -translate-x-1/2 rounded-full object-cover shadow-elevated"
-          src="/images/recipes/dhal-curry.jpg"
+          src={dhalCurryImage}
         />
         <img
           alt=""
           className="absolute bottom-5 left-2 h-[110px] w-[110px] rounded-full border-4 border-[#315b48] object-cover"
-          src="/images/ingredients/red-lentils.jpg"
+          src={redLentilsImage}
         />
         <img
           alt=""
           className="absolute bottom-6 right-2 h-[110px] w-[110px] rounded-full border-4 border-[#315b48] object-cover"
-          src="/images/ingredients/coconut-milk.jpg"
+          src={coconutMilkImage}
         />
       </div>
 

@@ -7,9 +7,16 @@
  * of a picture of the wrong thing.
  */
 const RULES: Array<[RegExp, string | null]> = [
-  // No suitable photo: never fall through to a misleading one (rice wine
-  // vinegar is not rice; chicken stock is not raw chicken).
-  [/vinegar|stock|maldive fish|lemongrass/, null],
+  // No suitable photo: never fall through to a misleading one (chicken
+  // stock is not raw chicken).
+  [/stock/, null],
+  // New credited photos (Wikimedia Commons, CC BY-SA/CC0) for wording
+  // that previously had none.
+  [/maldive fish/, 'maldive-fish'],
+  [/coconut vinegar/, 'coconut-vinegar'],
+  [/rice wine vinegar/, 'rice-wine-vinegar'],
+  [/vinegar/, 'vinegar'],
+  [/lemongrass/, 'lemongrass'],
   [/ketchup/, 'ketchup'],
   [/curry leaves?/, 'curry-leaves'],
   [/coconut oil/, 'coconut-oil'],
@@ -17,7 +24,8 @@ const RULES: Array<[RegExp, string | null]> = [
   [/coconut (milk|cream)/, 'coconut-milk'],
   [/(grated|scraped|desiccated|fresh) (fresh )?coconut|coconut slices/, 'grated-coconut'],
   [/curry powder/, 'curry-powder'],
-  [/chilli paste|chili paste|chilli sauce/, null],
+  [/chilli paste|chili paste/, 'chilli-paste'],
+  [/chilli sauce/, null],
   [/(chilli|chili|pepper) flakes/, 'chilli-flakes'],
   [/(chilli|chili) powder|cayenne/, 'chilli-powder'],
   [/dried (red )?chill?i(es)?|dried chilli/, 'dried-chilli'],
@@ -61,6 +69,9 @@ const RULES: Array<[RegExp, string | null]> = [
   [/\boil\b/, 'vegetable-oil'],
   [/water/, 'water'],
   [/salt/, 'salt'],
+  // "Red chilli" (plain) gets its own photo; "Red chilli flakes" and
+  // "Red chilli powder" are already matched earlier.
+  [/red chilli(?! (flakes|powder))/, 'red-chilli'],
 ]
 
 export function ingredientImageKey(...names: Array<string | null | undefined>): string | null {

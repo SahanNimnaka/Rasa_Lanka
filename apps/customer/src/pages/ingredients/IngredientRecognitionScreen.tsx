@@ -13,6 +13,7 @@ import { useNavigateBack } from '../../hooks/useNavigateBack'
 import { useIngredients } from '../../hooks/queries/useIngredients'
 import type { IngredientViewModel } from '../../services/mappers/ingredientMappers'
 import { parseApiId } from '../../services/queries/queryKeys'
+import { ingredientImageFor } from '../../utils/ingredientImages'
 import {
   getRecognitionProvider,
   RECOGNITION_UNAVAILABLE_NOTICE,
@@ -177,12 +178,20 @@ export function IngredientRecognitionScreen() {
                 </p>
                 {suggestions.map((suggestion) => {
                   const id = parseApiId(suggestion.ingredientId)
+                  const suggestionImage = ingredientImageFor(suggestion.label)
                   return id === null ? (
                     <div
                       className="flex items-center justify-between gap-3 rounded-card border border-dashed border-forest-green/20 p-3 text-sm"
                       key={suggestion.label}
                     >
-                      <span>
+                      <span className="flex items-center gap-2">
+                        {suggestionImage && (
+                          <img
+                            alt=""
+                            src={suggestionImage}
+                            className="h-10 w-10 rounded-full object-cover"
+                          />
+                        )}
                         {suggestion.label}{' '}
                         <span className="text-xs text-muted">
                           (not in catalogue{suggestion.uncertain ? ', not sure' : ''})

@@ -18,12 +18,22 @@ describe('ingredientImageKey', () => {
     expect(ingredientImageKey(name)).toBe(key)
   })
 
-  it.each(['Rice wine vinegar', 'Chicken stock or water', 'Maldive fish', 'Lemongrass', 'Chilli paste'])(
-    'shows no photo rather than a misleading one for %s',
-    (name) => {
-      expect(ingredientImageKey(name)).toBeNull()
-    },
-  )
+  it.each(['Chicken stock or water'])('shows no photo rather than a misleading one for %s', (name) => {
+    expect(ingredientImageKey(name)).toBeNull()
+  })
+
+  it.each([
+    ['Maldive fish', 'maldive-fish'],
+    ['Vinegar', 'vinegar'],
+    ['White vinegar', 'vinegar'],
+    ['Coconut vinegar', 'coconut-vinegar'],
+    ['Rice wine vinegar', 'rice-wine-vinegar'],
+    ['Lemongrass', 'lemongrass'],
+    ['Chilli paste', 'chilli-paste'],
+    ['Red chilli', 'red-chilli'],
+  ])('%s → %s', (name, key) => {
+    expect(ingredientImageKey(name)).toBe(key)
+  })
 
   it('falls back to the catalogue name and builds a public URL', () => {
     expect(ingredientImageFor('Parippu', 'Red lentils')).toBe('/images/ingredients/red-lentils.jpg')

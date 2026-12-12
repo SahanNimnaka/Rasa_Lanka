@@ -35,8 +35,11 @@ import { toApiError } from '../../services/api'
 import { authService } from '../../services/authService'
 import { rememberRecentImage } from '../../services/recentImages'
 import type { ImagePreviewData } from '../../types/ingredients'
+import { ingredientImageFor } from '../../utils/ingredientImages'
 
 type CameraStatus = 'idle' | 'requesting' | 'ready' | 'error'
+
+const ONION_BACKDROP = ingredientImageFor('Onion') ?? undefined
 
 export function CameraScreen() {
   const navigate = useNavigate()
@@ -258,7 +261,7 @@ export function CameraScreen() {
           alt=""
           aria-hidden="true"
           className="absolute inset-0 h-full w-full object-cover"
-          src="/images/ingredients/onion.jpg"
+          src={ONION_BACKDROP}
         />
         <span aria-hidden="true" className="absolute inset-0 bg-black/35" />
         <video

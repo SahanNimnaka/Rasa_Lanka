@@ -53,6 +53,13 @@ and cooking step screens.
 - `olive-oil.jpg` — [2023 Oliwa z oliwek Redoro.jpg](https://commons.wikimedia.org/wiki/File:2023_Oliwa_z_oliwek_Redoro.jpg) by Jacek Halicki, licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0).
 - `oyster-sauce.jpg` — [OysterSauce2.jpg](https://commons.wikimedia.org/wiki/File:OysterSauce2.jpg) by Gossipguy, licensed [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0).
 - `tomato-paste.jpg` — [Tomato paste on spoon.jpg](https://commons.wikimedia.org/wiki/File:Tomato_paste_on_spoon.jpg) by SKopp, licensed [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0).
+- `maldive-fish.jpg` — [Maldive_fish91.JPG](https://commons.wikimedia.org/wiki/File:Maldive_fish91.JPG) by Xavier Romero-Frias, licensed [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0).
+- `vinegar.jpg` — [Distilled_vinegar_(Thai).jpg](https://commons.wikimedia.org/wiki/File:Distilled_vinegar_(Thai).jpg) by Susan Slater, licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0).
+- `coconut-vinegar.jpg` — [Spiced_coconut_vinegar_(Philippines).jpg](https://commons.wikimedia.org/wiki/File:Spiced_coconut_vinegar_(Philippines).jpg) by Obsidian Soul, licensed [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en).
+- `rice-wine-vinegar.jpg` — [Korean_Rice_Vinegar.jpg](https://commons.wikimedia.org/wiki/File:Korean_Rice_Vinegar.jpg) by Brücke-Osteuropa, licensed [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en).
+- `lemongrass.jpg` — [Lemongrass_(Cymbopogon_citratus).jpg](https://commons.wikimedia.org/wiki/File:Lemongrass_(Cymbopogon_citratus).jpg) by Mokkie, licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0).
+- `chilli-paste.jpg` — [Gochujang_(chilli_paste)_2.jpg](https://commons.wikimedia.org/wiki/File:Gochujang_(chilli_paste)_2.jpg) by 온맘으로, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0).
+- `red-chilli.jpg` — [Red_hot_chilli_peppers.jpg](https://commons.wikimedia.org/wiki/File:Red_hot_chilli_peppers.jpg) by Tomascastelazo, licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0).
 
 Images were resized by Wikimedia Commons to 360px-wide thumbnails (500px for the
 original three). No other changes were made. Recipe photos are representative
