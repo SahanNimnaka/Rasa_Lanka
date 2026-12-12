@@ -134,7 +134,7 @@ describe('CookingInstructionsScreen', () => {
     const { unmount } = renderScreen()
 
     await user.click(await screen.findByRole('tab', { name: 'Ingredients' }))
-    expect(screen.getByText(/not scaled/)).toBeInTheDocument()
+    expect(screen.getByText(/estimated\s+for your household/)).toBeInTheDocument()
     expect(screen.getByText('You have: 250 g')).toBeInTheDocument()
 
     const lentils = screen.getByRole('button', { name: /Red lentils/ })

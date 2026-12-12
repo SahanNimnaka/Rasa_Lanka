@@ -5,8 +5,8 @@ import type { RecipeIngredientViewModel } from '../../services/mappers/recipeMap
 import {
   displayValue,
   findUserIngredient,
-  originalQuantityLabel,
 } from '../../utils/cookingRecipe'
+import { scaleIngredientLine, type PortionScale } from '../../utils/portionScaling'
 import { cn } from '../../utils/cn'
 
 export interface UserIngredientQuantity {
@@ -25,17 +25,21 @@ export interface ApiRecipeIngredientListProps {
   onToggleChecked?: (ingredientId: string) => void
   /** Opens the ingredient's detail (not used in checklist mode). */
   onSelectIngredient?: (ingredient: RecipeIngredientViewModel) => void
+  /** Household scale; when set, scalable quantities are shown as estimates. */
+  portionScale?: PortionScale | null
 }
 
 /**
- * Recipe ingredients exactly as the API provides them: source wording and
- * original quantities. Quantities are never scaled.
+ * Recipe ingredients as the API provides them (source wording and original
+ * quantities). With `portionScale`, scalable quantities are shown as estimates
+ * for the household next to the recipe's own amount (see utils/portionScaling).
  */
 export function ApiRecipeIngredientList({
   checkedIds,
   ingredients,
   onSelectIngredient,
   onToggleChecked,
+  portionScale = null,
   userIngredients = [],
 }: ApiRecipeIngredientListProps) {
   if (ingredients.length === 0) {
@@ -47,13 +51,24 @@ export function ApiRecipeIngredientList({
   }
 
   const isChecklist = checkedIds !== undefined && onToggleChecked !== undefined
-  // Photo slots appear once an admin has added at least one ingredient photo.
-  const showPhotos = ingredients.some((line) => line.ingredientImageUrl)
+  const isScaled = portionScale !== null && Math.abs(portionScale.factor - 1) > 0.001
 
   return (
     <ul aria-label="Recipe ingredients" className="overflow-hidden rounded-card border border-light-border bg-white shadow-card">
       {ingredients.map((ingredient, index) => {
-        const quantity = originalQuantityLabel(ingredient)
+        const scaled = scaleIngredientLine(ingredient, portionScale)
+        const quantity = scaled.label
+        const isEstimate =
+          isScaled && scaled.treatment === 'scaled' && scaled.label !== scaled.originalLabel
+        const quantityNote = !isScaled
+          ? null
+          : isEstimate
+            ? `Recipe: ${scaled.originalLabel}`
+            : scaled.treatment === 'aromatic' || scaled.treatment === 'frying-oil'
+              ? 'Recipe amount'
+              : scaled.originalLabel
+                ? 'As written'
+                : null
         const userMatch = findUserIngredient(ingredient, userIngredients)
         const canonical =
           ingredient.ingredientName &&
@@ -73,6 +88,7 @@ export function ApiRecipeIngredientList({
               <IngredientThumb
                 className={cn(isChecked && 'opacity-50 grayscale')}
                 names={[ingredient.name, ingredient.ingredientName]}
+                src={ingredient.ingredientImageUrl}
               />
               {(isChecklist || userMatch) && (
                 <span
@@ -90,18 +106,6 @@ export function ApiRecipeIngredientList({
                 </span>
               )}
             </span>
-            {showPhotos && (
-              <span
-                aria-hidden="true"
-                className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-warm-cream text-sm font-bold text-forest-green/50"
-              >
-                {ingredient.ingredientImageUrl ? (
-                  <img alt="" className="h-full w-full object-cover" loading="lazy" src={ingredient.ingredientImageUrl} />
-                ) : (
-                  (ingredient.ingredientName ?? ingredient.name).charAt(0).toUpperCase()
-                )}
-              </span>
-            )}
             <span className="min-w-0 flex-1">
               <span
                 className={cn(
@@ -124,7 +128,18 @@ export function ApiRecipeIngredientList({
               )}
             </span>
             <span className="max-w-[40%] shrink-0 text-right text-xs font-semibold text-ink">
-              {quantity ?? <span className="font-normal text-muted">Amount not given</span>}
+              {quantity ? (
+                <>
+                  {isEstimate && <span aria-hidden="true">≈ </span>}
+                  {isEstimate && <span className="sr-only">About </span>}
+                  {quantity}
+                </>
+              ) : (
+                <span className="font-normal text-muted">Amount not given</span>
+              )}
+              {quantityNote && (
+                <span className="mt-0.5 block text-[10px] font-normal text-muted">{quantityNote}</span>
+              )}
             </span>
             {canOpen && (
               <ChevronRight aria-hidden="true" className="-mr-1 shrink-0 self-center text-terracotta/70" size={16} />
@@ -150,7 +165,7 @@ export function ApiRecipeIngredientList({
             ) : onSelectIngredient ? (
               <button
                 aria-haspopup="dialog"
-                aria-label={`Details for ${ingredient.name}, ${quantity ?? 'amount not given'}`}
+                aria-label={`Details for ${ingredient.name}, ${quantity ? `${isEstimate ? 'about ' : ''}${quantity}` : 'amount not given'}`}
                 className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-warm-cream/60"
                 onClick={() => onSelectIngredient(ingredient)}
                 type="button"

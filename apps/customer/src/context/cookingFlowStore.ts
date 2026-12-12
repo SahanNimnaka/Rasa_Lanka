@@ -2,8 +2,11 @@ import { createContext, use } from 'react'
 import { normalizeUnit } from '../services/quantityService'
 import { parseApiId } from '../services/queries/queryKeys'
 import {
-  clampServings,
+  clampHousehold,
   DEFAULT_SERVINGS,
+  householdFromServings,
+  householdSize,
+  type Household,
 } from '../services/servingService'
 import type {
   IngredientQuantity,
@@ -17,7 +20,10 @@ export const COOKING_FLOW_STORAGE_KEY = 'rasalanka.cooking-flow.v1'
 
 export interface CookingFlowState {
   ingredients: IngredientWithQuantity[]
+  /** Total people; always equals householdSize(household). */
   servings: number
+  /** Who the meal is for, by age group (drives estimated quantities). */
+  household: Household
   selectedRecipeId?: string
   stepIndex: number
 }
@@ -30,7 +36,9 @@ export interface CookingFlowActions {
     id: string,
     update: Partial<IngredientQuantity>,
   ) => void
+  /** Sets a head count, all counted as adults. */
   setServings: (servings: number) => void
+  setHousehold: (household: Household) => void
   selectRecipe: (recipeId: string) => void
   setStepIndex: (index: number) => void
 }
@@ -40,6 +48,7 @@ export type CookingFlowContextValue = CookingFlowState & CookingFlowActions
 export const DEFAULT_COOKING_FLOW_STATE: CookingFlowState = {
   ingredients: [],
   servings: DEFAULT_SERVINGS,
+  household: householdFromServings(DEFAULT_SERVINGS),
   stepIndex: 0,
 }
 
@@ -128,12 +137,18 @@ export function loadCookingFlowState(): CookingFlowState {
         )
       : []
 
+    const household = isRecord(parsed.household)
+      ? clampHousehold(parsed.household as Partial<Household>)
+      : householdFromServings(
+          typeof parsed.servings === 'number'
+            ? parsed.servings
+            : DEFAULT_COOKING_FLOW_STATE.servings,
+        )
+
     return {
       ingredients,
-      servings:
-        typeof parsed.servings === 'number'
-          ? clampServings(parsed.servings)
-          : DEFAULT_COOKING_FLOW_STATE.servings,
+      servings: householdSize(household),
+      household,
       selectedRecipeId:
         typeof parsed.selectedRecipeId === 'string'
           ? parsed.selectedRecipeId

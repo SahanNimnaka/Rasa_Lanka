@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react'
-import { Clock, Info, Tag, Users } from 'lucide-react'
+import { Clock, Tag, Users } from 'lucide-react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { MobileScreen } from '../../components/layout/MobileScreen'
 import { ScreenHeader } from '../../components/layout/ScreenHeader'
 import { IngredientThumb } from '../../components/ingredients/IngredientThumb'
 import { ApiRecipeIngredientList } from '../../components/recipes/ApiRecipeIngredientList'
 import { IngredientDetailSheet } from '../../components/recipes/IngredientDetailSheet'
+import { PortionEstimateNote } from '../../components/servings/PortionEstimateNote'
 import { RecipeMediaPanel } from '../../components/recipes/RecipeMediaPanel'
 import { RecipeSourceList } from '../../components/recipes/RecipeSourceList'
 import { RecipeTabs } from '../../components/recipes/RecipeTabs'
@@ -29,6 +30,7 @@ import {
   recipeYieldLabel,
   recipeYieldPhrase,
 } from '../../utils/cookingRecipe'
+import { recipePortionScale } from '../../utils/portionScaling'
 import { recipeImage } from '../../utils/recipePresentation'
 
 interface RecipeDetailsRouteState {
@@ -199,6 +201,7 @@ export function RecipeDetailsScreen() {
   const shownPhoto = gallery[photoIndex] ?? gallery[0] ?? null
   const image = shownPhoto?.url ?? recipeImage(recipe)
   const yieldLabel = recipeYieldLabel(recipe)
+  const portionScale = recipePortionScale(recipe, flow.household)
   const hasSelection = flow.ingredients.length > 0
   const matchedCount = recipe.ingredients.filter(
     (line) => findUserIngredient(line, flow.ingredients) !== undefined,
@@ -361,21 +364,12 @@ export function RecipeDetailsScreen() {
               />
             </dl>
 
-            {hasSelection && (
-              <div
-                className="mt-4 flex gap-2 rounded-card border border-forest-green/15 bg-sage/50 p-3 text-xs leading-5 text-ink"
-                role="note"
-              >
-                <Info aria-hidden="true" className="mt-0.5 shrink-0 text-forest-green" size={14} />
-                <p>
-                  You are cooking for {flow.servings}{' '}
-                  {flow.servings === 1 ? 'person' : 'people'}. Quantities are
-                  shown as written in the original recipe
-                  {yieldLabel ? ` (${yieldLabel})` : ''} and are not adjusted
-                  for your serving size.
-                </p>
-              </div>
-            )}
+            <PortionEstimateNote
+              household={flow.household}
+              onChangeHousehold={flow.setHousehold}
+              scale={portionScale}
+              yieldLabel={yieldLabel}
+            />
           </section>
         </div>
 
@@ -406,6 +400,7 @@ export function RecipeDetailsScreen() {
                 <ApiRecipeIngredientList
                   ingredients={recipe.ingredients}
                   onSelectIngredient={(line) => setOpenIngredientId(line.id)}
+                  portionScale={portionScale}
                   userIngredients={flow.ingredients}
                 />
               </>

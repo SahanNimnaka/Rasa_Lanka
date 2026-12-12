@@ -127,8 +127,8 @@ describe('Screens 11–15 cooking flow', () => {
       await screen.findByRole('heading', { name: 'Serving Size' }),
     ).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Increase servings' }))
-    expect(screen.getByTestId('serving-count')).toHaveTextContent('3')
+    await user.click(screen.getByRole('button', { name: 'More kids' }))
+    expect(screen.getByTestId('household-summary')).toHaveTextContent('3 people')
 
     await user.click(screen.getByRole('button', { name: 'Find Recipes' }))
     expect(
@@ -140,17 +140,20 @@ describe('Screens 11–15 cooking flow', () => {
     expect(
       await screen.findByRole('button', { name: 'Start Cooking' }),
     ).toBeInTheDocument()
-    // The customer's amount is shown next to the recipe's original amount,
-    // which is never scaled to the chosen servings.
+    // The customer's amount is shown next to an estimate for the household
+    // (2 adults + 1 kid = 2.77 adult portions of a recipe for 4), and the
+    // recipe's original amount stays visible.
     expect(screen.getByText('You have: 250 g')).toBeInTheDocument()
-    expect(screen.getByText('200 g')).toBeInTheDocument()
-    expect(screen.getByText(/You are cooking for 3 people/)).toBeInTheDocument()
+    expect(screen.getByText('140 g')).toHaveTextContent('≈ About 140 g')
+    expect(screen.getByText('Recipe: 200 g')).toBeInTheDocument()
+    expect(screen.getByText(/Amounts estimated for 2 adults, 1 kid/)).toBeInTheDocument()
 
     const storedFlow = JSON.parse(
       sessionStorage.getItem(COOKING_FLOW_STORAGE_KEY) ?? '{}',
     ) as {
       ingredients: Array<{ id: string; quantity: string; unit: string }>
       servings: number
+      household: { adults: number; kids: number; smallKids: number; elderly: number }
     }
     expect(storedFlow.ingredients).toHaveLength(1)
     expect(storedFlow.ingredients[0]).toMatchObject({
@@ -159,6 +162,7 @@ describe('Screens 11–15 cooking flow', () => {
       unit: 'g',
     })
     expect(storedFlow.servings).toBe(3)
+    expect(storedFlow.household).toEqual({ adults: 2, kids: 1, smallKids: 0, elderly: 0 })
 
     await user.click(screen.getByRole('button', { name: 'Start Cooking' }))
     expect(
@@ -171,7 +175,7 @@ describe('Screens 11–15 cooking flow', () => {
     expect(
       await screen.findByRole('button', { name: /Start Cooking|Resume Cooking/ }),
     ).toBeInTheDocument()
-    expect(screen.getByText(/You are cooking for 3 people/)).toBeInTheDocument()
+    expect(screen.getByText(/Amounts estimated for 2 adults, 1 kid/)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'History forward' }))
     expect(

@@ -36,42 +36,42 @@ describe('ServingSizeScreen', () => {
     sessionStorage.clear()
   })
 
-  it('defaults to two servings and supports plus/minus controls with a lower bound', async () => {
+  it('defaults to two adults and steps each age group with a lower bound', async () => {
     const user = userEvent.setup()
     renderScreen()
 
     expect(
       screen.getByRole('heading', { name: 'Serving Size' }),
     ).toBeInTheDocument()
-    expect(screen.getByTestId('serving-count')).toHaveTextContent('2')
+    expect(screen.getByTestId('household-count-adults')).toHaveTextContent('2')
+    expect(screen.getByTestId('household-summary')).toHaveTextContent(
+      '2 people · about 2 adult portions',
+    )
 
-    await user.click(screen.getByRole('button', { name: 'Increase servings' }))
-    expect(screen.getByTestId('serving-count')).toHaveTextContent('3')
-
-    await user.click(screen.getByRole('button', { name: 'Decrease servings' }))
-    expect(screen.getByTestId('serving-count')).toHaveTextContent('2')
-
-    await user.click(screen.getByRole('button', { name: 'Decrease servings' }))
-    expect(screen.getByTestId('serving-count')).toHaveTextContent('1')
+    await user.click(screen.getByRole('button', { name: 'Fewer adults & teens' }))
+    expect(screen.getByTestId('household-count-adults')).toHaveTextContent('1')
+    // At least one person is always being cooked for.
     expect(
-      screen.getByRole('button', { name: 'Decrease servings' }),
+      screen.getByRole('button', { name: 'Fewer adults & teens' }),
     ).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Fewer kids' })).toBeDisabled()
   })
 
-  it('supports quick selection including 6+ and preserves the value on navigation', async () => {
+  it('counts children and older adults as smaller portions and passes the head count on', async () => {
     const user = userEvent.setup()
     renderScreen()
 
-    await user.click(
-      screen.getByRole('button', { name: 'Select 6 or more servings' }),
-    )
+    await user.click(screen.getByRole('button', { name: 'More kids' }))
+    await user.click(screen.getByRole('button', { name: 'More small kids' }))
+    await user.click(screen.getByRole('button', { name: 'More elderly' }))
 
-    expect(screen.getByTestId('serving-count')).toHaveTextContent('6')
-    expect(
-      screen.getByRole('button', { name: 'Select 6 or more servings' }),
-    ).toHaveAttribute('aria-pressed', 'true')
+    // 2 x 1.00 + 0.77 + 0.46 + 0.80 = 4.03 adult portions
+    expect(screen.getByTestId('household-summary')).toHaveTextContent(
+      '5 people · about 4 adult portions',
+    )
+    expect(screen.getByText(/not been reviewed by a nutritionist/)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Find Recipes' }))
-    expect(screen.getByTestId('received-servings')).toHaveTextContent('6')
+    expect(screen.getByTestId('received-servings')).toHaveTextContent('5')
   })
 })

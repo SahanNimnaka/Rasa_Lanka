@@ -18,6 +18,7 @@ import { useNavigateBack } from '../../hooks/useNavigateBack'
 import { useSessionIdSet } from '../../hooks/useSessionIdSet'
 import type { RecipeTab } from '../../types/recipe'
 import { cookingSteps } from '../../utils/cookingRecipe'
+import { recipePortionScale } from '../../utils/portionScaling'
 
 export const COOKING_CHECKLIST_KEY_PREFIX = 'rasalanka.cooking-checklist.'
 
@@ -200,13 +201,14 @@ export function CookingInstructionsScreen() {
           {activeTab === 'ingredients' && (
             <>
               <p className="mb-3 text-xs text-muted">
-                Tap an ingredient to tick it off. Amounts are from the original
-                recipe and are not scaled.
+                Tap an ingredient to tick it off. Amounts marked ≈ are estimated
+                for your household; the recipe's own amount is shown below each.
               </p>
               <ApiRecipeIngredientList
                 checkedIds={checklist.ids}
                 ingredients={recipe.ingredients}
                 onToggleChecked={checklist.toggle}
+                portionScale={recipePortionScale(recipe, flow.household)}
                 userIngredients={flow.ingredients}
               />
             </>

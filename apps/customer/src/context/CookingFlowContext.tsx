@@ -11,6 +11,12 @@ import {
   withDefaultQuantity,
 } from '../services/quantityService'
 import { parseApiId } from '../services/queries/queryKeys'
+import {
+  clampHousehold,
+  householdFromServings,
+  householdSize,
+  type Household,
+} from '../services/servingService'
 import type {
   IngredientQuantity,
   IngredientWithQuantity,
@@ -159,9 +165,20 @@ export function CookingFlowProvider({ children }: { children: ReactNode }) {
   )
 
   const setServings = useCallback((servings: number) => {
+    const household = householdFromServings(clampServings(servings))
     setState((current) => ({
       ...current,
-      servings: clampServings(servings),
+      household,
+      servings: householdSize(household),
+    }))
+  }, [])
+
+  const setHousehold = useCallback((next: Household) => {
+    const household = clampHousehold(next)
+    setState((current) => ({
+      ...current,
+      household,
+      servings: householdSize(household),
     }))
   }, [])
 
@@ -188,6 +205,7 @@ export function CookingFlowProvider({ children }: { children: ReactNode }) {
       setIngredients,
       updateIngredientQuantity,
       setServings,
+      setHousehold,
       selectRecipe,
       setStepIndex,
     }),
@@ -196,6 +214,7 @@ export function CookingFlowProvider({ children }: { children: ReactNode }) {
       setIngredients,
       updateIngredientQuantity,
       setServings,
+      setHousehold,
       selectRecipe,
       setStepIndex,
     ],

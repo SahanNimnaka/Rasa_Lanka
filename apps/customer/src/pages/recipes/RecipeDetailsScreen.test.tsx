@@ -62,7 +62,7 @@ function renderDetails(path = '/recipes/11', auth = {}) {
 }
 
 describe('RecipeDetailsScreen', () => {
-  it('renders the real recipe contract without scaling or invented data', async () => {
+  it('renders the real recipe contract with estimated amounts beside the original', async () => {
     serveRecipe()
     renderDetails()
 
@@ -79,10 +79,17 @@ describe('RecipeDetailsScreen', () => {
 
     const list = screen.getByRole('list', { name: 'Recipe ingredients' })
     expect(within(list).getByText('Red lentils')).toBeInTheDocument()
-    expect(within(list).getByText('200 g')).toBeInTheDocument()
+    // Default household: 2 adults, so a recipe for 4 is halved.
+    expect(within(list).getByText('100 g')).toHaveTextContent('≈ About 100 g')
+    expect(within(list).getByText('Recipe: 200 g')).toBeInTheDocument()
     expect(within(list).getByText('Catalogue: Red lentils (masoor dhal)')).toBeInTheDocument()
     expect(within(list).getByText('washed')).toBeInTheDocument()
+    // Unparsed amounts are never scaled.
     expect(within(list).getByText('1 cup')).toBeInTheDocument()
+    expect(within(list).getByText('As written')).toBeInTheDocument()
+    expect(screen.getByTestId('portion-estimate-note')).toHaveTextContent(
+      'Amounts estimated for 2 adults, about 2 adult portions. Original recipe: Serves 4.',
+    )
 
     expect(screen.getByText('Family recipe book')).toBeInTheDocument()
     expect(screen.queryByText(/rating|reviews|popular/i)).not.toBeInTheDocument()
@@ -114,7 +121,7 @@ describe('RecipeDetailsScreen', () => {
     ).toBeInTheDocument()
   })
 
-  it('compares the recipe with the customer ingredients without changing quantities', async () => {
+  it('compares the recipe with the customer ingredients and scales for the head count', async () => {
     seedCookingFlow({ ingredients: [selectedIngredient()], servings: 6 })
     serveRecipe()
     renderDetails()
@@ -123,8 +130,39 @@ describe('RecipeDetailsScreen', () => {
       await screen.findByText('You have 1 of 2 listed ingredients.'),
     ).toBeInTheDocument()
     expect(screen.getByText('You have: 250 g')).toBeInTheDocument()
-    expect(screen.getByRole('note')).toHaveTextContent(
-      'You are cooking for 6 people. Quantities are shown as written in the original recipe (Serves 4) and are not adjusted',
+    expect(screen.getByTestId('portion-estimate-note')).toHaveTextContent(
+      'Amounts estimated for 6 adults, about 6 adult portions. Original recipe: Serves 4.',
+    )
+    expect(screen.getByText('300 g')).toHaveTextContent('≈ About 300 g')
+    expect(screen.getByText('Recipe: 200 g')).toBeInTheDocument()
+  })
+
+  it('lets the cook change the household by age and re-estimates the amounts', async () => {
+    serveRecipe()
+    const user = userEvent.setup()
+    renderDetails()
+
+    await user.click(
+      await screen.findByRole('button', { name: /Change who you.re cooking for/ }),
+    )
+    await user.click(screen.getByRole('button', { name: 'More small kids' }))
+    await user.click(screen.getByRole('button', { name: 'More kids' }))
+    await user.click(screen.getByRole('button', { name: 'Update amounts' }))
+
+    // 2 adults + 1 kid (0.77) + 1 small kid (0.46) = 3.23 adult portions.
+    const note = screen.getByTestId('portion-estimate-note')
+    expect(note).toHaveTextContent('Amounts estimated for 2 adults, 1 kid, 1 small kid, about 3.2 adult portions.')
+    expect(note).toHaveTextContent('Consider using less chilli and pepper.')
+    expect(note).toHaveTextContent('have not been reviewed by a nutritionist')
+    expect(screen.getByText('160 g')).toHaveTextContent('≈ About 160 g')
+  })
+
+  it('shows amounts as written when the recipe has no serving count', async () => {
+    serveRecipe({ ...recipeDetailDto, base_servings: null, servings_label: null, yield_basis: null })
+    renderDetails()
+
+    expect(await screen.findByTestId('portion-estimate-note')).toHaveTextContent(
+      'This recipe does not say how many it serves, so amounts are shown as written',
     )
     expect(screen.getByText('200 g')).toBeInTheDocument()
   })
