@@ -76,9 +76,12 @@ export async function requestCameraStream(
     throw new CameraAccessError('unsupported')
   }
 
+  // Ask for HD where the camera supports it ("ideal" never fails); the default
+  // 640x480 stream gives the recognition model too little detail.
+  const resolution: MediaTrackConstraints = { width: { ideal: 1280 }, height: { ideal: 720 } }
   const video: MediaTrackConstraints = request.deviceId
-    ? { deviceId: { exact: request.deviceId } }
-    : { facingMode: request.facingMode ?? 'environment' }
+    ? { deviceId: { exact: request.deviceId }, ...resolution }
+    : { facingMode: request.facingMode ?? 'environment', ...resolution }
 
   try {
     return await getMediaDevices()!.getUserMedia({ audio: false, video })

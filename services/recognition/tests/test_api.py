@@ -81,3 +81,28 @@ def test_missing_model_reports_503(monkeypatch, tmp_path):
     assert post(c).status_code == 503
     assert c.get("/health").json()["status"] == "unavailable"
     main.set_recognizer(None)
+
+
+def test_class_threshold_below_floor_is_not_dropped():
+    # parippu's threshold (0.06) is below UNCERTAIN_FLOOR; its detections must still count,
+    # while other classes keep the normal floor.
+    dets = [Detection("parippu", 0.08, [0.2, 0.2, 0.6, 0.6]), Detection("potato", 0.10, [0.6, 0.6, 0.8, 0.8])]
+    main.set_recognizer(IngredientRecognizer(FakeDetector(dets), THRESHOLDS, "test-model"))
+    try:
+        body = post(TestClient(main.app)).json()
+        assert body["ingredients"] == [{"label": "parippu", "confidence": 0.08}]
+        assert body["uncertain"] == []
+    finally:
+        main.set_recognizer(None)
+
+
+def test_load_thresholds_accepts_flat_and_nested(tmp_path):
+    from app.predictor import load_thresholds
+
+    flat = tmp_path / "flat.json"
+    flat.write_text('{"brinjal": 0.3}')
+    nested = tmp_path / "nested.json"
+    nested.write_text('{"model": "m", "imgsz": 640, "thresholds": {"brinjal": 0.44}}')
+    assert load_thresholds(flat) == {"brinjal": 0.3}
+    assert load_thresholds(nested) == {"brinjal": 0.44}
+    assert load_thresholds(tmp_path / "missing.json") == {}

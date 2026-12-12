@@ -16,6 +16,20 @@ from typing import Any, Protocol
 UNCERTAIN_FLOOR = 0.15
 
 
+def load_thresholds(path: Path | None) -> dict[str, float]:
+    """Accepts a flat {label: threshold} file or {"thresholds": {...}, ...} with metadata."""
+    if not path or not path.exists():
+        return {}
+    data = json.loads(path.read_text())
+    data = data.get("thresholds", data) if isinstance(data, dict) else {}
+    return {str(k): float(v) for k, v in data.items() if isinstance(v, (int, float))}
+
+
+def floor_for(thresholds: dict[str, float]) -> float:
+    """Lowest confidence worth keeping: UNCERTAIN_FLOOR, or lower if a class threshold is lower."""
+    return min([UNCERTAIN_FLOOR, *thresholds.values()])
+
+
 @dataclass
 class Detection:
     label: str
@@ -42,12 +56,13 @@ class Detector(Protocol):
 class YoloDetector:
     """Loads Ultralytics weights lazily so the API can start (and report unhealthy) without them."""
 
-    def __init__(self, weights: Path, imgsz: int = 416, device: str = "cpu") -> None:
+    def __init__(self, weights: Path, imgsz: int = 416, device: str = "cpu", conf: float = UNCERTAIN_FLOOR) -> None:
         from ultralytics import YOLO  # imported here so tests do not need torch
 
         self._model = YOLO(str(weights))
         self._imgsz = imgsz
         self._device = device
+        self._conf = conf
         self.labels = [self._model.names[i] for i in sorted(self._model.names)]
 
     def detect(self, image_bytes: bytes) -> list[Detection]:
@@ -56,7 +71,7 @@ class YoloDetector:
         from PIL import Image, ImageOps
 
         image = ImageOps.exif_transpose(Image.open(io.BytesIO(image_bytes))).convert("RGB")
-        result = self._model.predict(image, imgsz=self._imgsz, conf=UNCERTAIN_FLOOR, device=self._device, verbose=False)[0]
+        result = self._model.predict(image, imgsz=self._imgsz, conf=self._conf, device=self._device, verbose=False)[0]
         return [
             Detection(self._model.names[int(c)], float(s), [round(float(v), 4) for v in b])
             for c, s, b in zip(result.boxes.cls.tolist(), result.boxes.conf.tolist(), result.boxes.xyxyn.tolist())
@@ -71,12 +86,17 @@ class IngredientRecognizer:
 
     @classmethod
     def from_files(cls, weights: Path, thresholds_path: Path | None, model_version: str, imgsz: int = 416) -> "IngredientRecognizer":
-        thresholds = json.loads(thresholds_path.read_text()) if thresholds_path and thresholds_path.exists() else {}
-        return cls(YoloDetector(weights, imgsz=imgsz), thresholds, model_version)
+        thresholds = load_thresholds(thresholds_path)
+        detector = YoloDetector(weights, imgsz=imgsz, conf=floor_for(thresholds))
+        return cls(detector, thresholds, model_version)
 
     def recognize(self, image_bytes: bytes) -> Recognition:
         start = time.perf_counter()
-        detections = [d for d in self.detector.detect(image_bytes) if d.confidence >= UNCERTAIN_FLOOR]
+        # Per-class floor: UNCERTAIN_FLOOR, lowered only for a class whose own threshold is lower.
+        detections = [
+            d for d in self.detector.detect(image_bytes)
+            if d.confidence >= min(UNCERTAIN_FLOOR, self.thresholds.get(d.label, 0.5))
+        ]
         best: dict[str, float] = {}
         for d in detections:
             best[d.label] = max(best.get(d.label, 0.0), d.confidence)
