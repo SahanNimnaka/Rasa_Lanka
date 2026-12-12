@@ -97,7 +97,7 @@ export function CookingGuidanceScreen() {
   }
 
   return (
-    <MobileScreen aria-labelledby="guidance-title" className="pb-12">
+    <MobileScreen width="narrow" aria-labelledby="guidance-title" className="pb-12">
       <ScreenHeader onBack={goBack} />
 
       <section className="mt-8 lg:mx-auto lg:max-w-3xl">

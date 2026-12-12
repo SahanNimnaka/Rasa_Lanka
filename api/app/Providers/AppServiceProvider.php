@@ -34,6 +34,12 @@ class AppServiceProvider extends ServiceProvider
             fn ($notifiable, string $token): string => FrontendUrl::resetPassword($token, $notifiable->getEmailForPasswordReset())
         );
 
+        RateLimiter::for('ingredient.recognition', function ($request) {
+            return [
+                Limit::perMinute(10)->by($request->ip()),
+            ];
+        });
+
         RateLimiter::for('admin.login', function ($request) {
             return [
                 Limit::perMinute(10)->by($request->ip()),

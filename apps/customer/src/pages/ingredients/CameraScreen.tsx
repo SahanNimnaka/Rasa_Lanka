@@ -324,6 +324,9 @@ export function CameraScreen() {
         </div>
 
         <div className="pointer-events-none absolute inset-x-8 top-[22%] z-10 h-[260px] rounded-[28px] border-2 border-dashed border-white/85">
+          <p className="absolute inset-x-3 top-3 text-center text-xs font-medium text-white/90 [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]">
+            Raw ingredients in good light work best
+          </p>
           <p className="absolute inset-x-3 bottom-4 text-center text-sm font-semibold text-white">
             Position ingredients
             <br />

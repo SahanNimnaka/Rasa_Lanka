@@ -10,7 +10,15 @@ describe('mapIngredient', () => {
       name: 'Red lentils (masoor dhal)',
       description: null,
       status: 'active',
+      imageUrl: null,
     })
+  })
+
+  it('keeps the photo address an admin uploaded', () => {
+    expect(
+      mapIngredient({ ...ingredientDto, image_url: 'http://localhost:8000/api/v1/media/catalog-images/ingredient/81-a.png' })
+        .imageUrl,
+    ).toBe('http://localhost:8000/api/v1/media/catalog-images/ingredient/81-a.png')
   })
 
   it('falls back when the canonical name is blank', () => {

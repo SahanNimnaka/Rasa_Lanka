@@ -101,9 +101,9 @@ export function ResetPasswordScreen() {
 
   if (!token) {
     return (
-      <MobileScreen aria-labelledby="reset-password-title">
+      <MobileScreen width="narrow" aria-labelledby="reset-password-title">
         <ScreenHeader className="pt-[52px]" onBack={goBack} showBackLabel />
-        <section className="mt-7 lg:mx-auto lg:max-w-2xl">
+        <section className="mt-7 md:mx-auto md:mt-6 md:max-w-xl md:rounded-[24px] md:border md:border-light-border md:bg-white md:p-10 md:shadow-card">
           <h1 className="text-[2rem] font-semibold" id="reset-password-title">
             Reset link incomplete
           </h1>
@@ -124,10 +124,10 @@ export function ResetPasswordScreen() {
   }
 
   return (
-    <MobileScreen aria-labelledby="reset-password-title">
+    <MobileScreen width="narrow" aria-labelledby="reset-password-title">
       <ScreenHeader className="pt-[52px]" onBack={goBack} showBackLabel />
 
-      <section className="mt-7 lg:mx-auto lg:max-w-2xl">
+      <section className="mt-7 md:mx-auto md:mt-6 md:max-w-xl md:rounded-[24px] md:border md:border-light-border md:bg-white md:p-10 md:shadow-card">
         <h1 className="text-[2rem] font-semibold" id="reset-password-title">
           Choose a New Password
         </h1>

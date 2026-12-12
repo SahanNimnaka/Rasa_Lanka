@@ -85,7 +85,7 @@ describe('recipe mappers', () => {
   it('maps categories', () => {
     expect(
       mapRecipeCategory({ id: 1, slug: 'brinjal', name: 'Brinjal', description: null, sort_order: 1 }),
-    ).toEqual({ id: '1', slug: 'brinjal', name: 'Brinjal', description: null, sortOrder: 1 })
+    ).toEqual({ id: '1', slug: 'brinjal', name: 'Brinjal', description: null, sortOrder: 1, imageUrl: null })
   })
 })
 

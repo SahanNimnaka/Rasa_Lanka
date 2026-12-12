@@ -43,12 +43,19 @@ class SettingsController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $settings = Setting::allNonSensitive();
+        $defaults = array_map(fn (array $definition) => $definition['default'] ?? null, self::ALLOWED_SETTINGS);
+        $settings = array_merge($defaults, Setting::allNonSensitive());
 
         return response()->json([
             'success' => true,
             'data' => $settings,
-            'meta' => ['api_version' => 'v1'],
+            'meta' => [
+                'api_version' => 'v1',
+                'definitions' => array_map(fn (array $definition) => [
+                    'type' => $definition['type'],
+                    'description' => $definition['description'],
+                ], self::ALLOWED_SETTINGS),
+            ],
         ]);
     }
 

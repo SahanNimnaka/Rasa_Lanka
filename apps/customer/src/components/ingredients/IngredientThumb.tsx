@@ -5,6 +5,8 @@ import { cn } from '../../utils/cn'
 export interface IngredientThumbProps {
   /** Ingredient wording; the first name with a matching photo is used. */
   names: Array<string | null | undefined>
+  /** Catalogue photo uploaded by an admin; wins over the built-in photos. */
+  src?: string | null
   size?: 'sm' | 'md' | 'lg'
   className?: string
 }
@@ -20,8 +22,8 @@ const SIZES = {
  * the name next to it already says what it is. Ingredients without a
  * suitable photo get a neutral sprout mark.
  */
-export function IngredientThumb({ className, names, size = 'md' }: IngredientThumbProps) {
-  const image = ingredientImageFor(...names)
+export function IngredientThumb({ className, names, size = 'md', src }: IngredientThumbProps) {
+  const image = src || ingredientImageFor(...names)
 
   return (
     <span

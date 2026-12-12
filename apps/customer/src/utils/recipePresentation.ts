@@ -2,10 +2,11 @@ import type { RecipeSummaryViewModel } from '../services/mappers/recipeMappers'
 
 /**
  * Credited Wikimedia Commons photographs (see `public/images/recipes/CREDITS.md`).
- * The customer API does not publish recipe media yet, so a representative
- * photo of the dish type is chosen from the recipe name. Exact names win;
- * then the first matching rule. Dishes with no faithful photo (devilled
- * dishes, salads, sambols) get none rather than a picture of something else.
+ * They are only a fallback: a cover photo uploaded by an admin always wins
+ * (see `recipeImage`). Otherwise a representative photo of the dish type is
+ * chosen from the recipe name: exact names win, then the first matching rule.
+ * Dishes with no faithful photo (devilled dishes, salads, sambols) get none
+ * rather than a picture of something else.
  */
 const RECIPE_IMAGES: Record<string, string> = {
   'dhal curry': '/images/recipes/dhal-curry.jpg',
@@ -54,6 +55,16 @@ const CATEGORY_IMAGES: Record<string, string> = {
 
 export function categoryImageFor(slug: string | null | undefined): string | null {
   return slug ? (CATEGORY_IMAGES[slug.trim().toLowerCase()] ?? null) : null
+}
+
+/** Admin-uploaded cover photo, else a bundled photo, else null (placeholder). */
+export function recipeImage(
+  recipe: { imageUrl?: string | null; name?: string | null } | null | undefined,
+): string | null {
+  if (!recipe) {
+    return null
+  }
+  return recipe.imageUrl || recipeImageForName(recipe.name)
 }
 
 export function recipeDurationLabel(

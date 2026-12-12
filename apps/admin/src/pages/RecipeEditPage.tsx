@@ -7,8 +7,11 @@ import { Input } from '../components/ui/Input'
 import { Button } from '../components/ui/Button'
 import { LoadingIndicator } from '../components/ui/LoadingIndicator'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
-import type { RecipeFormInput } from '../types/admin'
+import type { Recipe, RecipeFormInput } from '../types/admin'
+import { CategorySelect } from '../components/CategorySelect'
+import { InstructionsEditor } from '../components/InstructionsEditor'
 import { PUBLICATION_STATUS_OPTIONS, QUANTITY_KIND_OPTIONS } from '../types/admin'
+import { BACKEND_URL, toFormErrors } from '../services/api'
 
 const DEFAULT_INGREDIENT: RecipeFormInput['ingredients'][number] = {
   ingredient_id: null,
@@ -31,17 +34,6 @@ export function RecipeEditPage() {
   const { id } = useParams<{ id: string }>()
   const recipeId = parseInt(id!, 10)
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
-
-  const [errors, setErrors] = useState<Record<string, string>>({})
-  const [isLoading, setIsLoading] = useState(false)
-  const [openDeleteDialog, setOpenDeleteDialog] = useState<{ index: number } | null>(null)
-  const [deleteMediaId, setDeleteMediaId] = useState<number | null>(null)
-  const [uploadingImage, setUploadingImage] = useState(false)
-  const [imageFile, setImageFile] = useState<File | null>(null)
-  const [videoUrl, setVideoUrl] = useState('')
-  const [videoTitle, setVideoTitle] = useState('')
-  const [videoDescription, setVideoDescription] = useState('')
 
   const { data: recipeData, isLoading: recipeLoading, error: recipeError } = useQuery({
     queryKey: ['recipe', recipeId],
@@ -50,6 +42,45 @@ export function RecipeEditPage() {
   })
 
   const recipe = recipeData?.data
+
+  if (recipeLoading || (!recipe && !recipeError)) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px]">
+        <LoadingIndicator label="Loading recipe..." />
+      </div>
+    )
+  }
+
+  if (recipeError || !recipe) {
+    return (
+      <Card className="text-center py-10">
+        <p className="text-destructive">Recipe not found.</p>
+        <Button variant="secondary" onClick={() => navigate('/recipes')}>
+          Back to Recipes
+        </Button>
+      </Card>
+    )
+  }
+
+  // Keyed by id so the form state starts from the loaded recipe.
+  return <RecipeEditForm key={recipe.id} recipe={recipe} />
+}
+
+function RecipeEditForm({ recipe }: { recipe: Recipe }) {
+  const recipeId = recipe.id
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [isLoading, setIsLoading] = useState(false)
+  const [openDeleteDialog, setOpenDeleteDialog] = useState<{ index: number } | null>(null)
+  const [deleteMediaId, setDeleteMediaId] = useState<number | null>(null)
+  const [uploadingImage, setUploadingImage] = useState(false)
+  const [imageFile, setImageFile] = useState<File | null>(null)
+  const [imageInputKey, setImageInputKey] = useState(0)
+  const [videoUrl, setVideoUrl] = useState('')
+  const [videoTitle, setVideoTitle] = useState('')
+  const [videoDescription, setVideoDescription] = useState('')
 
   const mediaQuery = useQuery({
     queryKey: ['recipe-media', recipeId],
@@ -61,19 +92,18 @@ export function RecipeEditPage() {
   const images = media.filter((m) => m.media_type === 'image')
   const videos = media.filter((m) => m.media_type === 'video')
 
-  const [sourceTitle, setSourceTitle] = useState(recipe?.source_title ?? '')
-  const [sourceCategoryLabel, setSourceCategoryLabel] = useState(recipe?.source_category_label ?? '')
-  const [categoryId, setCategoryId] = useState<number | null>(recipe?.category?.id ?? null)
-  const [displayTitle, setDisplayTitle] = useState(recipe?.display_title ?? '')
-  const [originLabel, setOriginLabel] = useState(recipe?.origin_label ?? '')
-  const [sourceDescription, setSourceDescription] = useState('')
-  const [displayDescription, setDisplayDescription] = useState('')
-  const [baseServings, setBaseServings] = useState<number | null>(recipe?.base_servings ?? null)
-  const [yieldBasis, setYieldBasis] = useState<string | null>(recipe?.yield_basis ?? null)
-  const [validationStatus, setValidationStatus] = useState<string | null>(recipe?.validation_status ?? null)
-  const [publicationStatus, setPublicationStatus] = useState<string | null>(recipe?.publication_status ?? null)
+  const [sourceTitle, setSourceTitle] = useState(recipe.source_title ?? '')
+  const [sourceCategoryLabel, setSourceCategoryLabel] = useState(recipe.source_category_label ?? '')
+  const [categoryId, setCategoryId] = useState<number | null>(recipe.category?.id ?? null)
+  const [displayTitle, setDisplayTitle] = useState(recipe.display_title ?? '')
+  const [originLabel, setOriginLabel] = useState(recipe.origin_label ?? '')
+  const [sourceDescription, setSourceDescription] = useState(recipe.source_description ?? '')
+  const [displayDescription, setDisplayDescription] = useState(recipe.display_description ?? '')
+  const [baseServings, setBaseServings] = useState<number | null>(recipe.base_servings ?? null)
+  const [yieldBasis, setYieldBasis] = useState<string | null>(recipe.yield_basis ?? null)
+  const [publicationStatus, setPublicationStatus] = useState<string | null>(recipe.publication_status ?? null)
   const [ingredients, setIngredients] = useState<RecipeFormInput['ingredients']>(
-    recipe?.ingredients.map((ing) => ({
+    recipe.ingredients.map((ing) => ({
       ingredient_id: ing.ingredient_id,
       source_order: ing.source_order,
       source_ingredient_name: ing.source_ingredient_name,
@@ -92,7 +122,19 @@ export function RecipeEditPage() {
   )
 
   const updateMutation = useMutation({
-    mutationFn: (payload: RecipeFormInput) => recipeService.update(recipeId, payload),
+    mutationFn: async (payload: RecipeFormInput) => {
+      const updated = await recipeService.update(recipeId, payload)
+      // Status changes go through the publish/unpublish/archive endpoints.
+      if (publicationStatus && publicationStatus !== recipe.publication_status) {
+        if (publicationStatus === 'published') return recipeService.publish(recipeId)
+        if (publicationStatus === 'unpublished') return recipeService.unpublish(recipeId)
+        if (publicationStatus === 'archived') {
+          await recipeService.archive(recipeId)
+          return recipeService.get(recipeId)
+        }
+      }
+      return updated
+    },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['recipes'] })
       queryClient.invalidateQueries({ queryKey: ['recipe', recipeId] })
@@ -103,14 +145,13 @@ export function RecipeEditPage() {
   const uploadImageMutation = useMutation({
     mutationFn: async () => {
       if (!imageFile) throw new Error('No image selected')
-      return recipeMediaService.uploadImage(recipeId, imageFile, {
-        title: videoTitle || undefined,
-        description: videoDescription || undefined,
-      })
+      return recipeMediaService.uploadImage(recipeId, imageFile, {})
     },
     onSuccess: () => {
       mediaQuery.refetch()
+      queryClient.invalidateQueries({ queryKey: ['recipes'] })
       setImageFile(null)
+      setImageInputKey((key) => key + 1)
       setUploadingImage(false)
     },
   })
@@ -185,21 +226,18 @@ export function RecipeEditPage() {
         display_description: displayDescription || undefined,
         base_servings: baseServings,
         yield_basis: yieldBasis,
-        validation_status: validationStatus,
-        publication_status: publicationStatus,
-        ingredients: ingredients.map((ing, idx) => ({
+        ingredients: ingredients
+          // Blank rows (no name, no linked ingredient) are left out.
+          .filter((ing) => (ing.source_ingredient_name ?? '').trim() !== '' || ing.ingredient_id !== null)
+          .map((ing, idx) => ({
           ...ing,
           source_order: ing.source_order ?? idx + 1,
         })),
       }
 
       await updateMutation.mutateAsync(payload)
-    } catch (err: any) {
-      if (err?.errors) {
-        setErrors(err.errors)
-      } else {
-        setErrors({ _form: err?.message || 'Failed to update recipe.' })
-      }
+    } catch (err) {
+      setErrors(toFormErrors(err, 'Failed to update recipe.'))
     } finally {
       setIsLoading(false)
     }
@@ -216,32 +254,37 @@ export function RecipeEditPage() {
     setUploadingImage(true)
     try {
       await uploadImageMutation.mutateAsync()
-    } catch (err: any) {
-      setErrors((prev) => ({ ...prev, _form: err?.message || 'Failed to upload image.' }))
+    } catch (err) {
+      setErrors((prev) => ({ ...prev, ...toFormErrors(err, 'Failed to upload image.') }))
     } finally {
       setUploadingImage(false)
     }
   }
 
-  const handleAddVideo = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const handleAddVideo = async () => {
+    if (!videoUrl.trim()) {
+      setErrors((prev) => ({ ...prev, video_url: 'Enter a video URL.' }))
+      return
+    }
     try {
       await addVideoMutation.mutateAsync()
-    } catch (err: any) {
-      setErrors((prev) => ({ ...prev, _form: err?.message || 'Failed to add video.' }))
+    } catch (err) {
+      setErrors((prev) => ({ ...prev, ...toFormErrors(err, 'Failed to add video.') }))
     }
+  }
+
+  const makeCover = async (id: number) => {
+    const order = [id, ...images.map((m) => m.id).filter((other) => other !== id)]
+    await recipeMediaService.reorder(
+      recipeId,
+      order.map((mediaId, index) => ({ id: mediaId, sort_order: index })),
+    )
+    await mediaQuery.refetch()
+    queryClient.invalidateQueries({ queryKey: ['recipes'] })
   }
 
   const handleDeleteMedia = (id: number) => {
     setDeleteMediaId(id)
-  }
-
-  if (recipeLoading || (!recipe && !recipeError)) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[400px]">
-        <LoadingIndicator label="Loading recipe..." />
-      </div>
-    )
   }
 
   if (isLoading) {
@@ -249,17 +292,6 @@ export function RecipeEditPage() {
       <div className="flex flex-col items-center justify-center min-h-[400px]">
         <LoadingIndicator label="Saving changes..." />
       </div>
-    )
-  }
-
-  if (recipeError || !recipe) {
-    return (
-      <Card className="text-center py-10">
-        <p className="text-destructive">Recipe not found.</p>
-        <Button variant="secondary" onClick={() => navigate('/recipes')}>
-          Back to Recipes
-        </Button>
-      </Card>
     )
   }
 
@@ -304,13 +336,13 @@ export function RecipeEditPage() {
               error={errors.source_category_label}
               required
             />
-            <Input
-              label="Category ID *"
-              type="number"
-              value={categoryId ?? ''}
-              onChange={(e) => setCategoryId(parseInt(e.target.value) || null)}
+            <CategorySelect
+              value={categoryId}
+              onChange={(id, name) => {
+                setCategoryId(id)
+                if (!sourceCategoryLabel) setSourceCategoryLabel(name)
+              }}
               error={errors.category_id}
-              required
             />
             <Input
               label="Display Title"
@@ -344,24 +376,12 @@ export function RecipeEditPage() {
               <option value="conflicting">Conflicting</option>
             </select>
               <select
-              value={validationStatus ?? ''}
-              onChange={(e) => setValidationStatus(e.target.value || null)}
-              className="flex h-11 w-full rounded-control border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <option value="">Validation Status</option>
-              <option value="unreviewed">Unreviewed</option>
-              <option value="in_review">In Review</option>
-              <option value="validated">Validated</option>
-              <option value="changes_requested">Changes Requested</option>
-              <option value="rejected">Rejected</option>
-            </select>
-              <select
               value={publicationStatus ?? ''}
               onChange={(e) => setPublicationStatus(e.target.value || null)}
               className="flex h-11 w-full rounded-control border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <option value="">Publication Status</option>
-              {PUBLICATION_STATUS_OPTIONS.map((opt) => (
+              {PUBLICATION_STATUS_OPTIONS.filter((opt) => opt.value !== 'draft' || recipe.publication_status === 'draft').map((opt) => (
                 <option key={opt.value} value={opt.value}>{opt.label}</option>
               ))}
             </select>
@@ -468,9 +488,13 @@ export function RecipeEditPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
             <div className="border-2 border-dashed border-light-border rounded-control p-6 text-center hover:border-terracotta/50 transition-colors">
               <label className="block mb-4 text-sm font-medium text-foreground">
-                Upload Recipe Image
+                Upload Recipe Photo
               </label>
+              <p className="mb-3 text-xs text-muted">
+                The first photo is the cover customers see. JPG, PNG, WebP or GIF, up to 5 MB.
+              </p>
               <input
+                key={imageInputKey}
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/gif"
                 onChange={handleImageChange}
@@ -494,13 +518,13 @@ export function RecipeEditPage() {
 
             <div className="space-y-4">
               <h3 className="text-sm font-semibold text-foreground">Add Video</h3>
-              <form onSubmit={handleAddVideo} className="space-y-3">
+              <div className="space-y-3">
                 <Input
                   label="Video URL * (YouTube, Vimeo, etc.)"
                   value={videoUrl}
                   onChange={(e) => setVideoUrl(e.target.value)}
                   placeholder="https://www.youtube.com/watch?v=..."
-                  required
+                  error={errors.video_url}
                 />
                 <Input
                   label="Video Title"
@@ -512,10 +536,10 @@ export function RecipeEditPage() {
                   value={videoDescription}
                   onChange={(e) => setVideoDescription(e.target.value)}
                 />
-                <Button variant="secondary" size="sm" type="submit" className="w-auto">
+                <Button variant="secondary" size="sm" onClick={handleAddVideo} className="w-auto">
                   Add Video
                 </Button>
-              </form>
+              </div>
             </div>
           </div>
 
@@ -523,14 +547,19 @@ export function RecipeEditPage() {
             <div className="space-y-4">
               <h3 className="text-sm font-semibold text-foreground">Existing Media</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {images.map((img) => (
+                {images.map((img, index) => (
                   <div
                     key={img.id}
-                    className="border border-light-border rounded-control p-4 bg-background"
+                    className="relative border border-light-border rounded-control p-4 bg-background"
                   >
+                    {index === 0 && (
+                      <span className="absolute left-6 top-6 rounded-full bg-leaf px-2 py-0.5 text-xs font-semibold text-white shadow">
+                        Cover photo
+                      </span>
+                    )}
                     {img.storage_key ? (
                       <img
-                        src={`${(import.meta as any).env?.VITE_API_URL || 'http://localhost:8000'}/storage/${img.storage_key}`}
+                        src={img.url ?? `${BACKEND_URL}/api/v1/media/${img.storage_key}`}
                         alt={img.alt_text || img.title || 'Recipe image'}
                         className="w-full h-32 object-cover rounded-control mb-3"
                         loading="lazy"
@@ -541,26 +570,24 @@ export function RecipeEditPage() {
                       </div>
                     )}
                     <Input
-                      label="Title"
-                      value={img.title ?? ''}
-                      onChange={(e) =>
-                        updateMediaMutation.mutateAsync({
-                          mediaId: img.id,
-                          payload: { title: e.target.value },
-                        })
-                      }
-                    />
-                    <Input
-                      label="Alt Text"
-                      value={img.alt_text ?? ''}
-                      onChange={(e) =>
-                        updateMediaMutation.mutateAsync({
-                          mediaId: img.id,
-                          payload: { alt_text: e.target.value },
-                        })
-                      }
+                      defaultValue={img.alt_text ?? ''}
+                      id={`alt-${img.id}`}
+                      label="Photo description (for screen readers)"
+                      onBlur={(e) => {
+                        if (e.target.value !== (img.alt_text ?? '')) {
+                          void updateMediaMutation.mutateAsync({
+                            mediaId: img.id,
+                            payload: { alt_text: e.target.value },
+                          })
+                        }
+                      }}
                     />
                     <div className="flex gap-2">
+                      {index > 0 && (
+                        <Button size="sm" variant="secondary" onClick={() => void makeCover(img.id)}>
+                          Make cover
+                        </Button>
+                      )}
                       <Button
                         variant="danger"
                         size="sm"
@@ -580,24 +607,30 @@ export function RecipeEditPage() {
                       <span className="text-xs text-muted">📹 Video</span>
                     </div>
                     <Input
+                      defaultValue={vid.title ?? ''}
+                      id={`video-title-${vid.id}`}
                       label="Title"
-                      value={vid.title ?? ''}
-                      onChange={(e) =>
-                        updateMediaMutation.mutateAsync({
-                          mediaId: vid.id,
-                          payload: { title: e.target.value },
-                        })
-                      }
+                      onBlur={(e) => {
+                        if (e.target.value !== (vid.title ?? '')) {
+                          void updateMediaMutation.mutateAsync({
+                            mediaId: vid.id,
+                            payload: { title: e.target.value },
+                          })
+                        }
+                      }}
                     />
                     <Input
+                      defaultValue={vid.description ?? ''}
+                      id={`video-description-${vid.id}`}
                       label="Description"
-                      value={vid.description ?? ''}
-                      onChange={(e) =>
-                        updateMediaMutation.mutateAsync({
-                          mediaId: vid.id,
-                          payload: { description: e.target.value },
-                        })
-                      }
+                      onBlur={(e) => {
+                        if (e.target.value !== (vid.description ?? '')) {
+                          void updateMediaMutation.mutateAsync({
+                            mediaId: vid.id,
+                            payload: { description: e.target.value },
+                          })
+                        }
+                      }}
                     />
                     <p className="text-xs text-muted mb-3">
                       {vid.external_url || vid.provider_reference}
@@ -641,6 +674,8 @@ export function RecipeEditPage() {
           </Button>
         </div>
       </form>
+
+      <InstructionsEditor instructions={recipe.instructions} recipeId={recipe.id} />
 
       <ConfirmDialog
         isOpen={!!openDeleteDialog}

@@ -5,6 +5,7 @@ export interface IngredientDto {
   normalized_name: string | null
   description: string | null
   status: string | null
+  image_url?: string | null
 }
 
 /** Query parameters accepted by `IngredientController@index`. */

@@ -36,8 +36,8 @@ export function VerifyEmailLinkScreen() {
   const alreadyVerified = verification.data?.message === 'Email already verified.'
 
   return (
-    <MobileScreen aria-labelledby="verify-link-title">
-      <section className="mt-16 lg:mx-auto lg:max-w-2xl">
+    <MobileScreen width="narrow" aria-labelledby="verify-link-title">
+      <section className="mt-16 md:mx-auto md:mt-6 md:max-w-xl md:rounded-[24px] md:border md:border-light-border md:bg-white md:p-10 md:shadow-card">
         <Card className="text-center">
           {isComplete && verification.isPending ? (
             <>

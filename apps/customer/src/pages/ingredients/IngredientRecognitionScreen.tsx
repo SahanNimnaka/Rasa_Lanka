@@ -117,9 +117,9 @@ export function IngredientRecognitionScreen() {
     <MobileScreen aria-labelledby="recognition-title">
       <ScreenHeader className="pt-[54px]" onBack={goBack} />
 
-      <section className="lg:mx-auto lg:max-w-3xl">
+      <section className="lg:mx-auto lg:max-w-5xl">
         <h1
-          className="font-display text-[1.7rem] leading-tight"
+          className="font-display text-[1.7rem] leading-tight md:text-4xl"
           id="recognition-title"
         >
           Your Ingredients
@@ -171,6 +171,10 @@ export function IngredientRecognitionScreen() {
               </p>
             ) : (
               <div className="mt-3 grid gap-3">
+                <p className="text-xs text-muted">
+                  Suggestions from the photo can be wrong. Tick only the ones
+                  you really have.
+                </p>
                 {suggestions.map((suggestion) => {
                   const id = parseApiId(suggestion.ingredientId)
                   return id === null ? (
@@ -180,7 +184,9 @@ export function IngredientRecognitionScreen() {
                     >
                       <span>
                         {suggestion.label}{' '}
-                        <span className="text-xs text-muted">(not in catalogue)</span>
+                        <span className="text-xs text-muted">
+                          (not in catalogue{suggestion.uncertain ? ', not sure' : ''})
+                        </span>
                       </span>
                       <Button
                         onClick={() => {
@@ -195,7 +201,11 @@ export function IngredientRecognitionScreen() {
                     </div>
                   ) : (
                     <IngredientRow
-                      confidenceLabel="Recognition confidence"
+                      confidenceLabel={
+                        suggestion.uncertain
+                          ? 'Not sure, please check'
+                          : 'Recognition confidence'
+                      }
                       ingredient={{
                         id: String(id),
                         name: suggestion.label,
@@ -267,7 +277,7 @@ export function IngredientRecognitionScreen() {
             />
           </div>
 
-          <div aria-busy={catalogueQuery.isFetching} className="mt-4 grid gap-2">
+          <div aria-busy={catalogueQuery.isFetching} className="mt-4 grid gap-2 md:grid-cols-2 md:gap-3">
             {catalogueQuery.isPending ? (
               <LoadingIndicator label="Loading ingredients..." />
             ) : catalogueQuery.isError ? (
@@ -296,6 +306,7 @@ export function IngredientRecognitionScreen() {
                 }
                 return (
                   <IngredientRow
+                    imageUrl={ingredient.imageUrl}
                     ingredient={selection}
                     key={selection.id}
                     onToggle={(_, isSelected) =>
@@ -336,16 +347,23 @@ export function IngredientRecognitionScreen() {
           )}
         </section>
 
-        <Button
-          className="mt-6 h-12 w-full text-sm"
-          disabled={selected.length === 0}
-          onClick={handleConfirm}
-          size="lg"
-        >
-          Confirm &amp; Continue
-        </Button>
+        <div className="md:sticky md:bottom-4 md:z-20 md:mt-6 md:flex md:items-center md:justify-between md:gap-6 md:rounded-card md:border md:border-light-border md:bg-white/95 md:px-5 md:py-3 md:shadow-elevated md:backdrop-blur">
+          <p className="hidden text-sm font-semibold text-forest-green md:block">
+            {selected.length === 0
+              ? 'Nothing selected yet'
+              : `${selected.length} ingredient${selected.length === 1 ? '' : 's'} selected`}
+          </p>
+          <Button
+            className="mt-6 h-12 w-full text-sm md:mt-0 md:w-auto md:px-8"
+            disabled={selected.length === 0}
+            onClick={handleConfirm}
+            size="lg"
+          >
+            Confirm &amp; Continue
+          </Button>
+        </div>
         {selected.length === 0 && (
-          <p className="mt-2 text-center text-xs text-muted">
+          <p className="mt-2 text-center text-xs text-muted md:hidden">
             Select at least one ingredient to continue.
           </p>
         )}

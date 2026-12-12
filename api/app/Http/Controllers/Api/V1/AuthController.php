@@ -38,9 +38,14 @@ class AuthController extends Controller
         $user->email = $data['email'];
         $user->password = $data['password'];
         $user->role = User::ROLE_CUSTOMER;
+        if (! config('security.customer_email_verification_required')) {
+            $user->email_verified_at = now();
+        }
         $user->save();
 
-        $user->sendEmailVerificationNotification();
+        if (config('security.customer_email_verification_required')) {
+            $user->sendEmailVerificationNotification();
+        }
 
         return ApiResponse::item(new UserResource($user->refresh()), 201);
     }
@@ -55,7 +60,7 @@ class AuthController extends Controller
 
         $user = $request->user();
 
-        if (! $user->hasVerifiedEmail()) {
+        if (config('security.customer_email_verification_required') && ! $user->hasVerifiedEmail()) {
             Auth::guard('web')->logout();
 
             if ($request->hasSession()) {

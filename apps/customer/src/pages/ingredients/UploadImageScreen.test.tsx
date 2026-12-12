@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { UploadImageScreen } from './UploadImageScreen'
+import { authService } from '../../services/authService'
 
 function renderUpload() {
   render(
@@ -25,6 +26,16 @@ function imageFile(name: string, type: string, bytes = 8) {
 describe('UploadImageScreen', () => {
   beforeEach(() => {
     window.sessionStorage.clear()
+    // Continue uploads the photo before moving on; no real network in tests.
+    vi.spyOn(authService, 'uploadIngredientImage').mockResolvedValue({
+      id: '1',
+      storageKey: 'ingredient-images/test.jpg',
+      url: '/media/ingredient-images/test.jpg',
+      originalName: 'brinjal.jpg',
+      mimeType: 'image/jpeg',
+      fileSize: 8,
+      expiresAt: '2030-01-01T00:00:00Z',
+    })
   })
 
   it('shows an empty recent images section when no session data exists', () => {
@@ -60,7 +71,8 @@ describe('UploadImageScreen', () => {
     await user.click(
       screen.getByRole('button', { name: 'Continue with Image' }),
     )
-    expect(screen.getByText('Recognition destination')).toBeInTheDocument()
+    expect(await screen.findByText('Recognition destination')).toBeInTheDocument()
+    expect(authService.uploadIngredientImage).toHaveBeenCalledTimes(1)
   })
 
   it('rejects unsupported file types and oversized images', async () => {

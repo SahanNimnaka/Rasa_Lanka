@@ -63,7 +63,7 @@ export function CookingPreferencesScreen() {
   }
 
   return (
-    <MobileScreen aria-labelledby="preferences-title" className="pb-12">
+    <MobileScreen width="narrow" aria-labelledby="preferences-title" className="pb-12">
       <ScreenHeader className="pt-[50px]" onBack={goBack} />
 
       <h1

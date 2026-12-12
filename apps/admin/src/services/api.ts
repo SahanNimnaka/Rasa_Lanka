@@ -1,7 +1,7 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import type { ValidationDetails } from '../types/auth'
 
-const configuredBackendUrl = (import.meta as any).env?.VITE_API_URL?.trim()
+const configuredBackendUrl = import.meta.env.VITE_API_URL?.trim()
 const backendUrl = (configuredBackendUrl || 'http://localhost:8000').replace(
   /\/+$/,
   '',
@@ -125,4 +125,25 @@ export function toApiError(error: unknown): ApiError {
     0,
     'UNKNOWN_ERROR',
   )
+}
+
+/**
+ * Turns an API failure into form errors: one message per field from the
+ * Laravel validation details, plus `_form` for the overall message.
+ */
+export function toFormErrors(
+  error: unknown,
+  fallback: string,
+): Record<string, string> {
+  const apiError = toApiError(error)
+  const errors: Record<string, string> = {}
+  for (const [field, messages] of Object.entries(apiError.details ?? {})) {
+    if (messages[0]) {
+      errors[field] = messages[0]
+    }
+  }
+  if (Object.keys(errors).length === 0) {
+    errors._form = apiError.message || fallback
+  }
+  return errors
 }

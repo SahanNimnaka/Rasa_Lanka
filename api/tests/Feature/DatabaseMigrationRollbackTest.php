@@ -32,6 +32,21 @@ class DatabaseMigrationRollbackTest extends TestCase
         parent::tearDown();
     }
 
+    /**
+     * Rollback steps needed to undo $migration and everything after it. Counted from
+     * the migration files so new migrations do not silently break these tests.
+     */
+    private function stepsBackTo(string $migration): int
+    {
+        $names = array_map(
+            fn (string $path) => basename($path, '.php'),
+            glob(database_path('migrations/*.php')) ?: [],
+        );
+        $this->assertContains($migration, $names, "Migration {$migration} not found.");
+
+        return count(array_filter($names, fn (string $name) => strcmp($name, $migration) >= 0));
+    }
+
     public function test_empty_step_two_schema_rolls_back_without_removing_m1_authentication(): void
     {
         $this->migrateFresh();
@@ -41,7 +56,8 @@ class DatabaseMigrationRollbackTest extends TestCase
 
         $this->assertSame(0, Artisan::call('migrate:rollback', [
             '--database' => 'schema_rollback_test',
-            '--step' => 8,
+            // Every migration from the first step-two migration onwards.
+            '--step' => $this->stepsBackTo('2026_12_09_120000_create_reference_and_access_tables'),
             '--force' => true,
         ]));
 
@@ -75,7 +91,8 @@ class DatabaseMigrationRollbackTest extends TestCase
         try {
             Artisan::call('migrate:rollback', [
                 '--database' => 'schema_rollback_test',
-                '--step' => 7,
+                // Far enough to reach the guarded admin_activity_logs migration.
+            '--step' => $this->stepsBackTo('2026_12_09_120002_create_admin_activity_logs_table'),
                 '--force' => true,
             ]);
             $this->fail('Rollback succeeded despite existing recipe data.');

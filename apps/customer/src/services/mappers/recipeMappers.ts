@@ -14,6 +14,7 @@ export interface RecipeCategoryViewModel {
   name: string
   description: string | null
   sortOrder: number | null
+  imageUrl: string | null
 }
 
 export interface RecipeTimeBasisViewModel {
@@ -27,6 +28,8 @@ export interface RecipeSummaryViewModel {
   name: string
   summary: string | null
   category: RecipeCategoryViewModel | null
+  /** Cover photo uploaded by an admin, or null. */
+  imageUrl: string | null
   originLabel: string | null
   /** Yield wording exactly as written in the source recipe. */
   servingsLabel: string | null
@@ -62,6 +65,8 @@ export interface RecipeIngredientViewModel {
   ingredientId: string | null
   /** Canonical catalogue name, when the line is linked to an ingredient. */
   ingredientName: string | null
+  /** Catalogue photo of the linked ingredient, or null. */
+  ingredientImageUrl: string | null
   originalQuantityText: string | null
   originalUnitText: string | null
   quantity: RecipeQuantityViewModel
@@ -102,8 +107,15 @@ export interface RecipeDetailViewModel extends RecipeSummaryViewModel {
   }
   ingredients: RecipeIngredientViewModel[]
   instructions: RecipeInstructionViewModel[]
+  images: RecipeImageViewModel[]
   sources: RecipeSourceViewModel[]
   media: RecipeMediaViewModel[]
+}
+
+export interface RecipeImageViewModel {
+  id: string
+  url: string
+  altText: string | null
 }
 
 function toNullableString(value: string | number | null | undefined): string | null {
@@ -127,6 +139,7 @@ export function mapRecipeCategory(
     name: dto.name,
     description: dto.description ?? null,
     sortOrder: toNullableNumber(dto.sort_order),
+    imageUrl: toNullableString(dto.image_url),
   }
 }
 
@@ -143,6 +156,7 @@ export function mapRecipeSummary(
     name: toNullableString(dto.name) ?? 'Untitled recipe',
     summary: toNullableString(dto.summary),
     category: dto.category ? mapRecipeCategory(dto.category) : null,
+    imageUrl: toNullableString(dto.image_url),
     originLabel: toNullableString(dto.origin_label),
     servingsLabel: toNullableString(dto.servings_label),
     baseServings: toNullableString(dto.base_servings),
@@ -172,6 +186,7 @@ export function mapRecipeIngredient(
     name: toNullableString(dto.name) ?? 'Unnamed ingredient',
     ingredientId: dto.ingredient ? String(dto.ingredient.id) : null,
     ingredientName: toNullableString(dto.ingredient?.name),
+    ingredientImageUrl: toNullableString(dto.ingredient?.image_url),
     originalQuantityText: toNullableString(dto.original_quantity_text),
     originalUnitText: toNullableString(dto.original_unit_text),
     quantity: {
@@ -245,6 +260,13 @@ export function mapRecipeDetail(dto: RecipeDetailDto): RecipeDetailViewModel {
     instructions: (dto.instructions ?? [])
       .map(mapRecipeInstruction)
       .sort((first, second) => first.step - second.step),
+    images: (dto.images ?? [])
+      .filter((image) => Boolean(image.url))
+      .map((image) => ({
+        id: String(image.id),
+        url: image.url,
+        altText: toNullableString(image.alt_text),
+      })),
     sources: (dto.sources ?? []).map(mapRecipeSource),
     media: (dto.media ?? [])
       .map(mapRecipeMedia)

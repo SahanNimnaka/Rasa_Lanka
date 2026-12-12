@@ -9,6 +9,7 @@ interface CustomerRecipeSummaryDto {
   name?: string
   summary?: string | null
   category?: RecipeCategoryDto | null
+  image_url?: string | null
   origin_label?: string | null
   servings_label?: string | null
   base_servings?: string | number | null

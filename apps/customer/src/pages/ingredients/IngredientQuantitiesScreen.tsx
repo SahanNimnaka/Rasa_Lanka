@@ -68,7 +68,7 @@ export function IngredientQuantitiesScreen() {
   }
 
   return (
-    <MobileScreen aria-labelledby="quantities-title">
+    <MobileScreen width="narrow" aria-labelledby="quantities-title">
       <ScreenHeader className="pt-[54px]" onBack={goBack} />
 
       <section>

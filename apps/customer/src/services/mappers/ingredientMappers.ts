@@ -5,6 +5,7 @@ export interface IngredientViewModel {
   name: string
   description: string | null
   status: string | null
+  imageUrl: string | null
 }
 
 export function mapIngredient(dto: IngredientDto): IngredientViewModel {
@@ -13,5 +14,6 @@ export function mapIngredient(dto: IngredientDto): IngredientViewModel {
     name: dto.canonical_name?.trim() || 'Unnamed ingredient',
     description: dto.description ?? null,
     status: dto.status ?? null,
+    imageUrl: dto.image_url?.trim() || null,
   }
 }

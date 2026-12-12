@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { Bookmark, House, Search, UserRound } from 'lucide-react'
-import { NavLink, useLocation } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import { useOptionalAuth } from '../../context/authStore'
 import { BrandLogo } from '../BrandLogo'
 import { cn } from '../../utils/cn'
 
@@ -27,6 +28,7 @@ function isDesktopViewport() {
 
 export function DesktopNavigation() {
   const { pathname } = useLocation()
+  const auth = useOptionalAuth()
   const isDesktop = useSyncExternalStore(
     subscribeToDesktopViewport,
     isDesktopViewport,
@@ -38,12 +40,12 @@ export function DesktopNavigation() {
   }
 
   return (
-    <header className="desktop-nav relative z-20 hidden border-b border-light-border md:block">
-      <div className="mx-auto flex min-h-20 max-w-[1600px] items-center justify-between gap-8 px-6 lg:px-12">
+    <header className="desktop-nav sticky top-0 z-30 hidden border-b border-light-border md:block">
+      <div className="mx-auto flex min-h-[72px] max-w-[1240px] items-center justify-between gap-8 px-8 lg:px-10">
         <BrandLogo
           imageAlt="RasaLanka logo"
           size="md"
-          src="/rasalanka-logo.png"
+          src="/rasalanka-logo.svg"
         />
         <nav aria-label="Primary navigation">
           <ul className="flex items-center gap-2">
@@ -75,6 +77,16 @@ export function DesktopNavigation() {
                 </li>
               )
             })}
+            {auth && !auth.user && auth.status !== 'loading' && (
+              <li className="ml-2">
+                <Link
+                  className="inline-flex min-h-11 items-center rounded-xl bg-terracotta px-5 text-sm font-semibold text-white transition-colors hover:bg-terracotta/90"
+                  to="/login"
+                >
+                  Log in
+                </Link>
+              </li>
+            )}
           </ul>
         </nav>
       </div>

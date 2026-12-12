@@ -3,12 +3,12 @@ import type { ImagePreviewData } from '../types/ingredients'
 /**
  * Ingredient-recognition integration boundary.
  *
- * Automatic recognition (image → ingredients) is intentionally deferred: no
- * model or recognition API exists yet. The customer flow depends only on the
- * `IngredientRecognitionProvider` interface below, so a future backend
- * endpoint can be plugged in with `setRecognitionProvider()` without changing
- * the screens. Until then the active provider reports `unavailable` and the
- * customer selects ingredients manually from the Laravel catalogue.
+ * The customer flow depends only on the `IngredientRecognitionProvider`
+ * interface below. The real provider (`httpRecognitionProvider`, which calls
+ * `POST /api/v1/ingredient-recognition`) is registered in main.tsx when
+ * VITE_RECOGNITION_ENABLED=true. Otherwise the active provider reports
+ * `unavailable` and the customer selects ingredients manually from the
+ * Laravel catalogue.
  *
  * Never return invented detections from a provider: every suggestion must
  * come from a real recognition service.
@@ -24,6 +24,11 @@ export interface RecognitionSuggestion {
   confidence: number | null
   /** Catalogue ingredient ID when the service resolved one. */
   ingredientId: string | null
+  /**
+   * True when the model saw the ingredient but below its decision
+   * threshold. Shown as "please check" so the customer decides.
+   */
+  uncertain?: boolean
 }
 
 export type RecognitionResult =

@@ -17,7 +17,7 @@ import { cn } from '../../utils/cn'
 export function RegisterScreen() {
   const navigate = useNavigate()
   const goBack = useNavigateBack('/login')
-  const { register: registerUser } = useAuth()
+  const { login, register: registerUser } = useAuth()
   const [status, setStatus] = useState('')
   const [statusTone, setStatusTone] = useState<'error' | 'info'>('error')
   const {
@@ -42,14 +42,21 @@ export function RegisterScreen() {
 
     try {
       const email = values.email.trim()
-      await registerUser({
+      const registered = await registerUser({
         name: values.fullName.trim(),
         email,
         password: values.password,
         password_confirmation: values.confirmPassword,
       })
-      // The backend emails a verification link and does not sign the
-      // customer in until the address is verified.
+      // When the API does not require email verification (the default), the
+      // new account is already verified: sign straight in.
+      if (registered.email_verified_at) {
+        await login({ email, password: values.password })
+        navigate('/home', { replace: true })
+        return
+      }
+      // Otherwise the backend emails a verification link and does not sign
+      // the customer in until the address is verified.
       navigate('/verify-email', {
         replace: true,
         state: { email, registered: true },
@@ -84,10 +91,10 @@ export function RegisterScreen() {
   }
 
   return (
-    <MobileScreen aria-labelledby="register-title">
+    <MobileScreen width="narrow" aria-labelledby="register-title">
       <ScreenHeader className="pt-[52px]" onBack={goBack} showBackLabel />
 
-      <section className="mt-7 lg:mx-auto lg:max-w-2xl">
+      <section className="mt-7 md:mx-auto md:mt-6 md:max-w-xl md:rounded-[24px] md:border md:border-light-border md:bg-white md:p-10 md:shadow-card">
         <h1 className="text-[2rem] font-semibold" id="register-title">
           Create Account
         </h1>

@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Api\V1\Admin\AdminAuthController;
 use App\Http\Controllers\Api\V1\Admin\AuditController;
+use App\Http\Controllers\Api\V1\Admin\CatalogImageController;
+use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\V1\Admin\CustomerController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController;
 use App\Http\Controllers\Api\V1\Admin\MeasurementUnitController as AdminMeasurementUnitController;
@@ -9,7 +11,10 @@ use App\Http\Controllers\Api\V1\Admin\RecipeController as AdminRecipeController;
 use App\Http\Controllers\Api\V1\Admin\RecipeIngredientController as AdminRecipeIngredientController;
 use App\Http\Controllers\Api\V1\Admin\RecipeInstructionController as AdminRecipeInstructionController;
 use App\Http\Controllers\Api\V1\Admin\RecipeSourceController as AdminRecipeSourceController;
+use App\Http\Controllers\Api\V1\Admin\ReportController as AdminReportController;
+use App\Http\Controllers\Api\V1\Admin\RoleController as AdminRoleController;
 use App\Http\Controllers\Api\V1\Admin\SettingsController;
+use App\Http\Controllers\Api\V1\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\Customer\IngredientImageController;
@@ -18,6 +23,8 @@ use App\Http\Controllers\Api\V1\Customer\RecipeHistoryController as CustomerReci
 use App\Http\Controllers\Api\V1\Customer\RecommendationController;
 use App\Http\Controllers\Api\V1\Customer\SavedRecipeController as CustomerSavedRecipeController;
 use App\Http\Controllers\Api\V1\IngredientController;
+use App\Http\Controllers\Api\V1\IngredientRecognitionController;
+use App\Http\Controllers\Api\V1\MediaFileController;
 use App\Http\Controllers\Api\V1\RecipeController;
 use App\Http\Controllers\Api\V1\RecipeMediaController;
 use App\Http\Middleware\EnforceAbsoluteSessionLifetime;
@@ -46,6 +53,14 @@ Route::prefix('v1')->group(function () {
     Route::get('/ingredients', [IngredientController::class, 'index']);
     Route::get('/ingredients/{ingredient}', [IngredientController::class, 'show']);
 
+    // Uploaded photos (recipes, ingredients, categories), served without a storage symlink.
+    Route::get('/media/{path}', [MediaFileController::class, 'show'])->where('path', '.*');
+
+    // Photo -> ingredient suggestions. Public like the rest of the catalogue;
+    // throttled because each call runs the recognition model.
+    Route::post('/ingredient-recognition', [IngredientRecognitionController::class, 'store'])
+        ->middleware('throttle:ingredient.recognition');
+
     // Pending-MFA authentication flow: session-based, NOT auth.
     Route::middleware([StartSession::class])->group(function () {
         Route::post('/admin/auth/login', [AdminAuthController::class, 'login']);
@@ -58,6 +73,7 @@ Route::prefix('v1')->group(function () {
     // Fully authenticated + MFA-verified session required.
     Route::middleware([StartSession::class, 'auth', 'mfa.verified', EnforceAbsoluteSessionLifetime::class, 'admin.session.idle'])->group(function () {
         Route::get('/admin/dashboard/stats', [DashboardController::class, 'stats'])->middleware('permission:dashboard.view');
+        Route::get('/admin/reports', [AdminReportController::class, 'index'])->middleware('permission:dashboard.view');
 
         Route::get('/admin/recipes', [AdminRecipeController::class, 'index'])->middleware('permission:recipes.view');
         Route::get('/admin/recipes/{recipe}', [AdminRecipeController::class, 'show'])->middleware('permission:recipes.view');
@@ -69,6 +85,31 @@ Route::prefix('v1')->group(function () {
         Route::get('/admin/customers/{customer}', [CustomerController::class, 'show'])->middleware('permission:customers.view');
         Route::post('/admin/customers/{customer}/suspend', [CustomerController::class, 'suspend'])->middleware('permission:customers.suspend');
         Route::post('/admin/customers/{customer}/reactivate', [CustomerController::class, 'reactivate'])->middleware('permission:customers.suspend');
+
+        // Every account (customers and admins).
+        Route::get('/admin/users', [AdminUserController::class, 'index'])->middleware('permission:users.view');
+        Route::get('/admin/users/{user}', [AdminUserController::class, 'show'])->middleware('permission:users.view');
+        Route::post('/admin/users', [AdminUserController::class, 'store'])->middleware('permission:users.manage');
+        Route::patch('/admin/users/{user}', [AdminUserController::class, 'update'])->middleware('permission:users.manage');
+        Route::delete('/admin/users/{user}', [AdminUserController::class, 'destroy'])->middleware('permission:users.manage');
+
+        // Photos for ingredients and categories.
+        Route::post('/admin/ingredients/{ingredient}/image', [CatalogImageController::class, 'storeIngredient'])->middleware('permission:ingredients.update');
+        Route::delete('/admin/ingredients/{ingredient}/image', [CatalogImageController::class, 'destroyIngredient'])->middleware('permission:ingredients.update');
+        Route::post('/admin/categories/{category}/image', [CatalogImageController::class, 'storeCategory'])->middleware('permission:categories.update_display');
+        Route::delete('/admin/categories/{category}/image', [CatalogImageController::class, 'destroyCategory'])->middleware('permission:categories.update_display');
+
+        // Recipe categories.
+        Route::get('/admin/categories', [AdminCategoryController::class, 'index'])->middleware('permission:categories.view');
+        Route::post('/admin/categories', [AdminCategoryController::class, 'store'])->middleware('permission:categories.create');
+        Route::patch('/admin/categories/{category}', [AdminCategoryController::class, 'update'])->middleware('permission:categories.update_display');
+        Route::delete('/admin/categories/{category}', [AdminCategoryController::class, 'destroy'])->middleware('permission:categories.delete');
+
+        // Roles and permissions.
+        Route::get('/admin/roles', [AdminRoleController::class, 'index'])->middleware('permission:roles.view');
+        Route::post('/admin/roles', [AdminRoleController::class, 'store'])->middleware('permission:roles.manage');
+        Route::patch('/admin/roles/{role:key}', [AdminRoleController::class, 'update'])->middleware('permission:roles.manage');
+        Route::delete('/admin/roles/{role:key}', [AdminRoleController::class, 'destroy'])->middleware('permission:roles.manage');
 
         Route::post('/recipes', [RecipeController::class, 'store'])->middleware('permission:recipes.create', 'throttle:recipe.create');
         Route::put('/recipes/{recipe}', [RecipeController::class, 'update'])->middleware('permission:recipes.update', 'throttle:recipe.update');
@@ -88,7 +129,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/ingredients', [IngredientController::class, 'store'])->middleware('permission:ingredients.create');
         Route::put('/ingredients/{ingredient}', [IngredientController::class, 'update'])->middleware('permission:ingredients.update');
         Route::patch('/ingredients/{ingredient}', [IngredientController::class, 'update'])->middleware('permission:ingredients.update');
-        Route::delete('/ingredients/{ingredient}', [IngredientController::class, 'destroy'])->middleware('permission:ingredients.update');
+        Route::delete('/ingredients/{ingredient}', [IngredientController::class, 'destroy'])->middleware('permission:ingredients.delete');
 
         Route::middleware('permission:recipes.update')->scopeBindings()->group(function () {
             Route::get('/recipes/{recipe}/ingredients', [AdminRecipeIngredientController::class, 'index']);

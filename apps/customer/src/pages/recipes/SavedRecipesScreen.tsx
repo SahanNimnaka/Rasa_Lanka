@@ -15,7 +15,7 @@ import {
   useToggleSavedRecipe,
 } from '../../hooks/queries'
 import type { SavedRecipeViewModel } from '../../services/mappers/savedRecipeMappers'
-import { recipeImageForName } from '../../utils/recipePresentation'
+import { recipeImage } from '../../utils/recipePresentation'
 
 const ALL = 'all'
 
@@ -27,7 +27,7 @@ interface SavedRecipeRowProps {
 }
 
 function SavedRecipeRow({ isPending, item, onRemove, onSelect }: SavedRecipeRowProps) {
-  const image = recipeImageForName(item.recipe.name)
+  const image = recipeImage(item.recipe)
 
   return (
     <li className="glass-panel flex items-center gap-3 rounded-card p-2.5">
@@ -101,10 +101,10 @@ export function SavedRecipesScreen() {
 
   return (
     <MobileScreen aria-labelledby="saved-title" className="pb-28">
-      <ScreenHeader onBack={goBack} />
+      <ScreenHeader className="md:hidden" onBack={goBack} />
 
       <h1
-        className="mt-10 font-display text-[1.9rem] leading-tight font-semibold"
+        className="mt-10 font-display text-[1.9rem] leading-tight font-semibold md:mt-2 md:text-4xl"
         id="saved-title"
       >
         Saved Recipes
@@ -113,7 +113,7 @@ export function SavedRecipesScreen() {
       {categories.length > 0 && (
         <div
           aria-label="Filter saved recipes by category"
-          className="chip-row mt-8"
+          className="chip-row chip-row-wrap mt-8"
           role="group"
         >
           <ChoiceChip

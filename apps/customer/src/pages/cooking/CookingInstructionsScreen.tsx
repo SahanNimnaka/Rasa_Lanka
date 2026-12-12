@@ -131,7 +131,7 @@ export function CookingInstructionsScreen() {
   }
 
   return (
-    <MobileScreen aria-labelledby="cooking-title" className="pb-12">
+    <MobileScreen width="narrow" aria-labelledby="cooking-title" className="pb-12">
       <ScreenHeader
         action={
           <Button

@@ -110,7 +110,7 @@ class RecipeMediaController extends Controller
 
     public function update(UpdateRecipeMediaRequest $request, Recipe $recipe, RecipeMedia $media)
     {
-        $this->authorize('updateMedia', $media);
+        $this->authorize('updateMedia', $recipe);
 
         if ($media->recipe_id !== $recipe->id) {
             return response()->json([
@@ -144,7 +144,7 @@ class RecipeMediaController extends Controller
 
     public function destroy(Recipe $recipe, RecipeMedia $media)
     {
-        $this->authorize('deleteMedia', $media);
+        $this->authorize('deleteMedia', $recipe);
 
         if ($media->recipe_id !== $recipe->id) {
             return response()->json([
@@ -156,10 +156,9 @@ class RecipeMediaController extends Controller
 
         $storageKey = $media->storage_key;
 
-        $media->update([
-            'status' => 'deleted',
-            'storage_key' => null,
-        ]);
+        // Remove the row: clearing storage_key alone would break the database
+        // rule that every media row points at a file, a URL or a provider id.
+        $media->delete();
 
         if ($storageKey) {
             Storage::disk('public')->delete($storageKey);
@@ -178,7 +177,7 @@ class RecipeMediaController extends Controller
 
     public function publish(Request $request, Recipe $recipe, RecipeMedia $media)
     {
-        $this->authorize('publishMedia', $media);
+        $this->authorize('publishMedia', $recipe);
 
         if ($media->recipe_id !== $recipe->id) {
             return response()->json([

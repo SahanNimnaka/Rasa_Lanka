@@ -22,7 +22,7 @@ class RecipeHistoryController extends Controller
             // Recipes that were unpublished or archived after being saved/viewed are hidden,
             // matching the public catalogue (the rows are kept and reappear if republished).
             ->whereHas('recipe', fn ($recipe) => $recipe->published())
-            ->with('recipe.category')
+            ->with(['recipe.category', 'recipe.publicImages'])
             ->orderByDesc('viewed_at')
             ->paginate(15);
 
@@ -42,7 +42,7 @@ class RecipeHistoryController extends Controller
             ['viewed_at' => now()],
         );
 
-        return ApiResponse::item(new RecipeHistoryResource($entry->load('recipe.category')), 201);
+        return ApiResponse::item(new RecipeHistoryResource($entry->load(['recipe.category', 'recipe.publicImages'])), 201);
     }
 
     public function destroy(): JsonResponse

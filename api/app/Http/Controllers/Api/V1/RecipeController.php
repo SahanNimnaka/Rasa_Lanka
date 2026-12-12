@@ -13,13 +13,14 @@ use App\Models\Recipe;
 use App\Support\CaseInsensitiveSearch;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class RecipeController extends Controller
 {
     public function index(Request $request)
     {
         // The summary resource only reads the category relation.
-        $query = Recipe::query()->with('category');
+        $query = Recipe::query()->with(['category', 'publicImages']);
 
         // Public catalog: only published, non-archived recipes are ever visible.
         // Query parameters must never allow anonymous users to override this.
@@ -56,7 +57,7 @@ class RecipeController extends Controller
     public function show(Recipe $recipe)
     {
         $this->authorize('view', $recipe);
-        $recipe->load(['category', 'sources', 'ingredients.parsedUnit', 'ingredients.ingredient', 'instructions', 'media', 'validationReviews']);
+        $recipe->load(['category', 'sources', 'ingredients.parsedUnit', 'ingredients.ingredient', 'instructions', 'media', 'publicImages', 'validationReviews']);
 
         return new RecipeDetailResource($recipe);
     }
@@ -71,6 +72,9 @@ class RecipeController extends Controller
             $hasIngredients = array_key_exists('ingredients', $validated);
             $ingredientData = $hasIngredients ? $validated['ingredients'] : null;
             unset($validated['ingredients']);
+            if (array_key_exists('yield_basis', $validated) && $validated['yield_basis'] === null) {
+                $validated['yield_basis'] = 'unknown';
+            }
 
             $recipe = Recipe::create($validated);
 
@@ -103,6 +107,9 @@ class RecipeController extends Controller
             $hasIngredients = array_key_exists('ingredients', $validated);
             $ingredientData = $hasIngredients ? $validated['ingredients'] : null;
             unset($validated['ingredients']);
+            if (array_key_exists('yield_basis', $validated) && $validated['yield_basis'] === null) {
+                $validated['yield_basis'] = 'unknown';
+            }
 
             $recipe->update($validated);
 
@@ -214,14 +221,27 @@ class RecipeController extends Controller
 
             return response()->json(['success' => true, 'data' => ['archived' => true], 'meta' => ['api_version' => 'v1']]);
         }
-        $recipe->delete();
+        $storedFiles = $recipe->media()->whereNotNull('storage_key')->pluck('storage_key')->all();
 
-        AdminActivityLog::create([
-            'actor_id' => auth()->id(),
-            'action' => 'recipe.delete',
-            'target_type' => 'recipe',
-            'target_id' => (string) $recipe->id,
-        ]);
+        DB::transaction(function () use ($recipe): void {
+            // These rows block deletion on purpose; removing the recipe for good removes them too.
+            $recipe->media()->delete();
+            $recipe->sources()->delete();
+            $recipe->validationReviews()->delete();
+            $recipe->delete();
+
+            AdminActivityLog::create([
+                'actor_id' => auth()->id(),
+                'action' => 'recipe.delete',
+                'target_type' => 'recipe',
+                'target_id' => (string) $recipe->id,
+                'context' => ['source_title' => $recipe->source_title],
+            ]);
+        });
+
+        if ($storedFiles !== []) {
+            Storage::disk('public')->delete($storedFiles);
+        }
 
         return response()->noContent();
     }

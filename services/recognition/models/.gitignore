@@ -1,0 +1,4 @@
+# Trained weights are not stored in Git. See ../README.md for where to get them.
+*
+!.gitignore
+!README.md

@@ -1,47 +1,76 @@
 # RasaLanka 2.0
 
-RasaLanka is a mobile-first Sri Lankan recipe discovery and cooking guidance project. The repository contains a customer PWA, a Laravel API foundation, project documentation, and recipe research deliverables. The admin application and recipe-domain API are not implemented.
+RasaLanka is a mobile-first Sri Lankan recipe discovery and cooking guidance project. It has four parts that run together:
 
-## Current status
+| Part | Folder | Default address |
+|---|---|---|
+| Laravel REST API (customers, admin, recipes, ingredients, recognition) | `api/` | http://localhost:8000 |
+| Customer PWA (React 19, Vite, Tailwind 4) | `apps/customer/` | http://localhost:5173 |
+| Admin dashboard (React 19, Vite, Tailwind 4) | `apps/admin/` | http://localhost:5174 |
+| Ingredient recognition service (FastAPI + YOLO11n, 6 ingredients) | `services/recognition/` | http://127.0.0.1:8077 |
 
-- **Customer PWA:** React 19, TypeScript, Vite 8, Tailwind CSS 4, and PWA support. Source and tests are in `apps/customer/`; lint, test, and production build checks pass.
-- **Admin application:** Pending. See [`apps/admin/README.md`](apps/admin/README.md).
-- **REST API:** Laravel 13 foundation with customer registration/login/logout/current-user routes, stateful Sanctum sessions, response envelopes, and OpenAPI documentation. Email verification, password reset, admin auth, and recipe-domain routes remain unimplemented. See [`api/README.md`](api/README.md).
-- **Database:** PostgreSQL framework/Sanctum migrations and a customer-role migration have been applied locally. No recipe/catalog/pantry tables or imports exist.
-- **Recipe data:** The authoritative source workbook and review workbooks are preserved in `data/recipes/`. Recipe release, corrections, schema, and import remain gated by the recorded evidence and approvals.
-- **Current delivery:** The supplied M1 findings (logout failure handling, missing Origin/Referer, bearer-token authentication, and OpenAPI mismatches) were mapped to code/tests and verified locally. Changes remain uncommitted; owner review and authorization are still required before delivery or another milestone.
-- **Research artifacts:** Scripts, workbook exports, derived datasets, analysis notes, and provenance records are under `research/`.
+How they connect: both React apps call the API with Sanctum cookie sessions. The customer app's photo screen calls `POST /api/v1/ingredient-recognition`; the API forwards the photo to the recognition service and maps the result to catalogue ingredients. The admin app uses the MFA-protected `/api/v1/admin/*` routes.
+
+## Run the whole project
+
+Requirements: PHP 8.4+, Composer, Node.js 24, Python 3.10-3.13, and PostgreSQL (see `api/README.md`; SQLite also works for local trials).
+
+```sh
+# 1. API
+cd api
+cp .env.example .env            # set DB_*; RECOGNITION_ENABLED=true to use photo recognition
+composer install
+php artisan key:generate
+php artisan migrate
+php artisan admin:create you@example.com   # first admin (asks for a password)
+php artisan recipes:import --publish       # 47 recipes from data/recipes/Sri_Lankan_Recipes_Master_Final.xlsx
+php artisan serve               # http://localhost:8000
+
+# 2. Recognition service (needs the model files, see services/recognition/README.md)
+cd services/recognition
+python -m venv .venv && .venv/bin/pip install -r requirements.txt   # Windows: .venv\Scripts\pip
+.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8077
+
+# 3. Customer app
+cd apps/customer
+cp .env.example .env            # VITE_RECOGNITION_ENABLED=true to show photo suggestions
+npm ci && npm run dev           # http://localhost:5173
+
+# 4. Admin app
+cd apps/admin
+cp .env.example .env
+npm ci && npm run dev           # http://localhost:5174
+```
+
+The model weights are not stored in Git. Copy `rasalanka6_yolo11n_v1_best.pt` and `thresholds.json` into `services/recognition/models/`.
 
 ## Repository layout
 
 ```text
-apps/customer/       Implemented customer PWA
-apps/admin/          Reserved; implementation pending
-api/                 Reserved; implementation pending
-data/recipes/        Recipe workbooks and reports
-docs/                Project, API, database, security, and architecture documents
- research/           Scripts, datasets, reports, and provenance
-.github/workflows/   Active CI workflow (API tests and customer lint/tests/build)
+api/                   Laravel API
+apps/customer/         Customer PWA
+apps/admin/            Admin dashboard
+services/recognition/  Ingredient recognition service (model files git-ignored)
+data/recipes/          Recipe workbooks and reports (Sri_Lankan_Recipes_Master_Final.xlsx is imported)
+docs/                  Project, API, database, security and architecture documents
+research/              Scripts, datasets, reports and provenance
+.github/workflows/     CI: API tests, customer and admin lint/test/build, recognition tests
 ```
 
-## Customer application setup
+## Recipe data
 
-Use Node.js 24 and npm. From `apps/customer/`:
+`php artisan recipes:import` loads `api/database/data/recipe_catalogue_v1.json`, which `research/scripts/export_recipe_catalogue.py` builds from `data/recipes/Sri_Lankan_Recipes_Master_Final.xlsx` (47 recipes, 744 ingredient lines, steps and sources). It can be re-run safely. Recipes are marked `unreviewed` because the workbook records that expert validation of quantities is still pending; `--publish` makes them visible in the customer app.
+
+## Checks
 
 ```sh
-npm ci
-npm run dev
+cd api && composer test
+cd apps/customer && npm run lint && npm test && npm run build
+cd apps/admin && npm run lint && npm test && npm run build
+cd services/recognition && pip install -r requirements-dev.txt && python -m pytest -q
 ```
 
-Available checks:
-
-```sh
-npm test
-npm run lint
-npm run build
-```
-
-Set local environment values using the sanitized `apps/customer/.env.example` as a guide. Do not commit `.env` files or secrets.
+CI runs all of these on every pull request and on pushes to `main`. Do not commit `.env` files, secrets or model weights.
 
 ## Documentation
 

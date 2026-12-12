@@ -22,7 +22,7 @@ import { LoadingIndicator } from '../../components/ui/LoadingIndicator'
 import {
   categoryImageFor,
   recipeDurationLabel,
-  recipeImageForName,
+  recipeImage,
   recipeMetaLabel,
 } from '../../utils/recipePresentation'
 
@@ -212,7 +212,7 @@ export function HomeScreen() {
                 className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-6 lg:grid-cols-3"
               >
                 {categories.map((category) => {
-                  const photo = categoryImageFor(category.slug)
+                  const photo = category.imageUrl || categoryImageFor(category.slug)
                   return (
                     <li key={category.id}>
                       <button
@@ -304,7 +304,7 @@ export function HomeScreen() {
                   <RecipeCard
                     compact
                     duration={recipeDurationLabel(recipe.durationMinutes)}
-                    image={recipeImageForName(recipe.name)}
+                    image={recipeImage(recipe)}
                     isSavePending={saved.isPending(recipe.id)}
                     isSaved={saved.isSaved(recipe.id)}
                     key={recipe.id}

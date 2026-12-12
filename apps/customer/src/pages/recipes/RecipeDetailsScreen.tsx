@@ -29,7 +29,7 @@ import {
   recipeYieldLabel,
   recipeYieldPhrase,
 } from '../../utils/cookingRecipe'
-import { recipeImageForName } from '../../utils/recipePresentation'
+import { recipeImage } from '../../utils/recipePresentation'
 
 interface RecipeDetailsRouteState {
   tab?: RecipeTab
@@ -131,6 +131,7 @@ export function RecipeDetailsScreen() {
   const saved = useToggleSavedRecipe()
 
   const routeState = location.state as RecipeDetailsRouteState | null
+  const [photoIndex, setPhotoIndex] = useState(0)
   const [activeTab, setActiveTab] = useState<RecipeTab>(
     routeState?.tab ?? 'ingredients',
   )
@@ -194,7 +195,9 @@ export function RecipeDetailsScreen() {
   }
 
   const recipe = recipeQuery.data
-  const image = recipeImageForName(recipe.name)
+  const gallery = recipe.images
+  const shownPhoto = gallery[photoIndex] ?? gallery[0] ?? null
+  const image = shownPhoto?.url ?? recipeImage(recipe)
   const yieldLabel = recipeYieldLabel(recipe)
   const hasSelection = flow.ingredients.length > 0
   const matchedCount = recipe.ingredients.filter(
@@ -214,28 +217,34 @@ export function RecipeDetailsScreen() {
     <MobileScreen aria-labelledby="recipe-details-title" className="pb-12">
       <ScreenHeader onBack={goBack} />
 
-      <div className="lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-10">
-        <div>
+      <div className="lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start lg:gap-10">
+        <div className="lg:sticky lg:top-24">
           <div className="relative mt-2 overflow-hidden rounded-[24px] shadow-elevated">
             {image ? (
               <>
                 <img
-                  alt={`${recipe.name}, representative photo of the dish`}
-                  className="h-[240px] w-full object-cover md:h-[320px]"
+                  alt={
+                    shownPhoto
+                      ? (shownPhoto.altText ?? recipe.name)
+                      : `${recipe.name}, representative photo of the dish`
+                  }
+                  className="h-[240px] w-full object-cover md:h-[320px] lg:h-[380px]"
                   src={image}
                 />
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent"
                 />
-                <span className="absolute bottom-3 left-3 rounded-full bg-black/45 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white backdrop-blur-sm">
-                  Representative photo
-                </span>
+                {!shownPhoto && (
+                  <span className="absolute bottom-3 left-3 rounded-full bg-black/45 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white backdrop-blur-sm">
+                    Representative photo
+                  </span>
+                )}
               </>
             ) : (
               <WireframeImagePlaceholder
                 accessibleLabel={`No photo is available for ${recipe.name}`}
-                className="h-[200px] w-full rounded-none md:h-[280px]"
+                className="h-[220px] w-full rounded-none md:h-[320px] lg:h-[380px]"
                 label="Photo not available yet"
               />
             )}
@@ -248,6 +257,24 @@ export function RecipeDetailsScreen() {
               size="md"
             />
           </div>
+          {gallery.length > 1 && (
+            <div aria-label="Recipe photos" className="mt-3 flex gap-2 overflow-x-auto pb-1" role="group">
+              {gallery.map((photo, index) => (
+                <button
+                  aria-label={`Show photo ${index + 1} of ${gallery.length}`}
+                  aria-pressed={photo === shownPhoto}
+                  className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 transition ${
+                    photo === shownPhoto ? 'border-fresh-green' : 'border-transparent opacity-70 hover:opacity-100'
+                  }`}
+                  key={photo.id}
+                  onClick={() => setPhotoIndex(index)}
+                  type="button"
+                >
+                  <img alt="" className="h-full w-full object-cover" loading="lazy" src={photo.url} />
+                </button>
+              ))}
+            </div>
+          )}
 
           <section className="mt-6">
             {recipe.category && (

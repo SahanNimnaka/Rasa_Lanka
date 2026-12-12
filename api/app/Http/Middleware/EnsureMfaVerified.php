@@ -13,7 +13,7 @@ class EnsureMfaVerified
     {
         $user = Auth::user();
 
-        if (! $user || ! $user->assignedRole?->is_admin) {
+        if (! config('security.admin_mfa_required') || ! $user || ! $user->assignedRole?->is_admin) {
             return $next($request);
         }
 

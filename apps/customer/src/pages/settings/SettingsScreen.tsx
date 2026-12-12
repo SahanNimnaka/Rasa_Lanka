@@ -36,7 +36,7 @@ export function SettingsScreen() {
   }
 
   return (
-    <MobileScreen aria-labelledby="settings-title" className="pb-12">
+    <MobileScreen width="narrow" aria-labelledby="settings-title" className="pb-12">
       <ScreenHeader className="pt-[50px]" onBack={goBack} />
 
       <h1

@@ -10,6 +10,7 @@ $statefulDomains = env('SANCTUM_STATEFUL_DOMAINS');
 if (! is_string($statefulDomains) || trim($statefulDomains) === '') {
     $statefulDomains = implode(',', array_filter([
         'localhost:5173',
+        'localhost:5174',
         Sanctum::currentApplicationUrlWithPort(),
     ]));
 }

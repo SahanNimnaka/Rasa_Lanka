@@ -33,7 +33,7 @@ export function RecipeCard({
   onToggleSaved,
 }: RecipeCardProps) {
   const mediaHeight = compact
-    ? 'h-[88px]'
+    ? 'h-[88px] md:h-[150px]'
     : 'h-[130px] md:h-[160px] xl:h-[190px]'
 
   return (

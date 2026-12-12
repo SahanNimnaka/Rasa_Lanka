@@ -69,6 +69,18 @@ class Recipe extends Model
         return $this->hasMany(RecipeInstruction::class)->orderBy('source_order');
     }
 
+    /** Photos customers may see: uploaded, ready and published. */
+    public function publicImages(): HasMany
+    {
+        return $this->hasMany(RecipeMedia::class)
+            ->where('media_type', 'image')
+            ->where('status', 'ready')
+            ->whereNotNull('storage_key')
+            ->whereNotNull('published_at')
+            ->orderBy('sort_order')
+            ->orderBy('id');
+    }
+
     public function media(): HasMany
     {
         return $this->hasMany(RecipeMedia::class)->orderBy('sort_order');

@@ -2,10 +2,37 @@ export interface DashboardStats {
   total_customers: number
   active_customers: number
   suspended_customers: number
+  new_customers_7d: number
+  total_admins: number
   total_recipes: number
   published_recipes: number
   draft_recipes: number
   total_ingredients: number
+  active_ingredients: number
+  total_categories: number
+  total_saves: number
+  total_recipe_views: number
+  recipes_by_status: Array<{ status: string; count: number }>
+  recipes_by_category: Array<{ id: number; name: string; count: number }>
+  daily_trend: Array<{ date: string; signups: number; recipe_views: number }>
+  top_saved_recipes: Array<{ id: number; title: string | null; saves: number }>
+  recent_users: Array<{
+    id: number
+    name: string
+    email: string
+    role: string
+    role_label: string | null
+    account_status: string
+    created_at: string | null
+  }>
+  recent_activity: Array<{
+    id: number
+    action: string
+    target_type: string | null
+    target_id: string | null
+    actor: { id: number; name: string } | null
+    created_at: string | null
+  }>
 }
 
 export interface Customer {
@@ -94,6 +121,8 @@ export interface RecipeMedia {
   id: number
   media_type: 'image' | 'video'
   storage_key: string | null
+  /** Public address of the stored photo (served by the API). */
+  url?: string | null
   external_url: string | null
   provider_reference: string | null
   mime_type: string | null
@@ -117,6 +146,8 @@ export interface Recipe {
   source_category_label: string
   category: RecipeCategory | null
   origin_label: string | null
+  source_description?: string | null
+  display_description?: string | null
   base_servings: number | null
   yield_basis: string
   validation_status: string
@@ -127,6 +158,8 @@ export interface Recipe {
   ingredients: RecipeIngredient[]
   instructions: RecipeInstruction[]
   media: RecipeMedia[]
+  /** First ready photo, used as the cover. */
+  image_url?: string | null
   validation_reviews: unknown[]
   created_at: string
   updated_at: string

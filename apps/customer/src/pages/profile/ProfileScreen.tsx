@@ -155,7 +155,7 @@ export function ProfileScreen() {
   return (
     <MobileScreen aria-labelledby="profile-title" className="pb-28">
       <h1
-        className="mt-10 font-display text-[1.9rem] leading-tight font-semibold md:mt-4"
+        className="mt-10 font-display text-[1.9rem] leading-tight font-semibold md:mt-4 md:text-4xl"
         id="profile-title"
       >
         Profile

@@ -55,10 +55,10 @@ export function ForgotPasswordScreen() {
   }
 
   return (
-    <MobileScreen aria-labelledby="forgot-password-title">
+    <MobileScreen width="narrow" aria-labelledby="forgot-password-title">
       <ScreenHeader className="pt-[52px]" onBack={goBack} showBackLabel />
 
-      <section className="mt-7 lg:mx-auto lg:max-w-2xl">
+      <section className="mt-7 md:mx-auto md:mt-6 md:max-w-xl md:rounded-[24px] md:border md:border-light-border md:bg-white md:p-10 md:shadow-card">
         <h1 className="text-[2rem] font-semibold" id="forgot-password-title">
           Forgot Password
         </h1>

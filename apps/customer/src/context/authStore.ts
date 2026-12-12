@@ -27,3 +27,8 @@ export function useAuth(): AuthContextValue {
   }
   return context
 }
+
+/** Like useAuth, but returns null outside AuthProvider (shared layout pieces). */
+export function useOptionalAuth(): AuthContextValue | null {
+  return use(AuthContext)
+}

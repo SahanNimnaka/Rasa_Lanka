@@ -19,7 +19,7 @@ import {
 import type { RecipeListParams } from '../../types/apiRecipes'
 import {
   recipeDurationLabel,
-  recipeImageForName,
+  recipeImage,
   recipeMetaLabel,
 } from '../../utils/recipePresentation'
 
@@ -155,17 +155,17 @@ export function SearchScreen() {
 
   return (
     <MobileScreen aria-labelledby="search-title" className="pb-28">
-      <ScreenHeader onBack={goBack} />
+      <ScreenHeader className="md:hidden" onBack={goBack} />
 
       <h1
-        className="mt-10 font-display text-[1.9rem] leading-tight font-semibold"
+        className="mt-10 font-display text-[1.9rem] leading-tight font-semibold md:mt-2 md:text-4xl"
         id="search-title"
       >
         Search and Filters
       </h1>
 
-      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)] lg:items-start">
-        <div>
+      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(260px,300px)_minmax(0,1fr)] lg:items-start">
+        <div className="lg:sticky lg:top-24">
           <form
             onSubmit={(event) => {
               event.preventDefault()
@@ -211,7 +211,7 @@ export function SearchScreen() {
             </h3>
             <div
               aria-label="Recipe category"
-              className="chip-row mt-3"
+              className="chip-row chip-row-wrap mt-3"
               role="group"
             >
               <ChoiceChip
@@ -250,7 +250,7 @@ export function SearchScreen() {
             </h3>
             <div
               aria-label="Cooking time"
-              className="chip-row mt-3"
+              className="chip-row chip-row-wrap mt-3"
               role="group"
             >
               {TIME_OPTIONS.map((option) => (
@@ -335,7 +335,7 @@ export function SearchScreen() {
             {recipes.map((recipe) => (
               <RecipeCard
                 duration={recipeDurationLabel(recipe.durationMinutes)}
-                image={recipeImageForName(recipe.name)}
+                image={recipeImage(recipe)}
                 isSavePending={saved.isPending(recipe.id)}
                 isSaved={saved.isSaved(recipe.id)}
                 key={recipe.id}
