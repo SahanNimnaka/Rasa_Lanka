@@ -16,7 +16,10 @@ abstract class AppTheme {
 
   static ThemeData light() {
     return ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: terracotta, brightness: Brightness.light),
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: terracotta,
+        brightness: Brightness.light,
+      ),
       scaffoldBackgroundColor: warmCream,
       fontFamily: 'Segoe UI, Helvetica Neue, Arial, ui-sans-serif, system-ui',
       textTheme: const TextTheme(
@@ -32,7 +35,10 @@ abstract class AppTheme {
 
   static ThemeData dark() {
     return ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: terracotta, brightness: Brightness.dark),
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: terracotta,
+        brightness: Brightness.dark,
+      ),
       scaffoldBackgroundColor: ink,
       fontFamily: 'Segoe UI, Helvetica Neue, Arial, ui-sans-serif, system-ui',
       textTheme: const TextTheme(

@@ -32,6 +32,59 @@ class RecipeIngredient {
       quantity: json['quantity'] is Map ? json['quantity'] as Map : null,
     );
   }
+
+  /// Whether this ingredient quantity can be numerically scaled.
+  ///
+  /// Only quantities with a numeric `kind` and a non-null `value` are
+  /// scalable. Free-text quantities (e.g. "to taste", "a pinch") are not.
+  bool get isScalable {
+    if (quantity == null) return false;
+    final kind = quantity!['kind']?.toString();
+    final value = quantity!['value'];
+    if (kind == null || value == null) return false;
+    return kind == 'exact' || kind == 'range' || kind == 'approx';
+  }
+
+  /// The base numeric quantity value, if scalable.
+  double? get baseQuantityValue {
+    if (!isScalable) return null;
+    return (quantity!['value'] as num?)?.toDouble();
+  }
+
+  /// The upper bound of the quantity range, if scalable.
+  double? get baseQuantityUpperBound {
+    if (!isScalable) return null;
+    return (quantity!['upper_bound'] as num?)?.toDouble();
+  }
+
+  /// Scales the ingredient quantity by the ratio of adult equivalents to
+  /// base servings.
+  ///
+  /// Returns null when the quantity is not numerically scalable (the caller
+  /// should show the original quantity text unchanged).
+  ///
+  /// Original wording ([originalQuantityText], [originalUnitText]) is always
+  /// preserved for display alongside the scaled value.
+  Map<String, dynamic>? scaleQuantity({
+    required double adultEquivalents,
+    required double baseServings,
+  }) {
+    if (!isScalable || baseServings <= 0) return null;
+
+    final ratio = adultEquivalents / baseServings;
+    final value = baseQuantityValue;
+    final upper = baseQuantityUpperBound;
+
+    return {
+      'original_quantity_text': originalQuantityText,
+      'original_unit_text': originalUnitText,
+      'unit': quantity!['unit'],
+      'scaled_value': value != null ? value * ratio : null,
+      'scaled_upper_bound': upper != null ? upper * ratio : null,
+      'scaling_ratio': ratio,
+      'is_scaled': true,
+    };
+  }
 }
 
 class RecipeInstruction {
@@ -39,7 +92,11 @@ class RecipeInstruction {
   final int step;
   final String text;
 
-  const RecipeInstruction({required this.id, required this.step, required this.text});
+  const RecipeInstruction({
+    required this.id,
+    required this.step,
+    required this.text,
+  });
 
   factory RecipeInstruction.fromJson(Map json) {
     return RecipeInstruction(
@@ -135,11 +192,17 @@ class RecipeDetail extends RecipeSummary {
 
   static List<RecipeIngredient> _parseIngredients(dynamic list) {
     if (list is! List) return const [];
-    return list.whereType<Map>().map((e) => RecipeIngredient.fromJson(e)).toList();
+    return list
+        .whereType<Map>()
+        .map((e) => RecipeIngredient.fromJson(e))
+        .toList();
   }
 
   static List<RecipeInstruction> _parseInstructions(dynamic list) {
     if (list is! List) return const [];
-    return list.whereType<Map>().map((e) => RecipeInstruction.fromJson(e)).toList();
+    return list
+        .whereType<Map>()
+        .map((e) => RecipeInstruction.fromJson(e))
+        .toList();
   }
 }

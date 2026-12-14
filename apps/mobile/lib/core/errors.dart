@@ -3,11 +3,7 @@ class ApiException implements Exception {
   final String message;
   final Map<String, dynamic>? details;
 
-  const ApiException({
-    required this.code,
-    required this.message,
-    this.details,
-  });
+  const ApiException({required this.code, required this.message, this.details});
 
   factory ApiException.fromJson(Map<dynamic, dynamic> json) {
     final error = json['error'];

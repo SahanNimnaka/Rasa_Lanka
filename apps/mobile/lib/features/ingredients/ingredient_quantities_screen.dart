@@ -25,6 +25,7 @@ class _IngredientQuantitiesScreenState
     super.initState();
     _initControllers();
   }
+
   @override
   void dispose() {
     for (final c in _quantityControllers.values) {
@@ -39,8 +40,9 @@ class _IngredientQuantitiesScreenState
   void _initControllers() {
     final selected = ref.read(ingredientFlowProvider).state.selectedIngredients;
     for (final i in selected) {
-      _quantityControllers[i.ingredientId] =
-          TextEditingController(text: i.quantity);
+      _quantityControllers[i.ingredientId] = TextEditingController(
+        text: i.quantity,
+      );
       _unitControllers[i.ingredientId] = TextEditingController(text: i.unit);
     }
   }
@@ -49,7 +51,9 @@ class _IngredientQuantitiesScreenState
       ref.read(ingredientFlowProvider).state.selectedIngredients;
 
   void _onQuantityChanged(int ingredientId, String value) {
-    ref.read(ingredientFlowProvider.notifier).updateQuantity(ingredientId, value);
+    ref
+        .read(ingredientFlowProvider.notifier)
+        .updateQuantity(ingredientId, value);
     setState(() {
       _errors[ingredientId] = validateQuantity(value);
     });
@@ -111,9 +115,9 @@ class _IngredientQuantitiesScreenState
           children: [
             Text(
               'How much do you have?',
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    color: AppTheme.ink,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.headlineMedium?.copyWith(color: AppTheme.ink),
             ),
             const SizedBox(height: 8),
             const Text(
@@ -127,7 +131,8 @@ class _IngredientQuantitiesScreenState
                 itemCount: selected.length,
                 itemBuilder: (context, index) {
                   final i = selected[index];
-                  final qtyCtrl = _quantityControllers[i.ingredientId] ??
+                  final qtyCtrl =
+                      _quantityControllers[i.ingredientId] ??
                       TextEditingController(text: i.quantity);
                   final error = _errors[i.ingredientId];
 
@@ -162,14 +167,21 @@ class _IngredientQuantitiesScreenState
                             width: 110,
                             child: TextField(
                               controller: qtyCtrl,
-                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
                               decoration: InputDecoration(
                                 labelText: 'Quantity',
                                 errorText: error,
                                 border: const OutlineInputBorder(),
-                                contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                  horizontal: 8,
+                                ),
                               ),
-                              onChanged: (v) => _onQuantityChanged(i.ingredientId, v),
+                              onChanged: (v) =>
+                                  _onQuantityChanged(i.ingredientId, v),
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -191,12 +203,19 @@ class _IngredientQuantitiesScreenState
                 color: AppTheme.chilliRed.withValues(alpha: 0.1),
                 child: const Row(
                   children: [
-                    Icon(Icons.error_outline, color: AppTheme.chilliRed, size: 18),
+                    Icon(
+                      Icons.error_outline,
+                      color: AppTheme.chilliRed,
+                      size: 18,
+                    ),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Please fix the quantity errors above.',
-                        style: TextStyle(color: AppTheme.chilliRed, fontSize: 13),
+                        style: TextStyle(
+                          color: AppTheme.chilliRed,
+                          fontSize: 13,
+                        ),
                       ),
                     ),
                   ],
@@ -215,8 +234,10 @@ class _IngredientQuantitiesScreenState
                     borderRadius: BorderRadius.circular(AppTheme.radiusControl),
                   ),
                 ),
-                child: const Text('Next: Serving Size',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
+                child: const Text(
+                  'Next: Serving Size',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
               ),
             ),
             const SizedBox(height: 24),

@@ -14,7 +14,10 @@ class IngredientService {
   ///
   /// Requires a bearer token (authenticated customer). Returns the uploaded
   /// image record. Emits upload progress via [onProgress] when provided.
-  Future<IngredientImage> uploadImage(File image, {void Function(int, int)? onProgress}) async {
+  Future<IngredientImage> uploadImage(
+    File image, {
+    void Function(int, int)? onProgress,
+  }) async {
     final formData = FormData.fromMap({
       'image': await MultipartFile.fromFile(
         image.path,
@@ -36,7 +39,10 @@ class IngredientService {
     if (data is Map) {
       return IngredientImage.fromJson(data);
     }
-    throw ApiException(code: 'invalid_response', message: 'Unexpected image upload response');
+    throw ApiException(
+      code: 'invalid_response',
+      message: 'Unexpected image upload response',
+    );
   }
 
   /// Deletes an uploaded ingredient image via DELETE
@@ -69,15 +75,19 @@ class IngredientService {
     if (data is Map) {
       return RecognitionResult.fromJson(data);
     }
-    throw ApiException(code: 'invalid_response', message: 'Unexpected recognition response');
+    throw ApiException(
+      code: 'invalid_response',
+      message: 'Unexpected recognition response',
+    );
   }
 
   /// Fetches paginated catalogue ingredients from GET /api/v1/ingredients.
-  Future<List<Ingredient>> fetchIngredients({int page = 1, int perPage = 10, String? search}) async {
-    final query = <String, dynamic>{
-      'page': page,
-      'per_page': perPage,
-    };
+  Future<List<Ingredient>> fetchIngredients({
+    int page = 1,
+    int perPage = 10,
+    String? search,
+  }) async {
+    final query = <String, dynamic>{'page': page, 'per_page': perPage};
     if (search != null && search.isNotEmpty) query['search'] = search;
 
     final response = await dio.get(
@@ -91,7 +101,10 @@ class IngredientService {
       return data.whereType<Map>().map((e) => Ingredient.fromJson(e)).toList();
     }
     if (data is Map && data['data'] is List) {
-      return (data['data'] as List).whereType<Map>().map((e) => Ingredient.fromJson(e)).toList();
+      return (data['data'] as List)
+          .whereType<Map>()
+          .map((e) => Ingredient.fromJson(e))
+          .toList();
     }
     return const [];
   }

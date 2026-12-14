@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 // ignore: implementation_imports
 import 'package:flutter_riverpod/src/providers/legacy/change_notifier_provider.dart';
 import '../../core/errors.dart';
+import '../../core/serving.dart';
 import '../../models/ingredient.dart';
 import '../../models/ingredient_image.dart';
 import '../../models/recognition_result.dart';
@@ -15,13 +16,18 @@ import '../../services/ingredient_service.dart';
 ///
 /// Mirrors the React CookingFlowContext (sessionStorage) but kept in Riverpod
 /// memory for the Flutter client. Holds the uploaded photo, recognised
-/// suggestions, and the customer's selected ingredients with quantities.
+/// suggestions, and the customer's selected ingredients with quantities,
+/// plus serving-size participant counts for recipe quantity scaling.
 class IngredientFlowState {
   final IngredientImage? image;
   final RecognitionResult? recognitionResult;
   final List<SelectedIngredient> selectedIngredients;
   final bool isUploading;
   final String? error;
+  final int smallKids;
+  final int kids;
+  final int adults;
+  final int elderly;
 
   const IngredientFlowState({
     this.image,
@@ -29,6 +35,10 @@ class IngredientFlowState {
     this.selectedIngredients = const [],
     this.isUploading = false,
     this.error,
+    this.smallKids = 0,
+    this.kids = 0,
+    this.adults = 0,
+    this.elderly = 0,
   });
 
   IngredientFlowState copyWith({
@@ -38,6 +48,10 @@ class IngredientFlowState {
     bool? isUploading,
     String? error,
     bool clearError = false,
+    int? smallKids,
+    int? kids,
+    int? adults,
+    int? elderly,
   }) {
     return IngredientFlowState(
       image: image ?? this.image,
@@ -45,10 +59,25 @@ class IngredientFlowState {
       selectedIngredients: selectedIngredients ?? this.selectedIngredients,
       isUploading: isUploading ?? this.isUploading,
       error: clearError ? null : (error ?? this.error),
+      smallKids: smallKids ?? this.smallKids,
+      kids: kids ?? this.kids,
+      adults: adults ?? this.adults,
+      elderly: elderly ?? this.elderly,
     );
   }
 
   bool get hasSelection => selectedIngredients.isNotEmpty;
+
+  double get adultEquivalents => AgeGroup.adultEquivalents(
+        smallKids: smallKids,
+        kids: kids,
+        adults: adults,
+        elderly: elderly,
+      );
+
+  int get participantTotal => smallKids + kids + adults + elderly;
+
+  bool get hasParticipants => participantTotal > 0;
 }
 
 class IngredientFlowNotifier extends ChangeNotifier {
@@ -104,7 +133,11 @@ class IngredientFlowNotifier extends ChangeNotifier {
     setUploading(true);
     try {
       final result = await _service.recognizeImage(file);
-      _state = _state.copyWith(recognitionResult: result, isUploading: false, error: null);
+      _state = _state.copyWith(
+        recognitionResult: result,
+        isUploading: false,
+        error: null,
+      );
       notifyListeners();
     } catch (e) {
       _state = _state.copyWith(isUploading: false);
@@ -170,7 +203,11 @@ class IngredientFlowNotifier extends ChangeNotifier {
   void updateQuantity(int ingredientId, String quantity) {
     _state = _state.copyWith(
       selectedIngredients: _state.selectedIngredients
-          .map((i) => i.ingredientId == ingredientId ? i.copyWith(quantity: quantity) : i)
+          .map(
+            (i) => i.ingredientId == ingredientId
+                ? i.copyWith(quantity: quantity)
+                : i,
+          )
           .toList(),
     );
     notifyListeners();
@@ -179,9 +216,70 @@ class IngredientFlowNotifier extends ChangeNotifier {
   void updateUnit(int ingredientId, String unit) {
     _state = _state.copyWith(
       selectedIngredients: _state.selectedIngredients
-          .map((i) => i.ingredientId == ingredientId ? i.copyWith(unit: unit) : i)
+          .map(
+            (i) => i.ingredientId == ingredientId ? i.copyWith(unit: unit) : i,
+          )
           .toList(),
     );
+    notifyListeners();
+  }
+
+  void updateAgeGroupCount({
+    required int smallKids,
+    required int kids,
+    required int adults,
+    required int elderly,
+  }) {
+    _state = _state.copyWith(
+      smallKids: smallKids,
+      kids: kids,
+      adults: adults,
+      elderly: elderly,
+    );
+    notifyListeners();
+  }
+
+  void incrementAgeGroup(String group) {
+    switch (group) {
+      case 'smallKids':
+        _state = _state.copyWith(smallKids: _state.smallKids + 1);
+        break;
+      case 'kids':
+        _state = _state.copyWith(kids: _state.kids + 1);
+        break;
+      case 'adults':
+        _state = _state.copyWith(adults: _state.adults + 1);
+        break;
+      case 'elderly':
+        _state = _state.copyWith(elderly: _state.elderly + 1);
+        break;
+    }
+    notifyListeners();
+  }
+
+  void decrementAgeGroup(String group) {
+    switch (group) {
+      case 'smallKids':
+        if (_state.smallKids > 0) {
+          _state = _state.copyWith(smallKids: _state.smallKids - 1);
+        }
+        break;
+      case 'kids':
+        if (_state.kids > 0) {
+          _state = _state.copyWith(kids: _state.kids - 1);
+        }
+        break;
+      case 'adults':
+        if (_state.adults > 0) {
+          _state = _state.copyWith(adults: _state.adults - 1);
+        }
+        break;
+      case 'elderly':
+        if (_state.elderly > 0) {
+          _state = _state.copyWith(elderly: _state.elderly - 1);
+        }
+        break;
+    }
     notifyListeners();
   }
 
@@ -193,7 +291,6 @@ class IngredientFlowNotifier extends ChangeNotifier {
 
 final ingredientServiceProvider = Provider((ref) => IngredientService());
 
-final ingredientFlowProvider =
-    ChangeNotifierProvider((ref) {
+final ingredientFlowProvider = ChangeNotifierProvider((ref) {
   return IngredientFlowNotifier(ref.read(ingredientServiceProvider));
 });

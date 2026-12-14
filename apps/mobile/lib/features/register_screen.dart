@@ -38,7 +38,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Registration submitted. Verify your email.')),
+        const SnackBar(
+          content: Text('Registration submitted. Verify your email.'),
+        ),
       );
     } catch (error) {
       if (!mounted) return;
@@ -62,36 +64,38 @@ class _RegisterScreenState extends State<RegisterScreen> {
               TextFormField(
                 controller: _nameController,
                 decoration: const InputDecoration(labelText: 'Name'),
-                validator: (value) =>
-                    (value == null || value.trim().length < 2)
-                        ? 'Name must be at least 2 characters'
-                        : null,
+                validator: (value) => (value == null || value.trim().length < 2)
+                    ? 'Name must be at least 2 characters'
+                    : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _emailController,
                 decoration: const InputDecoration(labelText: 'Email'),
                 keyboardType: TextInputType.emailAddress,
-                validator: (value) =>
-                    (value == null || value.isEmpty) ? 'Email is required' : null,
+                validator: (value) => (value == null || value.isEmpty)
+                    ? 'Email is required'
+                    : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _passwordController,
                 decoration: const InputDecoration(labelText: 'Password'),
                 obscureText: true,
-                validator: (value) =>
-                    (value == null || value.length < 8)
-                        ? 'Password must be at least 8 characters'
-                        : null,
+                validator: (value) => (value == null || value.length < 8)
+                    ? 'Password must be at least 8 characters'
+                    : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _confirmController,
-                decoration: const InputDecoration(labelText: 'Confirm password'),
+                decoration: const InputDecoration(
+                  labelText: 'Confirm password',
+                ),
                 obscureText: true,
-                validator: (value) =>
-                    value != _passwordController.text ? 'Passwords do not match' : null,
+                validator: (value) => value != _passwordController.text
+                    ? 'Passwords do not match'
+                    : null,
               ),
               const SizedBox(height: 24),
               if (_errorMessage != null) Text(_errorMessage!),

@@ -42,7 +42,9 @@ class _IngredientRecognitionScreenState
     if (reset) _page = 1;
     setState(() => _isLoadingMore = _page > 1);
     try {
-      final ingredients = await ref.read(catalogServiceProvider).fetchIngredients(
+      final ingredients = await ref
+          .read(catalogServiceProvider)
+          .fetchIngredients(
             page: _page,
             perPage: 10,
             search: _deferredSearch.isNotEmpty ? _deferredSearch : null,
@@ -128,8 +130,11 @@ class _IngredientRecognitionScreenState
               color: AppTheme.warmCream,
               child: image.url != null
                   ? Image.network(image.url!, fit: BoxFit.cover)
-                  : const Icon(Icons.image_not_supported,
-                      size: 48, color: AppTheme.muted),
+                  : const Icon(
+                      Icons.image_not_supported,
+                      size: 48,
+                      color: AppTheme.muted,
+                    ),
             ),
             const SizedBox(height: 12),
           ],
@@ -154,7 +159,9 @@ class _IngredientRecognitionScreenState
                       hintText: 'Search ingredients…',
                       prefixIcon: const Icon(Icons.search),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+                        borderRadius: BorderRadius.circular(
+                          AppTheme.radiusControl,
+                        ),
                       ),
                     ),
                     onChanged: _onSearchChanged,
@@ -167,13 +174,21 @@ class _IngredientRecognitionScreenState
                     color: AppTheme.chilliRed.withValues(alpha: 0.1),
                     child: Row(
                       children: [
-                        const Icon(Icons.error_outline,
-                            color: AppTheme.chilliRed, size: 18),
+                        const Icon(
+                          Icons.error_outline,
+                          color: AppTheme.chilliRed,
+                          size: 18,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
-                            child: Text(_errorMessage!,
-                                style: const TextStyle(
-                                    color: AppTheme.chilliRed, fontSize: 13))),
+                          child: Text(
+                            _errorMessage!,
+                            style: const TextStyle(
+                              color: AppTheme.chilliRed,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -183,16 +198,17 @@ class _IngredientRecognitionScreenState
                   child: _isLoadingMore && _catalogue.isEmpty
                       ? const Center(child: CircularProgressIndicator())
                       : _catalogue.isEmpty
-                          ? const Center(child: Text('No ingredients found.'))
-                          : ListView.builder(
-                              itemCount: _catalogue.length,
-                              itemBuilder: (context, index) {
-                                final ingredient = _catalogue[index];
-                                final alreadySelected = _selected
-                                    .any((i) => i.ingredientId == ingredient.id);
-                                return _catalogueRow(ingredient, alreadySelected);
-                              },
-                            ),
+                      ? const Center(child: Text('No ingredients found.'))
+                      : ListView.builder(
+                          itemCount: _catalogue.length,
+                          itemBuilder: (context, index) {
+                            final ingredient = _catalogue[index];
+                            final alreadySelected = _selected.any(
+                              (i) => i.ingredientId == ingredient.id,
+                            );
+                            return _catalogueRow(ingredient, alreadySelected);
+                          },
+                        ),
                 ),
               ],
             ),
@@ -221,9 +237,7 @@ class _IngredientRecognitionScreenState
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
-                    children: _selected
-                        .map((i) => _selectedChip(i))
-                        .toList(),
+                    children: _selected.map((i) => _selectedChip(i)).toList(),
                   ),
                 ],
               ),
@@ -238,10 +252,13 @@ class _IngredientRecognitionScreenState
                   backgroundColor: AppTheme.terracotta,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppTheme.radiusControl)),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+                  ),
                 ),
-                child: const Text('Confirm & Continue',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
+                child: const Text(
+                  'Confirm & Continue',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
               ),
             ),
             const SizedBox(height: 24),
@@ -261,7 +278,11 @@ class _IngredientRecognitionScreenState
         children: [
           Row(
             children: [
-              const Icon(Icons.info_outline, color: AppTheme.forestGreen, size: 18),
+              const Icon(
+                Icons.info_outline,
+                color: AppTheme.forestGreen,
+                size: 18,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -276,7 +297,8 @@ class _IngredientRecognitionScreenState
           ),
           const SizedBox(height: 8),
           Text(
-            reason ?? 'Automatic ingredient recognition is not available yet. Your photo is not analysed — choose the ingredients you have from the catalogue below.',
+            reason ??
+                'Automatic ingredient recognition is not available yet. Your photo is not analysed — choose the ingredients you have from the catalogue below.',
             style: const TextStyle(fontSize: 13, color: AppTheme.ink),
           ),
         ],
@@ -323,8 +345,9 @@ class _IngredientRecognitionScreenState
             itemCount: result.suggestions.length,
             itemBuilder: (context, index) {
               final s = result.suggestions[index];
-              final alreadySelected = _selected
-                  .any((i) => i.ingredientId == s.ingredientId);
+              final alreadySelected = _selected.any(
+                (i) => i.ingredientId == s.ingredientId,
+              );
               return _suggestionChip(s, alreadySelected);
             },
           ),
@@ -341,7 +364,9 @@ class _IngredientRecognitionScreenState
       decoration: BoxDecoration(
         color: alreadySelected
             ? AppTheme.sage
-            : (uncertain ? AppTheme.chilliRed.withValues(alpha: 0.1) : Colors.white),
+            : (uncertain
+                  ? AppTheme.chilliRed.withValues(alpha: 0.1)
+                  : Colors.white),
         border: Border.all(
           color: alreadySelected
               ? AppTheme.forestGreen
@@ -377,18 +402,24 @@ class _IngredientRecognitionScreenState
                       ),
                     ),
                     if (alreadySelected)
-                      const Icon(Icons.check_circle,
-                          color: AppTheme.forestGreen, size: 16),
+                      const Icon(
+                        Icons.check_circle,
+                        color: AppTheme.forestGreen,
+                        size: 16,
+                      ),
                   ],
                 ),
                 const SizedBox(height: 4),
                 if (uncertain)
-                  const Text('Not sure, please check',
-                      style: TextStyle(fontSize: 10, color: AppTheme.chilliRed)),
+                  const Text(
+                    'Not sure, please check',
+                    style: TextStyle(fontSize: 10, color: AppTheme.chilliRed),
+                  ),
                 if (s.confidence != null && !uncertain)
-                  Text('${s.confidence!.toInt()}% match',
-                      style: const TextStyle(
-                          fontSize: 10, color: AppTheme.muted)),
+                  Text(
+                    '${s.confidence!.toInt()}% match',
+                    style: const TextStyle(fontSize: 10, color: AppTheme.muted),
+                  ),
               ],
             ),
           ),
@@ -402,7 +433,10 @@ class _IngredientRecognitionScreenState
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       title: Text(
         ingredient.canonicalName,
-        style: const TextStyle(fontWeight: FontWeight.w600, color: AppTheme.ink),
+        style: const TextStyle(
+          fontWeight: FontWeight.w600,
+          color: AppTheme.ink,
+        ),
       ),
       trailing: Checkbox(
         value: alreadySelected,
@@ -423,15 +457,22 @@ class _IngredientRecognitionScreenState
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(i.ingredientName,
-              style: const TextStyle(
-                  color: AppTheme.forestGreen,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600)),
+          Text(
+            i.ingredientName,
+            style: const TextStyle(
+              color: AppTheme.forestGreen,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           const SizedBox(width: 6),
           GestureDetector(
             onTap: () => _removeSelected(i.ingredientId),
-            child: const Icon(Icons.close, size: 16, color: AppTheme.forestGreen),
+            child: const Icon(
+              Icons.close,
+              size: 16,
+              color: AppTheme.forestGreen,
+            ),
           ),
         ],
       ),

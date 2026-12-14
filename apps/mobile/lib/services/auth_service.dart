@@ -49,7 +49,10 @@ class AuthService {
     if (data is Map) {
       return User.fromJson(data);
     }
-    throw ApiException(code: 'invalid_response', message: 'Unexpected register response');
+    throw ApiException(
+      code: 'invalid_response',
+      message: 'Unexpected register response',
+    );
   }
 
   Future<void> logout() async {
@@ -69,6 +72,9 @@ class AuthService {
     if (data is Map) {
       return User.fromJson(data);
     }
-    throw ApiException(code: 'invalid_response', message: 'Unexpected profile response');
+    throw ApiException(
+      code: 'invalid_response',
+      message: 'Unexpected profile response',
+    );
   }
 }

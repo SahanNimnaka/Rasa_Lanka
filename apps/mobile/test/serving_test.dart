@@ -22,14 +22,16 @@ void main() {
 
   test('negative counts are rejected', () {
     expect(
-      () => validateAgeGroupCounts(smallKids: -1, kids: 0, adults: 0, elderly: 0),
+      () =>
+          validateAgeGroupCounts(smallKids: -1, kids: 0, adults: 0, elderly: 0),
       throwsArgumentError,
     );
   });
 
   test('zero participants are rejected', () {
     expect(
-      () => validateAgeGroupCounts(smallKids: 0, kids: 0, adults: 0, elderly: 0),
+      () =>
+          validateAgeGroupCounts(smallKids: 0, kids: 0, adults: 0, elderly: 0),
       throwsArgumentError,
     );
   });

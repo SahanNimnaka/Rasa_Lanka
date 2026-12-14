@@ -13,7 +13,10 @@ class CatalogService {
       return data.whereType<Map>().map((e) => Category.fromJson(e)).toList();
     }
     if (data is Map && data['data'] is List) {
-      return (data['data'] as List).whereType<Map>().map((e) => Category.fromJson(e)).toList();
+      return (data['data'] as List)
+          .whereType<Map>()
+          .map((e) => Category.fromJson(e))
+          .toList();
     }
     return const [];
   }
@@ -26,17 +29,23 @@ class CatalogService {
   }) async {
     final query = <String, dynamic>{};
     if (page != null) query['page'] = page;
-    if (perPage != null) query['perPage'] = perPage;
+    if (perPage != null) query['per_page'] = perPage;
     if (category != null) query['category'] = category;
     if (search != null && search.isNotEmpty) query['search'] = search;
 
     final response = await dio.get('/api/v1/recipes', queryParameters: query);
     final data = unwrapApiData(response.data);
     if (data is List) {
-      return data.whereType<Map>().map((e) => RecipeSummary.fromJson(e)).toList();
+      return data
+          .whereType<Map>()
+          .map((e) => RecipeSummary.fromJson(e))
+          .toList();
     }
     if (data is Map && data['data'] is List) {
-      return (data['data'] as List).whereType<Map>().map((e) => RecipeSummary.fromJson(e)).toList();
+      return (data['data'] as List)
+          .whereType<Map>()
+          .map((e) => RecipeSummary.fromJson(e))
+          .toList();
     }
     return const [];
   }
@@ -55,10 +64,7 @@ class CatalogService {
     int perPage = 10,
     String? search,
   }) async {
-    final query = <String, dynamic>{
-      'page': page,
-      'per_page': perPage,
-    };
+    final query = <String, dynamic>{'page': page, 'per_page': perPage};
     if (search != null && search.isNotEmpty) query['search'] = search;
 
     final response = await dio.get(

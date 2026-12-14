@@ -13,8 +13,10 @@ class MockIngredientService extends IngredientService {
   Exception? recognizeError;
 
   @override
-  Future<IngredientImage> uploadImage(File image,
-      {void Function(int, int)? onProgress}) async {
+  Future<IngredientImage> uploadImage(
+    File image, {
+    void Function(int, int)? onProgress,
+  }) async {
     if (uploadError != null) throw uploadError!;
     uploadedImage = const IngredientImage(
       id: 1,
@@ -121,7 +123,10 @@ void main() {
       notifier.addIngredient(ing);
       expect(notifier.state.selectedIngredients, hasLength(1));
       expect(notifier.state.selectedIngredients.first.ingredientId, 1);
-      expect(notifier.state.selectedIngredients.first.ingredientName, 'Red lentils');
+      expect(
+        notifier.state.selectedIngredients.first.ingredientName,
+        'Red lentils',
+      );
       expect(notifier.state.selectedIngredients.first.quantity, '1');
       expect(notifier.state.selectedIngredients.first.unit, 'piece');
       expect(notifier.state.selectedIngredients.first.source, 'catalogue');

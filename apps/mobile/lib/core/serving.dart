@@ -39,11 +39,12 @@ class AgeGroup {
       throw ArgumentError('At least one participant is required.');
     }
     return adultEquivalents(
-      smallKids: smallKids,
-      kids: kids,
-      adults: adults,
-      elderly: elderly,
-    ) / total;
+          smallKids: smallKids,
+          kids: kids,
+          adults: adults,
+          elderly: elderly,
+        ) /
+        total;
   }
 }
 
