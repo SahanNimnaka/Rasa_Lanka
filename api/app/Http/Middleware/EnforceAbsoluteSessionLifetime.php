@@ -14,6 +14,12 @@ class EnforceAbsoluteSessionLifetime
 
     public function handle(Request $request, Closure $next): Response
     {
+        // Bearer-token (mobile) requests have no session; the absolute
+        // lifetime policy only applies to stateful session authentication.
+        if (! $request->hasSession()) {
+            return $next($request);
+        }
+
         $authenticatedAt = $request->session()->get('auth_started_at');
 
         if (! is_int($authenticatedAt)) {
