@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
@@ -87,6 +88,11 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
+        $accessToken = $request->user()?->currentAccessToken();
+        if ($accessToken instanceof PersonalAccessToken) {
+            $accessToken->delete();
+        }
+
         Auth::guard('web')->logout();
 
         if ($request->hasSession()) {

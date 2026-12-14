@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\V1\Admin\RoleController as AdminRoleController;
 use App\Http\Controllers\Api\V1\Admin\SettingsController;
 use App\Http\Controllers\Api\V1\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\MobileAuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\Customer\IngredientImageController;
 use App\Http\Controllers\Api\V1\Customer\PantryController;
@@ -42,6 +43,13 @@ Route::prefix('v1')->group(function () {
         Route::post('/login', [AuthController::class, 'login']);
         Route::post('/auth/login', [AuthController::class, 'login']);
     });
+
+    // Mobile (Flutter) token authentication: no stateful browser session required.
+    Route::middleware(['throttle:6,1'])->group(function () {
+        Route::post('/auth/mobile/login', [MobileAuthController::class, 'login']);
+    });
+    Route::post('/auth/mobile/register', [MobileAuthController::class, 'register'])->middleware('throttle:10,1');
+    Route::post('/auth/mobile/logout', [MobileAuthController::class, 'logout'])->middleware('auth:sanctum');
 
     Route::get('/categories', [CategoryController::class, 'index']);
     Route::get('/categories/{category}', [CategoryController::class, 'show']);
