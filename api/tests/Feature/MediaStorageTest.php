@@ -76,7 +76,7 @@ class MediaStorageTest extends TestCase
         $this->asSessionUser($this->customer())
             ->post('/api/v1/me/ingredient-images', ['image' => UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf')], ['Accept' => 'application/json'])
             ->assertUnprocessable()
-            ->assertJsonPath('error.details.image.0', 'Only JPG and PNG images are supported.');
+            ->assertJsonPath('error.details.image.0', 'Only JPG, PNG and WebP images are supported.');
     }
 
     public function test_prune_deletes_only_expired_customer_photos(): void
