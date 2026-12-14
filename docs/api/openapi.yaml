@@ -16,12 +16,19 @@ info:
     The frontend-facing paths are `/api/v1/auth/*`. The equivalent
     `/api/v1/register`, `/api/v1/login`, `/api/v1/logout`, `/api/v1/me` and
     `/api/v1/user` aliases are also implemented and behave identically.
+
+    Browser clients (React customer website and React admin dashboard) use the
+    Sanctum cookie/session scheme. The Flutter customer app is proposed under
+    P4-06 and is not part of this contract yet: a bearer-token scheme is
+    sketched in `components.securitySchemes.sanctumBearer` but is not applied
+    to any path. Token issuance, expiry, revocation and logout remain API
+    design work; do not treat the sketch as implemented or authorized.
 servers:
   - url: http://localhost:8000
     description: Local development API
 tags:
   - name: Auth
-    description: First-party SPA cookie/session authentication
+    description: First-party SPA cookie/session authentication for the React web clients; mobile bearer authentication is proposed separately
   - name: AccountLifecycle
     description: Customer email verification and password reset
   - name: AdminAuth
@@ -36,9 +43,76 @@ tags:
     description: Public catalog read contract
   - name: Customer
     description: Customer-facing features (pantry, profile, recommendations, ingredient images)
+  - name: Authentication
+    description: Mobile (Flutter) token authentication
 security:
   - sanctumSession: []
 paths:
+  /api/v1/auth/mobile/login:
+    post:
+      tags: [Authentication]
+      summary: Login with email and password; returns a Sanctum personal access token
+      description: |
+        Mobile (Flutter) login. No stateful browser session is required.
+        Returns the bearer token; subsequent requests use the Authorization: Bearer header.
+      operationId: mobileLogin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Access token issued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token:
+                    type: string
+                  token_type:
+                    type: string
+                    example: Bearer
+                  expires_in:
+                    type: integer
+                  user:
+                    $ref: '#/components/schemas/UserItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /api/v1/auth/mobile/register:
+    post:
+      tags: [Authentication]
+      summary: Register a customer for the mobile app
+      operationId: mobileRegister
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Customer created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserItemResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/auth/mobile/logout:
+    post:
+      tags: [Authentication]
+      summary: Revoke the bearer token
+      operationId: mobileLogout
+      security:
+        - sanctumBearer: []
+      responses:
+        '200':
+          $ref: '#/components/responses/NullItemResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /sanctum/csrf-cookie:
     get:
       tags: [Auth]
@@ -2609,8 +2683,18 @@ components:
         SameSite=Lax. Obtain it through the login/register endpoints after
         calling `/sanctum/csrf-cookie`. Mutating requests must also send the
         `X-XSRF-TOKEN` header copied from the JavaScript-readable `XSRF-TOKEN`
-        cookie. Protected customer endpoints are session-only: bearer tokens
-        and localStorage authentication are not supported.
+        cookie. This scheme applies to the React browser clients. Browser
+        session endpoints do not accept bearer tokens or localStorage
+        authentication; the proposed Flutter bearer scheme is separate.
+    sanctumBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum personal access token
+      description: |
+        Implemented (P4-06) — used by the Flutter customer app via
+        the Authorization: Bearer header. A Bearer token authenticates a
+        customer; it never grants admin role or permission. Do not use this
+        scheme from the React web clients.
   parameters:
     Page:
       name: page

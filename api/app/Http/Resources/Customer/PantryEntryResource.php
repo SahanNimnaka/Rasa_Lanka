@@ -25,6 +25,7 @@ class PantryEntryResource extends JsonResource
             'ingredient_id' => $this->ingredient_id,
             'ingredient' => $this->whenLoaded('ingredient', fn () => [
                 'id' => $this->ingredient->id,
+                'name' => $this->ingredient->canonical_name,
                 'canonical_name' => $this->ingredient->canonical_name,
                 'normalized_name' => $this->ingredient->normalized_name,
             ]),

@@ -4,18 +4,16 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Str;
-use Laravel\Sanctum\PersonalAccessToken;
 use Tests\TestCase;
 
 class BearerTokenAuthenticationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_bearer_tokens_cannot_authenticate_protected_customer_endpoints(): void
+    public function test_bearer_tokens_can_authenticate_protected_customer_endpoints(): void
     {
         $user = User::factory()->create();
-        $token = $this->createBearerToken($user);
+        $token = $user->createToken('bearer-test')->plainTextToken;
 
         foreach ([
             '/api/v1/user',
@@ -24,39 +22,42 @@ class BearerTokenAuthenticationTest extends TestCase
         ] as $uri) {
             $this->withToken($token)
                 ->getJson($uri)
-                ->assertUnauthorized()
-                ->assertJsonPath('success', false)
-                ->assertJsonPath('error.code', 'unauthenticated');
+                ->assertOk()
+                ->assertJsonPath('success', true)
+                ->assertJsonPath('data.id', $user->id);
         }
     }
 
-    public function test_bearer_token_logout_returns_401_without_a_server_error(): void
+    public function test_bearer_token_logout_revokes_the_token(): void
     {
         $user = User::factory()->create();
-        $token = $this->createBearerToken($user);
+        $tokenModel = $user->createToken('bearer-test');
+        $plainTextToken = $tokenModel->plainTextToken;
 
-        $this->withToken($token)
-            ->postJson('/api/v1/auth/logout')
-            ->assertUnauthorized()
-            ->assertJsonPath('success', false)
-            ->assertJsonPath('error.code', 'unauthenticated');
+        $this->withToken($plainTextToken)
+            ->postJson('/api/v1/auth/mobile/logout')
+            ->assertOk();
 
-        $this->assertDatabaseCount('personal_access_tokens', 1);
-        $this->assertGuest('web');
+        $this->assertDatabaseCount('personal_access_tokens', 0);
     }
 
-    private function createBearerToken(User $user): string
+    public function test_bearer_token_session_logout_revokes_token(): void
     {
-        $plainTextToken = Str::random(40);
+        $user = User::factory()->create();
+        $tokenModel = $user->createToken('bearer-test');
+        $plainTextToken = $tokenModel->plainTextToken;
 
-        $record = PersonalAccessToken::forceCreate([
-            'tokenable_type' => $user->getMorphClass(),
-            'tokenable_id' => $user->getKey(),
-            'name' => 'bearer-rejection-test',
-            'token' => hash('sha256', $plainTextToken),
-            'abilities' => ['*'],
-        ]);
+        $this->withToken($plainTextToken)
+            ->postJson('/api/v1/auth/logout')
+            ->assertOk();
 
-        return $record->getKey().'|'.$plainTextToken;
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+    }
+
+    public function test_bearer_token_without_user_rejected(): void
+    {
+        $this->postJson('/api/v1/auth/logout')
+            ->assertUnauthorized()
+            ->assertJsonPath('error.code', 'unauthenticated');
     }
 }

@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Customer\StoreIngredientImageRequest;
 use App\Http\Responses\ApiResponse;
 use App\Models\IngredientImage;
+use App\Support\FileDeletionQueue;
 use App\Support\MediaStorage;
 use Illuminate\Http\JsonResponse;
+use Throwable;
 
 /**
  * Customer ingredient image uploads. Images are stored temporarily (24-hour
@@ -24,16 +26,27 @@ class IngredientImageController extends Controller
         $file = $request->file('image');
         $user = $request->user();
 
-        $stored = $file->store('ingredient_images/'.$user->id, ['disk' => config('filesystems.private_media_disk', 'local')]);
+        $disk = MediaStorage::privateDisk();
 
-        $image = IngredientImage::create([
-            'user_id' => $user->id,
-            'storage_key' => $stored,
-            'original_name' => $file->getClientOriginalName(),
-            'mime_type' => $file->getMimeType(),
-            'file_size' => $file->getSize(),
-            'expires_at' => now()->addHours(self::RETENTION_HOURS),
-        ]);
+        // The file first: if storage fails, no row is created (503, retryable).
+        $stored = MediaStorage::putFile($disk, 'ingredient_images/'.$user->id, $file);
+
+        try {
+            $image = IngredientImage::create([
+                'user_id' => $user->id,
+                'storage_key' => $stored,
+                'original_name' => $file->getClientOriginalName(),
+                'mime_type' => $file->getMimeType(),
+                'file_size' => $file->getSize(),
+                'expires_at' => now()->addHours(self::RETENTION_HOURS),
+            ]);
+        } catch (Throwable $e) {
+            // No row will ever point at the file, so remove it (recorded for
+            // retry if storage fails too).
+            FileDeletionQueue::discard(MediaStorage::privateDiskName(), $stored, 'ingredient_image.upload_failed');
+
+            throw $e;
+        }
 
         return ApiResponse::item([
             'id' => $image->id,
@@ -56,10 +69,10 @@ class IngredientImageController extends Controller
             ], 403);
         }
 
-        $storageKey = $image->storage_key;
+        // The file first: if storage fails, the row stays (503) and the
+        // customer or the hourly prune can retry. A missing file counts as deleted.
+        MediaStorage::deleteOrFail(MediaStorage::privateDisk(), $image->storage_key);
         $image->delete();
-
-        MediaStorage::privateDisk()->delete($storageKey);
 
         return ApiResponse::item(null);
     }
