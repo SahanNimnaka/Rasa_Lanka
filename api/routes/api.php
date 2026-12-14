@@ -167,7 +167,7 @@ Route::prefix('v1')->group(function () {
             ->middleware('permission:audit.view', 'throttle:audit.view');
     });
 
-    Route::middleware(['auth:sanctum', EnforceAbsoluteSessionLifetime::class, 'customer.suspension'])->group(function () {
+    Route::middleware(['reset.sanctum.user', 'auth:sanctum', EnforceAbsoluteSessionLifetime::class, 'customer.suspension'])->group(function () {
         Route::get('/user', [AuthController::class, 'me']);
         Route::get('/me', [AuthController::class, 'me']);
         Route::get('/auth/me', [AuthController::class, 'me']);

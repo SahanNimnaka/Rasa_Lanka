@@ -7,6 +7,7 @@ use App\Http\Middleware\EnforceIdleSessionLifetime;
 use App\Http\Middleware\EnsureMfaVerified;
 use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\PendingMfa;
+use App\Http\Middleware\ResetSanctumUserCache;
 use App\Support\FrontendUrl;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -28,6 +29,7 @@ class AppServiceProvider extends ServiceProvider
         Route::aliasMiddleware('permission', EnsurePermission::class);
         Route::aliasMiddleware('customer.suspension', CheckCustomerSuspension::class);
         Route::aliasMiddleware('admin.session.idle', EnforceIdleSessionLifetime::class);
+        Route::aliasMiddleware('reset.sanctum.user', ResetSanctumUserCache::class);
 
         // Password-reset emails open the customer frontend's reset screen, not the POST-only API route.
         ResetPassword::createUrlUsing(
