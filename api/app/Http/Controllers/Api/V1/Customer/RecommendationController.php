@@ -23,20 +23,21 @@ class RecommendationController extends Controller
 
         $recipes = Recipe::query()
             ->published()
-            ->with(['ingredients.ingredient', 'category'])
+            ->with(['ingredients.ingredient', 'ingredients.parsedUnit', 'category'])
             ->orderByDesc('published_at')
             ->get();
 
-        $recommendations = $recipes->map(fn (Recipe $recipe) => new RecipeRecommendationResource($recipe))
-            ->sortByDesc(fn ($resource) => $resource->match_percent)
+        $recommendations = $recipes
+            ->map(fn (Recipe $recipe) => (new RecipeRecommendationResource($recipe))->resolve())
+            ->sortByDesc(fn ($item) => $item['match_percent'] ?? 0)
             ->values();
 
         if ($desiredServings !== null) {
-            $recommendations = $recommendations->sortByDesc(fn ($resource) => $resource->summary['base_servings'] === $desiredServings ? 1 : 0);
+            $recommendations = $recommendations->sortByDesc(
+                fn ($item) => (float) ($item['summary']['base_servings'] ?? 0) === (float) $desiredServings ? 1 : 0
+            )->values();
         }
 
-        return ApiResponse::paginated(
-            $recommendations,
-        );
+        return ApiResponse::collection($recommendations->all());
     }
 }

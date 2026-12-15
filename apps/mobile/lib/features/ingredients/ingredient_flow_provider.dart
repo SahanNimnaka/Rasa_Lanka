@@ -20,6 +20,7 @@ import '../../services/ingredient_service.dart';
 /// plus serving-size participant counts for recipe quantity scaling.
 class IngredientFlowState {
   final IngredientImage? image;
+  final String? localImagePath;
   final RecognitionResult? recognitionResult;
   final List<SelectedIngredient> selectedIngredients;
   final bool isUploading;
@@ -31,6 +32,7 @@ class IngredientFlowState {
 
   const IngredientFlowState({
     this.image,
+    this.localImagePath,
     this.recognitionResult,
     this.selectedIngredients = const [],
     this.isUploading = false,
@@ -43,6 +45,8 @@ class IngredientFlowState {
 
   IngredientFlowState copyWith({
     IngredientImage? image,
+    String? localImagePath,
+    bool clearLocalImagePath = false,
     RecognitionResult? recognitionResult,
     List<SelectedIngredient>? selectedIngredients,
     bool? isUploading,
@@ -55,6 +59,9 @@ class IngredientFlowState {
   }) {
     return IngredientFlowState(
       image: image ?? this.image,
+      localImagePath: clearLocalImagePath
+          ? null
+          : (localImagePath ?? this.localImagePath),
       recognitionResult: recognitionResult ?? this.recognitionResult,
       selectedIngredients: selectedIngredients ?? this.selectedIngredients,
       isUploading: isUploading ?? this.isUploading,
@@ -69,11 +76,11 @@ class IngredientFlowState {
   bool get hasSelection => selectedIngredients.isNotEmpty;
 
   double get adultEquivalents => AgeGroup.adultEquivalents(
-        smallKids: smallKids,
-        kids: kids,
-        adults: adults,
-        elderly: elderly,
-      );
+    smallKids: smallKids,
+    kids: kids,
+    adults: adults,
+    elderly: elderly,
+  );
 
   int get participantTotal => smallKids + kids + adults + elderly;
 
@@ -89,8 +96,31 @@ class IngredientFlowNotifier extends ChangeNotifier {
 
   IngredientFlowState get state => _state;
 
-  void setImage(IngredientImage image) {
-    _state = _state.copyWith(image: image, error: null);
+  void setImage(IngredientImage image, {String? localPath}) {
+    _state = _state.copyWith(
+      image: image,
+      localImagePath: localPath,
+      error: null,
+      clearError: true,
+    );
+    notifyListeners();
+  }
+
+  void setLocalImagePath(String? path) {
+    _state = _state.copyWith(
+      localImagePath: path,
+      clearLocalImagePath: path == null,
+      clearError: true,
+    );
+    notifyListeners();
+  }
+
+  void setRecognitionResult(RecognitionResult result) {
+    _state = _state.copyWith(
+      recognitionResult: result,
+      isUploading: false,
+      clearError: true,
+    );
     notifyListeners();
   }
 
@@ -114,16 +144,17 @@ class IngredientFlowNotifier extends ChangeNotifier {
     setUploading(true);
     try {
       final image = await _service.uploadImage(file);
-      _state = _state.copyWith(image: image, isUploading: false, error: null);
+      _state = _state.copyWith(
+        image: image,
+        localImagePath: filePath,
+        isUploading: false,
+        clearError: true,
+      );
       notifyListeners();
     } catch (e) {
       _state = _state.copyWith(isUploading: false);
       notifyListeners();
-      if (e is ApiException) {
-        setError(e.message);
-      } else {
-        setError(e.toString());
-      }
+      setError(friendlyError(e));
       rethrow;
     }
   }
@@ -135,18 +166,15 @@ class IngredientFlowNotifier extends ChangeNotifier {
       final result = await _service.recognizeImage(file);
       _state = _state.copyWith(
         recognitionResult: result,
+        localImagePath: filePath,
         isUploading: false,
-        error: null,
+        clearError: true,
       );
       notifyListeners();
     } catch (e) {
       _state = _state.copyWith(isUploading: false);
       notifyListeners();
-      if (e is ApiException) {
-        setError(e.message);
-      } else {
-        setError(e.toString());
-      }
+      setError(friendlyError(e));
       rethrow;
     }
   }
@@ -231,15 +259,37 @@ class IngredientFlowNotifier extends ChangeNotifier {
     required int elderly,
   }) {
     _state = _state.copyWith(
-      smallKids: smallKids,
-      kids: kids,
-      adults: adults,
-      elderly: elderly,
+      smallKids: smallKids.clamp(0, 20),
+      kids: kids.clamp(0, 20),
+      adults: adults.clamp(0, 20),
+      elderly: elderly.clamp(0, 20),
     );
     notifyListeners();
   }
 
+  void setAgeGroupCount(String group, int value) {
+    final clamped = value.clamp(0, 20);
+    switch (group) {
+      case 'smallKids':
+        _state = _state.copyWith(smallKids: clamped);
+        break;
+      case 'kids':
+        _state = _state.copyWith(kids: clamped);
+        break;
+      case 'adults':
+        _state = _state.copyWith(adults: clamped);
+        break;
+      case 'elderly':
+        _state = _state.copyWith(elderly: clamped);
+        break;
+      default:
+        return;
+    }
+    notifyListeners();
+  }
+
   void incrementAgeGroup(String group) {
+    if (_state.participantTotal >= 20) return;
     switch (group) {
       case 'smallKids':
         _state = _state.copyWith(smallKids: _state.smallKids + 1);

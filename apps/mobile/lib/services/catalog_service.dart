@@ -1,4 +1,5 @@
 import '../core/api.dart';
+import '../core/errors.dart';
 import '../models/category.dart';
 import '../models/ingredient.dart';
 import '../models/recipe.dart';
@@ -50,13 +51,16 @@ class CatalogService {
     return const [];
   }
 
-  Future<RecipeDetail?> fetchRecipe(int id) async {
+  Future<RecipeDetail> fetchRecipe(int id) async {
     final response = await dio.get('/api/v1/recipes/$id');
     final data = unwrapApiData(response.data);
     if (data is Map) {
       return RecipeDetail.fromJson(data);
     }
-    return null;
+    throw ApiException(
+      code: 'invalid_response',
+      message: 'Recipe $id was not returned by the server.',
+    );
   }
 
   Future<List<Ingredient>> fetchIngredients({

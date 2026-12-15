@@ -21,7 +21,7 @@ class IngredientService {
     final formData = FormData.fromMap({
       'image': await MultipartFile.fromFile(
         image.path,
-        filename: image.path.split('/').last,
+        filename: assetFileName(image.path) ?? 'ingredient.jpg',
       ),
     });
 
@@ -62,13 +62,18 @@ class IngredientService {
     final formData = FormData.fromMap({
       'image': await MultipartFile.fromFile(
         image.path,
-        filename: image.path.split('/').last,
+        filename: assetFileName(image.path) ?? 'ingredient.jpg',
       ),
     });
 
     final response = await dio.post(
       '/api/v1/ingredient-recognition',
       data: formData,
+      options: Options(
+        contentType: 'multipart/form-data',
+        sendTimeout: const Duration(seconds: 90),
+        receiveTimeout: const Duration(seconds: 90),
+      ),
     );
 
     final data = unwrapApiData(response.data);

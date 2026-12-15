@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets.dart';
 import '../../models/selected_ingredient.dart';
 import 'ingredient_flow_provider.dart';
 
-/// Screen 3: per-ingredient quantity and unit entry.
 class IngredientQuantitiesScreen extends ConsumerStatefulWidget {
   const IngredientQuantitiesScreen({super.key});
 
@@ -17,230 +17,204 @@ class IngredientQuantitiesScreen extends ConsumerStatefulWidget {
 class _IngredientQuantitiesScreenState
     extends ConsumerState<IngredientQuantitiesScreen> {
   final Map<int, TextEditingController> _quantityControllers = {};
-  final Map<int, TextEditingController> _unitControllers = {};
   final Map<int, String?> _errors = {};
 
   @override
-  void initState() {
-    super.initState();
-    _initControllers();
-  }
-
-  @override
   void dispose() {
-    for (final c in _quantityControllers.values) {
-      c.dispose();
-    }
-    for (final c in _unitControllers.values) {
-      c.dispose();
+    for (final controller in _quantityControllers.values) {
+      controller.dispose();
     }
     super.dispose();
   }
 
-  void _initControllers() {
-    final selected = ref.read(ingredientFlowProvider).state.selectedIngredients;
-    for (final i in selected) {
-      _quantityControllers[i.ingredientId] = TextEditingController(
-        text: i.quantity,
-      );
-      _unitControllers[i.ingredientId] = TextEditingController(text: i.unit);
-    }
+  TextEditingController _controllerFor(SelectedIngredient item) {
+    return _quantityControllers.putIfAbsent(
+      item.ingredientId,
+      () => TextEditingController(text: item.quantity),
+    );
   }
-
-  List<SelectedIngredient> get _selected =>
-      ref.read(ingredientFlowProvider).state.selectedIngredients;
 
   void _onQuantityChanged(int ingredientId, String value) {
     ref
         .read(ingredientFlowProvider.notifier)
         .updateQuantity(ingredientId, value);
-    setState(() {
-      _errors[ingredientId] = validateQuantity(value);
-    });
+    setState(() => _errors[ingredientId] = validateQuantity(value));
   }
 
-  void _onUnitChanged(int ingredientId, String value) {
-    ref.read(ingredientFlowProvider.notifier).updateUnit(ingredientId, value);
-  }
-
-  bool get _hasErrors => _errors.values.any((e) => e != null);
+  bool get _hasErrors => _errors.values.any((error) => error != null);
 
   void _next() {
-    if (_hasErrors || _selected.isEmpty) {
-      setState(() {});
-      return;
+    final selected = ref.read(ingredientFlowProvider).state.selectedIngredients;
+    var hasError = false;
+    for (final item in selected) {
+      final error = validateQuantity(
+        _quantityControllers[item.ingredientId]?.text ?? item.quantity,
+      );
+      _errors[item.ingredientId] = error;
+      if (error != null) hasError = true;
     }
+    setState(() {});
+    if (hasError || selected.isEmpty) return;
     context.push('/ingredients/serving-size');
-  }
-
-  Widget _buildUnitDropdown(int ingredientId) {
-    final controller = _unitControllers[ingredientId]!;
-    return DropdownButtonFormField<String>(
-      initialValue: kMeasurementUnits.contains(controller.text)
-          ? controller.text
-          : null,
-      items: kMeasurementUnits
-          .map((u) => DropdownMenuItem(value: u, child: Text(u)))
-          .toList(),
-      onChanged: (value) {
-        if (value == null) return;
-        controller.text = value;
-        _onUnitChanged(ingredientId, value);
-      },
-      decoration: const InputDecoration(
-        labelText: 'Unit',
-        border: OutlineInputBorder(),
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final selected = _selected;
+    final selected = ref.watch(
+      ingredientFlowProvider.select((value) => value.state.selectedIngredients),
+    );
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Ingredient Quantities'),
-        backgroundColor: AppTheme.forestGreen,
-        foregroundColor: Colors.white,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
-        ),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
+      appBar: const BackAppBar('Ingredient Quantities'),
+      body: SafeArea(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'How much do you have?',
-              style: Theme.of(
-                context,
-              ).textTheme.headlineMedium?.copyWith(color: AppTheme.ink),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Enter the quantity and unit for each ingredient. '
-              'These are saved for recipe matching — quantities are never sent to the backend.',
-              style: TextStyle(fontSize: 13, color: AppTheme.muted),
-            ),
-            const SizedBox(height: 24),
             Expanded(
-              child: ListView.builder(
-                itemCount: selected.length,
-                itemBuilder: (context, index) {
-                  final i = selected[index];
-                  final qtyCtrl =
-                      _quantityControllers[i.ingredientId] ??
-                      TextEditingController(text: i.quantity);
-                  final error = _errors[i.ingredientId];
-
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.all(16),
-                      title: Text(
-                        i.ingredientName,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.ink,
-                        ),
-                      ),
-                      subtitle: Row(
-                        children: [
-                          const SizedBox(width: 8),
-                          Text(
-                            'Source: ${i.source == 'recognition' ? 'Recognition suggestion' : 'Catalogue'}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: AppTheme.muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                      trailing: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          SizedBox(
-                            width: 110,
-                            child: TextField(
-                              controller: qtyCtrl,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                              decoration: InputDecoration(
-                                labelText: 'Quantity',
-                                errorText: error,
-                                border: const OutlineInputBorder(),
-                                contentPadding: const EdgeInsets.symmetric(
-                                  vertical: 8,
-                                  horizontal: 8,
-                                ),
-                              ),
-                              onChanged: (v) =>
-                                  _onQuantityChanged(i.ingredientId, v),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          SizedBox(
-                            width: 110,
-                            child: _buildUnitDropdown(i.ingredientId),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                children: [
+                  Text(
+                    'Enter Ingredient Quantities',
+                    style: AppTheme.displayStyle(26),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    'How much do you have?',
+                    style: AppTheme.displayStyle(20),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Enter the amount for each ingredient. These quantities are saved to your pantry when you view recipe recommendations.',
+                    style: TextStyle(color: AppTheme.muted, height: 1.5),
+                  ),
+                  const SizedBox(height: 20),
+                  if (selected.isEmpty)
+                    EmptyState(
+                      icon: Icons.shopping_basket_outlined,
+                      title: 'No ingredients were selected.',
+                      message: 'Go back to choose ingredients first.',
+                      actionLabel: 'Choose ingredients',
+                      onAction: () => popOrGoHome(context),
+                    )
+                  else
+                    ...selected.map((item) => _ingredientCard(item)),
+                ],
               ),
             ),
-            const SizedBox(height: 16),
-            if (_hasErrors)
-              Container(
-                padding: const EdgeInsets.all(12),
-                color: AppTheme.chilliRed.withValues(alpha: 0.1),
-                child: const Row(
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                border: Border(top: BorderSide(color: AppTheme.lightBorder)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(
-                      Icons.error_outline,
-                      color: AppTheme.chilliRed,
-                      size: 18,
-                    ),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Please fix the quantity errors above.',
-                        style: TextStyle(
-                          color: AppTheme.chilliRed,
-                          fontSize: 13,
-                        ),
+                    if (_hasErrors) ...[
+                      const ErrorBanner(
+                        message: 'Please fix the quantity errors above.',
                       ),
+                      const SizedBox(height: 12),
+                    ],
+                    RLButton(
+                      'Next',
+                      icon: Icons.arrow_forward,
+                      onPressed: selected.isEmpty || _hasErrors ? null : _next,
                     ),
                   ],
                 ),
               ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: ElevatedButton(
-                onPressed: _hasErrors ? null : _next,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.terracotta,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _ingredientCard(SelectedIngredient item) {
+    final controller = _controllerFor(item);
+    final error = _errors[item.ingredientId];
+    final units = kMeasurementUnits.contains(item.unit)
+        ? kMeasurementUnits
+        : <String>[item.unit, ...kMeasurementUnits];
+    return Card(
+      margin: const EdgeInsets.only(bottom: 14),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                IngredientThumb(name: item.ingredientName, size: 52),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.ingredientName,
+                        style: AppTheme.displayStyle(17),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        item.source == 'recognition'
+                            ? 'Suggested by ingredient recognition'
+                            : 'RasaLanka ingredient catalogue',
+                        style: const TextStyle(
+                          color: AppTheme.muted,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                child: const Text(
-                  'Next: Serving Size',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
+              ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 14),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 5,
+                  child: TextField(
+                    controller: controller,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: 'Quantity',
+                      hintText: 'e.g. 500',
+                      errorText: error,
+                    ),
+                    onChanged: (value) =>
+                        _onQuantityChanged(item.ingredientId, value),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 4,
+                  child: DropdownButtonFormField<String>(
+                    initialValue: units.contains(item.unit) ? item.unit : null,
+                    decoration: const InputDecoration(labelText: 'Unit'),
+                    items: units
+                        .map(
+                          (unit) =>
+                              DropdownMenuItem(value: unit, child: Text(unit)),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      if (value == null) return;
+                      ref
+                          .read(ingredientFlowProvider.notifier)
+                          .updateUnit(item.ingredientId, value);
+                    },
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),

@@ -1,9 +1,14 @@
+import 'json_value.dart';
+
 class RecipeIngredient {
   final int id;
   final int order;
   final String name;
   final int? ingredientId;
   final String? ingredientName;
+  final String? ingredientImageUrl;
+  final String? preparationNote;
+  final String? requiredLabel;
   final String? originalQuantityText;
   final String? originalUnitText;
   final Map<dynamic, dynamic>? quantity;
@@ -14,6 +19,9 @@ class RecipeIngredient {
     required this.name,
     this.ingredientId,
     this.ingredientName,
+    this.ingredientImageUrl,
+    this.preparationNote,
+    this.requiredLabel,
     this.originalQuantityText,
     this.originalUnitText,
     this.quantity,
@@ -25,18 +33,19 @@ class RecipeIngredient {
       id: (json['id'] as num?)?.toInt() ?? 0,
       order: (json['order'] as num?)?.toInt() ?? 0,
       name: json['name']?.toString() ?? '',
-      ingredientId: (ingredient?['id'] as num?)?.toInt(),
-      ingredientName: ingredient?['name']?.toString(),
+      ingredientId: ingredient is Map ? toIntValue(ingredient['id']) : null,
+      ingredientName: ingredient is Map ? ingredient['name']?.toString() : null,
+      ingredientImageUrl: ingredient is Map
+          ? ingredient['image_url']?.toString()
+          : null,
+      preparationNote: json['preparation_note']?.toString(),
+      requiredLabel: json['required_label']?.toString(),
       originalQuantityText: json['original_quantity_text']?.toString(),
       originalUnitText: json['original_unit_text']?.toString(),
       quantity: json['quantity'] is Map ? json['quantity'] as Map : null,
     );
   }
 
-  /// Whether this ingredient quantity can be numerically scaled.
-  ///
-  /// Only quantities with a numeric `kind` and a non-null `value` are
-  /// scalable. Free-text quantities (e.g. "to taste", "a pinch") are not.
   bool get isScalable {
     if (quantity == null) return false;
     final kind = quantity!['kind']?.toString();
@@ -45,26 +54,32 @@ class RecipeIngredient {
     return kind == 'exact' || kind == 'range' || kind == 'approx';
   }
 
-  /// The base numeric quantity value, if scalable.
   double? get baseQuantityValue {
-    if (!isScalable) return null;
-    return (quantity!['value'] as num?)?.toDouble();
+    if (quantity == null) return null;
+    return toDoubleValue(quantity!['value']);
   }
 
-  /// The upper bound of the quantity range, if scalable.
   double? get baseQuantityUpperBound {
-    if (!isScalable) return null;
-    return (quantity!['upper_bound'] as num?)?.toDouble();
+    if (quantity == null) return null;
+    return toDoubleValue(quantity!['upper_bound']);
   }
 
-  /// Scales the ingredient quantity by the ratio of adult equivalents to
-  /// base servings.
-  ///
-  /// Returns null when the quantity is not numerically scalable (the caller
-  /// should show the original quantity text unchanged).
-  ///
-  /// Original wording ([originalQuantityText], [originalUnitText]) is always
-  /// preserved for display alongside the scaled value.
+  String? get unitLabel {
+    final unit = quantity?['unit'];
+    if (unit is Map) {
+      final symbol = unit['symbol']?.toString();
+      if (symbol != null && symbol.isNotEmpty) return symbol;
+      final label = unit['label']?.toString();
+      if (label != null && label.isNotEmpty) return label;
+      final code = unit['code']?.toString();
+      if (code != null && code.isNotEmpty) return code;
+    } else if (unit is String && unit.isNotEmpty) {
+      return unit;
+    }
+    final original = originalUnitText?.trim();
+    return original == null || original.isEmpty ? null : original;
+  }
+
   Map<String, dynamic>? scaleQuantity({
     required double adultEquivalents,
     required double baseServings,
@@ -118,6 +133,9 @@ class RecipeSummary {
   final int? prepMinutes;
   final int? cookMinutes;
   final int? totalMinutes;
+  final String? categoryName;
+  final String? categorySlug;
+  final String? originLabel;
 
   const RecipeSummary({
     required this.id,
@@ -130,9 +148,13 @@ class RecipeSummary {
     this.prepMinutes,
     this.cookMinutes,
     this.totalMinutes,
+    this.categoryName,
+    this.categorySlug,
+    this.originLabel,
   });
 
   factory RecipeSummary.fromJson(Map json) {
+    final category = json['category'];
     return RecipeSummary(
       id: (json['id'] as num?)?.toInt() ?? 0,
       name: json['name']?.toString() ?? '',
@@ -144,6 +166,110 @@ class RecipeSummary {
       prepMinutes: (json['prep_minutes'] as num?)?.toInt(),
       cookMinutes: (json['cook_minutes'] as num?)?.toInt(),
       totalMinutes: (json['total_minutes'] as num?)?.toInt(),
+      categoryName: category is Map ? category['name']?.toString() : null,
+      categorySlug: category is Map ? category['slug']?.toString() : null,
+      originLabel: json['origin_label']?.toString(),
+    );
+  }
+
+  String? get metaLabel {
+    if (categoryName != null && categoryName!.isNotEmpty) return categoryName;
+    if (originLabel != null && originLabel!.isNotEmpty) return originLabel;
+    return null;
+  }
+
+  String? get timeLabel {
+    final parts = <String>[];
+    if (totalMinutes != null) {
+      parts.add('$totalMinutes min total');
+    } else {
+      if (prepMinutes != null) parts.add('$prepMinutes min prep');
+      if (cookMinutes != null) parts.add('$cookMinutes min cook');
+    }
+    return parts.isEmpty ? null : parts.join(' · ');
+  }
+}
+
+class RecipeMedia {
+  final int id;
+  final String mediaType;
+  final String? url;
+  final String? externalUrl;
+  final String? mimeType;
+  final String? title;
+  final String? description;
+  final int? sortOrder;
+
+  const RecipeMedia({
+    required this.id,
+    required this.mediaType,
+    this.url,
+    this.externalUrl,
+    this.mimeType,
+    this.title,
+    this.description,
+    this.sortOrder,
+  });
+
+  factory RecipeMedia.fromJson(Map json) {
+    return RecipeMedia(
+      id: toIntValue(json['id']) ?? 0,
+      mediaType: json['media_type']?.toString() ?? '',
+      url: json['url']?.toString(),
+      externalUrl: json['external_url']?.toString(),
+      mimeType: json['mime_type']?.toString(),
+      title: json['title']?.toString(),
+      description: json['description']?.toString(),
+      sortOrder: toIntValue(json['sort_order']),
+    );
+  }
+
+  String? get playUrl {
+    final external = externalUrl?.trim();
+    if (external != null && external.isNotEmpty) return external;
+    final stored = url?.trim();
+    if (stored != null && stored.isNotEmpty) return stored;
+    return null;
+  }
+
+  bool get isVideo => mediaType.toLowerCase() == 'video';
+
+  bool get isDirectVideoFile {
+    final target = playUrl?.toLowerCase() ?? '';
+    final path = target.split('?').first;
+    return path.endsWith('.mp4') ||
+        path.endsWith('.mov') ||
+        path.endsWith('.webm') ||
+        path.endsWith('.m4v');
+  }
+}
+
+class RecipeImageItem {
+  final String url;
+  final String? title;
+  final String? altText;
+
+  const RecipeImageItem({required this.url, this.title, this.altText});
+
+  factory RecipeImageItem.fromJson(Map json) {
+    return RecipeImageItem(
+      url: json['url']?.toString() ?? '',
+      title: json['title']?.toString(),
+      altText: json['alt_text']?.toString(),
+    );
+  }
+}
+
+class RecipeSource {
+  final String title;
+  final String url;
+
+  const RecipeSource({required this.title, required this.url});
+
+  factory RecipeSource.fromJson(Map json) {
+    return RecipeSource(
+      title: json['title']?.toString() ?? '',
+      url: json['url']?.toString() ?? '',
     );
   }
 }
@@ -151,8 +277,9 @@ class RecipeSummary {
 class RecipeDetail extends RecipeSummary {
   final List<RecipeIngredient> ingredients;
   final List<RecipeInstruction> instructions;
-  final List? images;
-  final List? sources;
+  final List<RecipeImageItem> imageItems;
+  final List<RecipeSource> sourceItems;
+  final List<RecipeMedia> media;
 
   const RecipeDetail({
     required super.id,
@@ -165,28 +292,45 @@ class RecipeDetail extends RecipeSummary {
     super.prepMinutes,
     super.cookMinutes,
     super.totalMinutes,
+    super.categoryName,
+    super.categorySlug,
+    super.originLabel,
     required this.ingredients,
     required this.instructions,
-    this.images,
-    this.sources,
+    this.imageItems = const <RecipeImageItem>[],
+    this.sourceItems = const <RecipeSource>[],
+    this.media = const <RecipeMedia>[],
   });
 
+  List<dynamic>? get images => imageItems
+      .map((e) => <String, dynamic>{'url': e.url, 'title': e.title})
+      .toList();
+
+  List<dynamic>? get sources => sourceItems
+      .map((e) => <String, dynamic>{'title': e.title, 'url': e.url})
+      .toList();
+
   factory RecipeDetail.fromJson(Map json) {
+    final summary = RecipeSummary.fromJson(json);
     return RecipeDetail(
-      id: (json['id'] as num?)?.toInt() ?? 0,
-      name: json['name']?.toString() ?? '',
-      summary: json['summary']?.toString() ?? '',
-      imageUrl: json['image_url']?.toString(),
-      servingsLabel: json['servings_label']?.toString(),
-      baseServings: json['base_servings']?.toString(),
-      yieldBasis: json['yield_basis']?.toString(),
-      prepMinutes: (json['prep_minutes'] as num?)?.toInt(),
-      cookMinutes: (json['cook_minutes'] as num?)?.toInt(),
-      totalMinutes: (json['total_minutes'] as num?)?.toInt(),
+      id: summary.id,
+      name: summary.name,
+      summary: summary.summary,
+      imageUrl: summary.imageUrl,
+      servingsLabel: summary.servingsLabel,
+      baseServings: summary.baseServings,
+      yieldBasis: summary.yieldBasis,
+      prepMinutes: summary.prepMinutes,
+      cookMinutes: summary.cookMinutes,
+      totalMinutes: summary.totalMinutes,
+      categoryName: summary.categoryName,
+      categorySlug: summary.categorySlug,
+      originLabel: summary.originLabel,
       ingredients: _parseIngredients(json['ingredients']),
       instructions: _parseInstructions(json['instructions']),
-      images: json['images'] is List ? json['images'] as List : null,
-      sources: json['sources'] is List ? json['sources'] as List : null,
+      imageItems: _parseImages(json['images']),
+      sourceItems: _parseSources(json['sources']),
+      media: _parseMedia(json['media']),
     );
   }
 
@@ -204,5 +348,34 @@ class RecipeDetail extends RecipeSummary {
         .whereType<Map>()
         .map((e) => RecipeInstruction.fromJson(e))
         .toList();
+  }
+
+  static List<RecipeImageItem> _parseImages(dynamic list) {
+    if (list is! List) return const [];
+    return list
+        .whereType<Map>()
+        .map((e) => RecipeImageItem.fromJson(e))
+        .where((e) => e.url.isNotEmpty)
+        .toList();
+  }
+
+  static List<RecipeSource> _parseSources(dynamic list) {
+    if (list is! List) return const [];
+    return list
+        .whereType<Map>()
+        .map((e) => RecipeSource.fromJson(e))
+        .where((e) => e.url.isNotEmpty)
+        .toList();
+  }
+
+  static List<RecipeMedia> _parseMedia(dynamic list) {
+    if (list is! List) return const [];
+    final parsed = list
+        .whereType<Map>()
+        .map((e) => RecipeMedia.fromJson(e))
+        .where((e) => e.playUrl != null)
+        .toList();
+    parsed.sort((a, b) => (a.sortOrder ?? 0).compareTo(b.sortOrder ?? 0));
+    return parsed;
   }
 }

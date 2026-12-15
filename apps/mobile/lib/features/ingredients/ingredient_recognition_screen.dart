@@ -1,14 +1,16 @@
+import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/errors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets.dart';
 import '../../models/ingredient.dart';
 import '../../models/recognition_result.dart';
-import '../../models/selected_ingredient.dart';
 import '../../services/catalog_service.dart';
 import 'ingredient_flow_provider.dart';
 
-/// Screen 2: recognition results + manual ingredient selection.
 class IngredientRecognitionScreen extends ConsumerStatefulWidget {
   const IngredientRecognitionScreen({super.key});
 
@@ -20,67 +22,85 @@ class IngredientRecognitionScreen extends ConsumerStatefulWidget {
 class _IngredientRecognitionScreenState
     extends ConsumerState<IngredientRecognitionScreen> {
   final _searchController = TextEditingController();
-  String _deferredSearch = '';
+  Timer? _debounce;
+  int _requestSeq = 0;
   int _page = 1;
+  static const int _perPage = 20;
+  bool _isLoading = true;
   bool _isLoadingMore = false;
+  bool _hasMore = false;
   String? _errorMessage;
   List<Ingredient> _catalogue = [];
 
   @override
   void initState() {
     super.initState();
-    _loadCatalogue();
+    _loadCatalogue(reset: true);
   }
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
   Future<void> _loadCatalogue({bool reset = false}) async {
-    if (reset) _page = 1;
-    setState(() => _isLoadingMore = _page > 1);
+    final seq = ++_requestSeq;
+    final targetPage = reset ? 1 : _page + 1;
+    setState(() {
+      if (reset) {
+        _page = 1;
+        _isLoading = true;
+      } else {
+        _isLoadingMore = true;
+      }
+    });
     try {
       final ingredients = await ref
           .read(catalogServiceProvider)
           .fetchIngredients(
-            page: _page,
-            perPage: 10,
-            search: _deferredSearch.isNotEmpty ? _deferredSearch : null,
+            page: targetPage,
+            perPage: _perPage,
+            search: _searchController.text.trim().isEmpty
+                ? null
+                : _searchController.text.trim(),
           );
-      if (!mounted) return;
+      if (!mounted || seq != _requestSeq) return;
       setState(() {
-        if (reset) _catalogue = ingredients;
+        if (reset) {
+          _catalogue = ingredients;
+          _page = 1;
+        } else {
+          _catalogue = [..._catalogue, ...ingredients];
+          _page = targetPage;
+        }
+        _hasMore = ingredients.length >= _perPage;
+        _isLoading = false;
         _isLoadingMore = false;
+        _errorMessage = null;
       });
-    } catch (e) {
-      if (!mounted) return;
+    } catch (error) {
+      if (!mounted || seq != _requestSeq) return;
       setState(() {
-        _errorMessage = e.toString();
+        _errorMessage = friendlyError(error);
+        _isLoading = false;
         _isLoadingMore = false;
       });
     }
   }
 
-  RecognitionResult? get _recognitionResult =>
-      ref.read(ingredientFlowProvider).state.recognitionResult;
-  List<SelectedIngredient> get _selected =>
-      ref.read(ingredientFlowProvider).state.selectedIngredients;
-
   void _onSearchChanged(String value) {
-    setState(() {
-      _errorMessage = null;
-      _deferredSearch = value;
-      _page = 1;
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 300), () {
+      if (mounted) _loadCatalogue(reset: true);
     });
-    _loadCatalogue(reset: true);
   }
 
   void _toggleIngredient(Ingredient ingredient) {
     final notifier = ref.read(ingredientFlowProvider.notifier);
-    final already = _selected.any((i) => i.ingredientId == ingredient.id);
-    if (already) {
+    final selected = ref.read(ingredientFlowProvider).state.selectedIngredients;
+    if (selected.any((i) => i.ingredientId == ingredient.id)) {
       notifier.removeIngredient(ingredient.id);
     } else {
       notifier.addIngredient(ingredient, source: 'catalogue');
@@ -88,181 +108,220 @@ class _IngredientRecognitionScreenState
   }
 
   void _acceptSuggestion(RecognitionSuggestion suggestion) {
-    final notifier = ref.read(ingredientFlowProvider.notifier);
-    notifier.addRecognitionSuggestion(suggestion);
-  }
-
-  void _removeSelected(int ingredientId) {
-    ref.read(ingredientFlowProvider.notifier).removeIngredient(ingredientId);
-  }
-
-  void _confirm() {
-    if (_selected.isEmpty) {
-      setState(() => _errorMessage = 'Select at least one ingredient.');
+    if (suggestion.ingredientId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '"${suggestion.label}" is not in the catalogue yet. Search below for the closest ingredient.',
+          ),
+        ),
+      );
       return;
     }
-    context.push('/ingredients/quantities');
+    ref
+        .read(ingredientFlowProvider.notifier)
+        .addRecognitionSuggestion(suggestion);
   }
 
   @override
   Widget build(BuildContext context) {
-    final flow = ref.watch(ingredientFlowProvider);
-    final image = flow.state.image;
-    final result = _recognitionResult;
+    final flow = ref.watch(ingredientFlowProvider).state;
+    final selected = flow.selectedIngredients;
+    final result = flow.recognitionResult;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Choose Your Ingredients'),
-        backgroundColor: AppTheme.forestGreen,
-        foregroundColor: Colors.white,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
-        ),
-      ),
+      appBar: const BackAppBar('Your Ingredients'),
       body: Column(
         children: [
-          // Photo header
-          if (image != null) ...[
-            Container(
-              width: double.infinity,
-              height: 150,
-              color: AppTheme.warmCream,
-              child: image.url != null
-                  ? Image.network(image.url!, fit: BoxFit.cover)
-                  : const Icon(
-                      Icons.image_not_supported,
-                      size: 48,
-                      color: AppTheme.muted,
-                    ),
-            ),
-            const SizedBox(height: 12),
-          ],
-          // Recognition section
-          if (result != null) ...[
-            if (result.isUnavailable) ...[
-              _unavailableNotice(result.reason),
-            ] else ...[
-              _recognitionSuggestions(result),
-            ],
-            const SizedBox(height: 16),
-          ],
-          // Catalogue search
           Expanded(
-            child: Column(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: TextField(
-                    controller: _searchController,
-                    decoration: InputDecoration(
-                      hintText: 'Search ingredients…',
-                      prefixIcon: const Icon(Icons.search),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(
-                          AppTheme.radiusControl,
-                        ),
-                      ),
-                    ),
-                    onChanged: _onSearchChanged,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                if (_errorMessage != null) ...[
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    color: AppTheme.chilliRed.withValues(alpha: 0.1),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          color: AppTheme.chilliRed,
-                          size: 18,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            _errorMessage!,
-                            style: const TextStyle(
-                              color: AppTheme.chilliRed,
-                              fontSize: 13,
-                            ),
+                if (flow.localImagePath != null || flow.image?.url != null) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+                    child: flow.localImagePath != null
+                        ? Image.file(
+                            File(flow.localImagePath!),
+                            height: 170,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) =>
+                                imagePlaceholder(height: 170),
+                          )
+                        : Image.network(
+                            flow.image!.url!,
+                            height: 170,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) =>
+                                imagePlaceholder(height: 170),
                           ),
-                        ),
-                      ],
-                    ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Photo kept for your reference.',
+                    style: TextStyle(color: AppTheme.muted, fontSize: 12),
+                  ),
+                  const SizedBox(height: 16),
                 ],
-                Expanded(
-                  child: _isLoadingMore && _catalogue.isEmpty
-                      ? const Center(child: CircularProgressIndicator())
-                      : _catalogue.isEmpty
-                      ? const Center(child: Text('No ingredients found.'))
-                      : ListView.builder(
-                          itemCount: _catalogue.length,
-                          itemBuilder: (context, index) {
-                            final ingredient = _catalogue[index];
-                            final alreadySelected = _selected.any(
-                              (i) => i.ingredientId == ingredient.id,
-                            );
-                            return _catalogueRow(ingredient, alreadySelected);
-                          },
-                        ),
+                if (result != null) ...[
+                  if (result.isUnavailable)
+                    _unavailableNotice(result.reason)
+                  else
+                    _suggestionsSection(result, selected),
+                  const SizedBox(height: 20),
+                ],
+                Text('Ingredient catalogue', style: AppTheme.displayStyle(20)),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _searchController,
+                  onChanged: _onSearchChanged,
+                  decoration: InputDecoration(
+                    hintText: 'Search ingredients',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _searchController.text.isEmpty
+                        ? null
+                        : IconButton(
+                            icon: const Icon(Icons.clear),
+                            tooltip: 'Clear search',
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() {});
+                              _loadCatalogue(reset: true);
+                            },
+                          ),
+                  ),
                 ),
+                const SizedBox(height: 6),
+                const Text(
+                  'e.g. lentils, coconut, onion',
+                  style: TextStyle(color: AppTheme.muted, fontSize: 12),
+                ),
+                const SizedBox(height: 14),
+                if (_errorMessage != null) ...[
+                  ErrorBanner(
+                    message: _errorMessage!,
+                    onRetry: () => _loadCatalogue(reset: true),
+                  ),
+                  const SizedBox(height: 14),
+                ],
+                if (_isLoading && _catalogue.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 36),
+                    child: LoadingView(message: 'Loading ingredients…'),
+                  )
+                else if (_catalogue.isEmpty)
+                  const EmptyState(
+                    icon: Icons.search_off,
+                    title: 'No ingredients found.',
+                    message: 'Try a different search.',
+                  )
+                else
+                  ..._catalogue.map((ingredient) {
+                    final isSelected = selected.any(
+                      (i) => i.ingredientId == ingredient.id,
+                    );
+                    return _catalogueRow(ingredient, isSelected);
+                  }),
+                if (_hasMore) ...[
+                  const SizedBox(height: 12),
+                  OutlinedButton(
+                    onPressed: _isLoadingMore ? null : () => _loadCatalogue(),
+                    child: _isLoadingMore
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Load more'),
+                  ),
+                ],
+                const SizedBox(height: 12),
               ],
             ),
           ),
-          // Selected chips bar
-          if (_selected.isNotEmpty) ...[
-            Container(
-              padding: const EdgeInsets.all(16),
-              color: AppTheme.warmCream,
+          Container(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              border: Border(top: BorderSide(color: AppTheme.lightBorder)),
+            ),
+            child: SafeArea(
+              top: false,
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      Text(
-                        'Selected (${_selected.length})',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                          color: AppTheme.ink,
-                        ),
-                      ),
-                    ],
+                  Text(
+                    'Selected (${selected.length})',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: _selected.map((i) => _selectedChip(i)).toList(),
+                  if (selected.isEmpty) ...[
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Select at least one ingredient to continue.',
+                      style: TextStyle(color: AppTheme.muted, fontSize: 13),
+                    ),
+                  ] else ...[
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: selected.map((item) {
+                        return Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppTheme.sage,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: AppTheme.forestGreen.withValues(
+                                alpha: 0.35,
+                              ),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                item.ingredientName,
+                                style: const TextStyle(
+                                  color: AppTheme.forestGreen,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              InkWell(
+                                onTap: () => ref
+                                    .read(ingredientFlowProvider.notifier)
+                                    .removeIngredient(item.ingredientId),
+                                child: const Icon(
+                                  Icons.close,
+                                  size: 17,
+                                  color: AppTheme.forestGreen,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  RLButton(
+                    'Confirm & Continue',
+                    icon: Icons.arrow_forward,
+                    onPressed: selected.isEmpty
+                        ? null
+                        : () => context.push('/ingredients/quantities'),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: ElevatedButton(
-                onPressed: _confirm,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.terracotta,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppTheme.radiusControl),
-                  ),
-                ),
-                child: const Text(
-                  'Confirm & Continue',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-          ],
+          ),
         ],
       ),
     );
@@ -272,209 +331,191 @@ class _IngredientRecognitionScreenState
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      color: AppTheme.sage,
-      child: Column(
+      decoration: BoxDecoration(
+        color: AppTheme.sage.withValues(alpha: 0.65),
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        border: Border.all(color: AppTheme.forestGreen.withValues(alpha: 0.22)),
+      ),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.info_outline,
-                color: AppTheme.forestGreen,
-                size: 18,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Recognition not available',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.forestGreen,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            reason ??
-                'Automatic ingredient recognition is not available yet. Your photo is not analysed — choose the ingredients you have from the catalogue below.',
-            style: const TextStyle(fontSize: 13, color: AppTheme.ink),
+          const Icon(Icons.info_outline, color: AppTheme.forestGreen),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              reason ??
+                  'Automatic ingredient recognition is not available yet. Your photo is not analysed — choose the ingredients you have from the catalogue below.',
+              style: const TextStyle(height: 1.45),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _recognitionSuggestions(RecognitionResult result) {
+  Widget _suggestionsSection(RecognitionResult result, List<dynamic> selected) {
     if (result.suggestions.isEmpty) {
       return Container(
+        width: double.infinity,
         padding: const EdgeInsets.all(16),
-        color: AppTheme.warmCream,
+        decoration: BoxDecoration(
+          color: AppTheme.sage.withValues(alpha: 0.65),
+          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        ),
         child: const Text(
-          'No ingredients were recognised. Choose from the catalogue below.',
-          style: TextStyle(fontSize: 13, color: AppTheme.muted),
+          'No ingredients were recognised in this photo. Choose what you have from the catalogue below.',
+          style: TextStyle(height: 1.45),
         ),
       );
     }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              const Text(
-                'Recognition suggestions',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-              ),
-              const Spacer(),
-              Text(
-                '(${result.suggestions.length})',
-                style: const TextStyle(fontSize: 12, color: AppTheme.muted),
-              ),
-            ],
-          ),
+        Text('Recognition suggestions', style: AppTheme.displayStyle(20)),
+        const SizedBox(height: 6),
+        const Text(
+          'Tap a suggestion to add it. Check uncertain suggestions carefully.',
+          style: TextStyle(color: AppTheme.muted, fontSize: 13),
         ),
-        const SizedBox(height: 8),
-        SizedBox(
-          height: 70,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            itemCount: result.suggestions.length,
-            itemBuilder: (context, index) {
-              final s = result.suggestions[index];
-              final alreadySelected = _selected.any(
-                (i) => i.ingredientId == s.ingredientId,
-              );
-              return _suggestionChip(s, alreadySelected);
-            },
-          ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: result.suggestions.map((suggestion) {
+            final already =
+                suggestion.ingredientId != null &&
+                selected.any((i) => i.ingredientId == suggestion.ingredientId);
+            final uncertain =
+                suggestion.uncertain || suggestion.confidence == null;
+            return SizedBox(
+              width: 168,
+              child: Card(
+                color: already
+                    ? AppTheme.sage.withValues(alpha: 0.7)
+                    : uncertain
+                    ? AppTheme.chilliRed.withValues(alpha: 0.05)
+                    : Colors.white,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+                  onTap: already ? null : () => _acceptSuggestion(suggestion),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                suggestion.label,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (already)
+                              const Icon(
+                                Icons.check_circle,
+                                color: AppTheme.forestGreen,
+                                size: 20,
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        if (uncertain)
+                          const Text(
+                            'Not sure, please check',
+                            style: TextStyle(
+                              color: AppTheme.chilliRed,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          )
+                        else
+                          Text(
+                            '${suggestion.confidence!.toStringAsFixed(0)}% confidence',
+                            style: const TextStyle(
+                              color: AppTheme.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        if (suggestion.ingredientId == null) ...[
+                          const SizedBox(height: 4),
+                          const Text(
+                            'No catalogue match',
+                            style: TextStyle(
+                              color: AppTheme.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                        if (already) ...[
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Added',
+                            style: TextStyle(
+                              color: AppTheme.forestGreen,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
         ),
       ],
     );
   }
 
-  Widget _suggestionChip(RecognitionSuggestion s, bool alreadySelected) {
-    final uncertain = s.uncertain || s.confidence == null;
-    return Container(
-      width: 150,
-      margin: const EdgeInsets.only(left: 16),
-      decoration: BoxDecoration(
-        color: alreadySelected
-            ? AppTheme.sage
-            : (uncertain
-                  ? AppTheme.chilliRed.withValues(alpha: 0.1)
-                  : Colors.white),
-        border: Border.all(
-          color: alreadySelected
-              ? AppTheme.forestGreen
-              : (uncertain ? AppTheme.chilliRed : AppTheme.lightBorder),
-        ),
+  Widget _catalogueRow(Ingredient ingredient, bool selected) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: InkWell(
+        onTap: () => _toggleIngredient(ingredient),
         borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-          onTap: alreadySelected ? null : () => _acceptSuggestion(s),
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              IngredientThumb(
+                name: ingredient.canonicalName,
+                imageUrl: ingredient.imageUrl,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Text(
-                        s.label,
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                          color: alreadySelected
-                              ? AppTheme.forestGreen
-                              : AppTheme.ink,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                    Text(
+                      ingredient.canonicalName,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
                       ),
                     ),
-                    if (alreadySelected)
-                      const Icon(
-                        Icons.check_circle,
-                        color: AppTheme.forestGreen,
-                        size: 16,
-                      ),
+                    const SizedBox(height: 3),
+                    const Text(
+                      'RasaLanka ingredient catalogue',
+                      style: TextStyle(color: AppTheme.muted, fontSize: 11),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 4),
-                if (uncertain)
-                  const Text(
-                    'Not sure, please check',
-                    style: TextStyle(fontSize: 10, color: AppTheme.chilliRed),
-                  ),
-                if (s.confidence != null && !uncertain)
-                  Text(
-                    '${s.confidence!.toInt()}% match',
-                    style: const TextStyle(fontSize: 10, color: AppTheme.muted),
-                  ),
-              ],
-            ),
+              ),
+              Checkbox(
+                value: selected,
+                onChanged: (_) => _toggleIngredient(ingredient),
+                activeColor: AppTheme.terracotta,
+              ),
+            ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _catalogueRow(Ingredient ingredient, bool alreadySelected) {
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      title: Text(
-        ingredient.canonicalName,
-        style: const TextStyle(
-          fontWeight: FontWeight.w600,
-          color: AppTheme.ink,
-        ),
-      ),
-      trailing: Checkbox(
-        value: alreadySelected,
-        onChanged: (_) => _toggleIngredient(ingredient),
-        activeColor: AppTheme.forestGreen,
-      ),
-    );
-  }
-
-  Widget _selectedChip(SelectedIngredient i) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppTheme.sage,
-        border: Border.all(color: AppTheme.forestGreen),
-        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            i.ingredientName,
-            style: const TextStyle(
-              color: AppTheme.forestGreen,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(width: 6),
-          GestureDetector(
-            onTap: () => _removeSelected(i.ingredientId),
-            child: const Icon(
-              Icons.close,
-              size: 16,
-              color: AppTheme.forestGreen,
-            ),
-          ),
-        ],
       ),
     );
   }
