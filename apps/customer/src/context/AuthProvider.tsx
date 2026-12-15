@@ -124,8 +124,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     [setAuthenticatedUser],
   )
 
-  // Registration does not create a session on the backend: the customer must
-  // verify their email address and then log in.
+  // The registration endpoint creates an account; RegisterScreen signs in
+  // with the new credentials after registration succeeds.
   const register = useCallback(
     (payload: RegisterPayload) => authService.register(payload),
     [],

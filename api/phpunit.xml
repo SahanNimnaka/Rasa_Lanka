@@ -21,7 +21,6 @@
         <env name="APP_ENV" value="testing"/>
         <!-- Existing security tests exercise the strict mode; the relaxed default is covered in RelaxedLoginTest. -->
         <env name="ADMIN_MFA_REQUIRED" value="true"/>
-        <env name="CUSTOMER_EMAIL_VERIFICATION_REQUIRED" value="true"/>
         <env name="APP_KEY" value="0123456789abcdef0123456789abcdef"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>

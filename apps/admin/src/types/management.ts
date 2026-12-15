@@ -9,7 +9,6 @@ export interface ManagedUser {
   is_admin: boolean
   account_status: 'active' | 'suspended' | 'pending_deletion'
   suspended_at: string | null
-  email_verified_at: string | null
   created_at: string | null
   updated_at: string | null
   saved_recipes_count?: number

@@ -42,7 +42,6 @@ export interface Customer {
   role: string
   account_status: string
   suspended_at: string | null
-  email_verified_at: string | null
   created_at: string
   updated_at: string
   recent_activity?: Array<{

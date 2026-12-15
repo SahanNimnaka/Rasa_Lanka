@@ -76,7 +76,7 @@ describe('frontend auth integration', () => {
     vi.restoreAllMocks()
   })
 
-  it('registers a valid account and asks the customer to verify their email', async () => {
+  it('registers a valid account and signs the customer in', async () => {
     const user = userEvent.setup()
     mockUnauthenticated()
 
@@ -86,11 +86,9 @@ describe('frontend auth integration', () => {
     await user.click(screen.getByRole('button', { name: 'Sign up' }))
 
     expect(
-      await screen.findByRole('heading', { name: 'Verify Your Email' }),
+      await screen.findByRole('heading', { name: 'Welcome, Sahan' }),
     ).toBeInTheDocument()
-    expect(screen.getByLabelText('Email')).toHaveValue('sahan@example.com')
-    // Registration does not start a session: the email must be verified first.
-    expect(apiMockState.authenticated).toBe(false)
+    expect(apiMockState.authenticated).toBe(true)
   })
 
   it('shows duplicate-email validation without entering the app', async () => {

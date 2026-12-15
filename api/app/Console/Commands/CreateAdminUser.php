@@ -69,7 +69,6 @@ class CreateAdminUser extends Command
             'email' => $email,
             'password' => Hash::make($password),
             'role' => $role,
-            'email_verified_at' => $existing?->email_verified_at ?? now(),
         ])->save();
 
         $this->info("Admin ready: {$email} ({$role}). Sign in to the admin app; you will be asked to set up an authenticator app.");

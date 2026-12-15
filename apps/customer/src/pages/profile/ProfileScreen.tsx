@@ -1,13 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import {
-  BadgeCheck,
   Bookmark,
   ChevronRight,
   Clock,
   Info,
   KeyRound,
   LogOut,
-  MailWarning,
   PencilLine,
   Settings,
   SlidersHorizontal,
@@ -51,8 +49,7 @@ function initials(name: string | undefined): string {
 /**
  * Screen 20 — profile. Shows the account returned by `GET /auth/me` with the
  * customer's saved and viewed counts. Name and email can be edited
- * (`PATCH /me`); a new email address must be verified again. Password
- * changes use the email reset flow.
+ * (`PATCH /me`). Password changes use the email reset flow.
  */
 export function ProfileScreen() {
   const navigate = useNavigate()
@@ -68,7 +65,6 @@ export function ProfileScreen() {
   const [draftEmail, setDraftEmail] = useState('')
   const [fieldErrors, setFieldErrors] = useState<{ name?: string; email?: string }>({})
 
-  const isVerified = Boolean(user?.email_verified_at)
   const since = memberSince(user?.created_at)
   const savedCount = savedQuery.data?.pages[0]?.pagination.total
   const viewedCount = historyQuery.data?.pages[0]?.pagination.total
@@ -97,14 +93,9 @@ export function ProfileScreen() {
     setIsSaving(true)
     setFieldErrors({})
     try {
-      const updated = await updateProfile({ name, email })
+      await updateProfile({ name, email })
       setIsEditing(false)
-      notify(
-        updated.email !== user.email
-          ? 'Profile saved. Check your new email address for a verification link.'
-          : 'Profile saved.',
-        'success',
-      )
+      notify('Profile saved.', 'success')
     } catch (error) {
       const apiError = toApiError(error)
       if (apiError.status === 422 && (apiError.details?.name || apiError.details?.email)) {
@@ -183,20 +174,6 @@ export function ProfileScreen() {
                   {user?.name}
                 </p>
                 <p className="mt-0.5 truncate text-sm text-white/80">{user?.email}</p>
-                <p
-                  className={
-                    isVerified
-                      ? 'mt-2 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold'
-                      : 'mt-2 inline-flex items-center gap-1 rounded-full bg-spice-orange px-2.5 py-0.5 text-xs font-semibold'
-                  }
-                >
-                  {isVerified ? (
-                    <BadgeCheck aria-hidden="true" size={13} />
-                  ) : (
-                    <MailWarning aria-hidden="true" size={13} />
-                  )}
-                  {isVerified ? 'Email verified' : 'Email not verified'}
-                </p>
               </div>
             </div>
 
@@ -253,9 +230,6 @@ export function ProfileScreen() {
                   type="email"
                   value={draftEmail}
                 />
-                <p className="text-[11px] leading-4 text-muted">
-                  Changing your email address sends a new verification email.
-                </p>
                 <div className="flex gap-2">
                   <Button className="flex-1" disabled={isSaving} size="sm" type="submit">
                     {isSaving ? 'Saving…' : 'Save changes'}

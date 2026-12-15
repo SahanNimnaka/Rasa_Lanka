@@ -48,7 +48,7 @@ class AdminFullControlTest extends TestCase
             ->json('data.id');
 
         $created = User::query()->findOrFail($id);
-        $this->assertNotNull($created->email_verified_at);
+        $this->assertNull($created->email_verified_at);
         $this->assertTrue(Hash::check('Passw0rd123', $created->password));
 
         $this->as($admin)->patchJson("/api/v1/admin/users/{$id}", [
@@ -164,6 +164,7 @@ class AdminFullControlTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.total_customers', 2)
             ->assertJsonPath('data.total_admins', 1)
+            ->assertJsonMissingPath('data.verified_customers')
             ->assertJsonCount(14, 'data.daily_trend')
             ->assertJsonStructure(['data' => ['recipes_by_category', 'recipes_by_status', 'recent_users', 'recent_activity', 'top_saved_recipes']]);
     }

@@ -3,7 +3,6 @@ class User {
   final String name;
   final String email;
   final String? role;
-  final bool emailVerified;
   final String? createdAt;
 
   const User({
@@ -11,7 +10,6 @@ class User {
     required this.name,
     required this.email,
     this.role,
-    required this.emailVerified,
     this.createdAt,
   });
 
@@ -21,7 +19,6 @@ class User {
       name: json['name']?.toString() ?? '',
       email: json['email']?.toString() ?? '',
       role: json['role']?.toString(),
-      emailVerified: json['email_verified_at'] != null,
       createdAt: json['created_at']?.toString(),
     );
   }

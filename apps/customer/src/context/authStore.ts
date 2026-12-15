@@ -10,11 +10,11 @@ export interface AuthContextValue {
   /** True when an authenticated session was ended by a 401 from the API. */
   sessionExpired?: boolean
   login: (payload: LoginPayload) => Promise<AuthUser>
-  /** Creates the account only; the customer must verify email, then log in. */
+  /** Creates a customer account. */
   register: (payload: RegisterPayload) => Promise<AuthUser>
   logout: () => Promise<void>
   refresh: () => Promise<void>
-  /** Updates the caller's name and/or email. Email change triggers re-verification. */
+  /** Updates the caller's name and/or email. */
   updateProfile: (payload: UpdateProfilePayload) => Promise<AuthUser>
 }
 

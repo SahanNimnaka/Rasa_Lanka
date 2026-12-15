@@ -76,8 +76,6 @@ function shouldIgnoreUnauthorized(url: string): boolean {
     url.includes('/auth/me') ||
     url.includes('/auth/login') ||
     url.includes('/auth/register') ||
-    // Invalid verification/reset links answer 401 but are not session expiry.
-    url.includes('/auth/verify-email') ||
     url.includes('/auth/password/')
   )
 }

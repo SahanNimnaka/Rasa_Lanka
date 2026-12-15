@@ -2,7 +2,6 @@ import { apiClient, bootstrapCsrf, toApiError } from './api'
 import type {
   AuthEnvelope,
   AuthUser,
-  EmailVerificationParams,
   LoginPayload,
   MessageResponse,
   PasswordResetPayload,
@@ -14,23 +13,10 @@ async function unwrap<T>(response: { data: AuthEnvelope<T> }): Promise<T> {
   return response.data.data
 }
 
-/**
- * The login endpoint answers 403 when the credentials are correct but the
- * email address has not been verified yet (`AuthController@login`).
- */
-export function isEmailNotVerifiedError(error: unknown): boolean {
-  const apiError = toApiError(error)
-  return (
-    apiError.status === 403 &&
-    /verif/i.test(apiError.message)
-  )
-}
-
 export const authService = {
   /**
-   * Creates a customer account. The backend sends a verification email and
-   * does NOT start a session, so the caller must not treat the user as
-   * signed in.
+   * Creates a customer account. The caller signs in with the new credentials
+   * after registration succeeds.
    */
   async register(payload: RegisterPayload): Promise<AuthUser> {
     await bootstrapCsrf()
@@ -80,35 +66,6 @@ export const authService = {
     return unwrap(await apiClient.get<AuthEnvelope<AuthUser>>('/auth/me'))
   },
 
-  /** `GET /auth/verify-email/{id}/{hash}?expires=…&signature=…` */
-  async verifyEmail(params: EmailVerificationParams): Promise<MessageResponse> {
-    try {
-      return await unwrap(
-        await apiClient.get<AuthEnvelope<MessageResponse>>(
-          `/auth/verify-email/${encodeURIComponent(params.id)}/${encodeURIComponent(params.hash)}`,
-          { params: { expires: params.expires, signature: params.signature } },
-        ),
-      )
-    } catch (error) {
-      throw toApiError(error)
-    }
-  },
-
-  /** `POST /auth/verify-email/resend` — response never reveals if the email exists. */
-  async resendVerificationEmail(email: string): Promise<MessageResponse> {
-    try {
-      await bootstrapCsrf()
-      return await unwrap(
-        await apiClient.post<AuthEnvelope<MessageResponse>>(
-          '/auth/verify-email/resend',
-          { email },
-        ),
-      )
-    } catch (error) {
-      throw toApiError(error)
-    }
-  },
-
   /** `POST /auth/password/reset-request` — response never reveals if the email exists. */
   async requestPasswordReset(email: string): Promise<MessageResponse> {
     try {
@@ -139,7 +96,7 @@ export const authService = {
     }
   },
 
-  /** `PATCH /auth/me` — updates name and/or email. Email change triggers re-verification. */
+  /** `PATCH /auth/me` — updates the caller's name and/or email. */
   async updateProfile(payload: UpdateProfilePayload): Promise<AuthUser> {
     await bootstrapCsrf()
     return unwrap(
