@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../core/errors.dart';
 import '../services/auth_service.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -37,14 +39,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
         passwordConfirmation: _confirmController.text,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Registration submitted. Verify your email.'),
-        ),
-      );
+      context.go('/login');
     } catch (error) {
       if (!mounted) return;
-      setState(() => _errorMessage = error.toString());
+      setState(() {
+        _errorMessage = error is ApiException
+            ? error.displayMessage
+            : error.toString();
+      });
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }

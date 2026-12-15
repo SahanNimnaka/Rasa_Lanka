@@ -89,8 +89,7 @@ class UserController extends Controller
                 'account_status' => $status,
                 'suspended_at' => $status === 'suspended' ? now() : null,
             ]);
-            // Accounts made by an admin are trusted: no verification email.
-            $user->forceFill(['email_verified_at' => now()])->save();
+            $user->save();
 
             $this->log('user.create', $user, ['email' => $user->email, 'role' => $user->role]);
 

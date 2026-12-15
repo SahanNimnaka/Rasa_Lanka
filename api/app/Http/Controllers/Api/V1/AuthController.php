@@ -7,7 +7,6 @@ use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\PasswordResetLinkRequest;
 use App\Http\Requests\Auth\PasswordResetRequest;
 use App\Http\Requests\Auth\RegisterRequest;
-use App\Http\Requests\Auth\ResendVerificationEmailRequest;
 use App\Http\Requests\Customer\UpdateProfileRequest;
 use App\Http\Resources\UserResource;
 use App\Http\Responses\ApiResponse;
@@ -24,10 +23,6 @@ use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
-    private const INVALID_VERIFICATION_LINK = 'The provided verification link is invalid or has expired.';
-
-    private const RESEND_VERIFICATION_SENT = 'If the email address exists, a verification email has been sent.';
-
     private const PASSWORD_RESET_LINK_SENT = 'If the email address exists, a password reset link has been sent.';
 
     public function register(RegisterRequest $request): JsonResponse
@@ -39,14 +34,7 @@ class AuthController extends Controller
         $user->email = $data['email'];
         $user->password = $data['password'];
         $user->role = User::ROLE_CUSTOMER;
-        if (! config('security.customer_email_verification_required')) {
-            $user->email_verified_at = now();
-        }
         $user->save();
-
-        if (config('security.customer_email_verification_required')) {
-            $user->sendEmailVerificationNotification();
-        }
 
         return ApiResponse::item(new UserResource($user->refresh()), 201);
     }
@@ -60,25 +48,6 @@ class AuthController extends Controller
         }
 
         $user = $request->user();
-
-        if (config('security.customer_email_verification_required') && ! $user->hasVerifiedEmail()) {
-            Auth::guard('web')->logout();
-
-            if ($request->hasSession()) {
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
-            }
-
-            return response()->json([
-                'success' => false,
-                'error' => [
-                    'code' => 'unauthenticated',
-                    'message' => 'Email address not verified. Please verify your email before logging in.',
-                ],
-                'meta' => ['api_version' => ApiResponse::API_VERSION],
-                'request_id' => (string) Str::uuid(),
-            ], 403);
-        }
 
         $request->session()->regenerate();
         $request->session()->put('auth_started_at', now()->timestamp);
@@ -115,63 +84,12 @@ class AuthController extends Controller
         $validated = $request->validated();
 
         $previousName = $user->name;
-        $previousEmail = $user->email;
-        $emailChanged = $previousEmail !== $validated['email'];
-
         $user->update([
             'name' => $validated['name'],
             'email' => $validated['email'],
         ]);
 
-        if ($emailChanged) {
-            $user->update(['email_verified_at' => null]);
-            $user->sendEmailVerificationNotification();
-        }
-
         return ApiResponse::item(new UserResource($user->refresh()));
-    }
-
-    public function verifyEmail(Request $request, string $id, string $hash): JsonResponse
-    {
-        // Links are signed relative to the API path (see User::sendEmailVerificationNotification),
-        // so the check does not depend on the host the customer app uses to reach the API.
-        if (! $request->hasValidSignature(false)) {
-            throw new AuthenticationException(self::INVALID_VERIFICATION_LINK);
-        }
-
-        $user = User::find($id);
-
-        // A signed link for an account that no longer exists, or whose email changed after
-        // the link was issued, is reported exactly like an invalid link.
-        if (! $user || ! hash_equals(sha1($user->getEmailForVerification()), $hash)) {
-            throw new AuthenticationException(self::INVALID_VERIFICATION_LINK);
-        }
-
-        if ($user->hasVerifiedEmail()) {
-            return ApiResponse::item([
-                'message' => 'Email already verified.',
-            ]);
-        }
-
-        $user->markEmailAsVerified();
-
-        return ApiResponse::item([
-            'message' => 'Email verified successfully.',
-        ]);
-    }
-
-    public function resendVerificationEmail(ResendVerificationEmailRequest $request): JsonResponse
-    {
-        $user = User::where('email', $request->validated('email'))->first();
-
-        if ($user && ! $user->hasVerifiedEmail()) {
-            $user->sendEmailVerificationNotification();
-        }
-
-        // One response for unknown, unverified and already-verified addresses (no account enumeration).
-        return ApiResponse::item([
-            'message' => self::RESEND_VERIFICATION_SENT,
-        ]);
     }
 
     public function sendPasswordResetLink(PasswordResetLinkRequest $request): JsonResponse

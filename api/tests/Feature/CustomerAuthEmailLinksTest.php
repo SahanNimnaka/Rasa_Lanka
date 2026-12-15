@@ -16,7 +16,7 @@ use Tests\TestCase;
 
 /**
  * Links in customer emails must open the customer frontend (configured by FRONTEND_URL),
- * while the API keeps validating reset tokens and signed verification parameters.
+ * while the API keeps validating reset tokens.
  */
 class CustomerAuthEmailLinksTest extends TestCase
 {
@@ -35,7 +35,7 @@ class CustomerAuthEmailLinksTest extends TestCase
         return $this->withHeader('Origin', 'http://localhost:5173');
     }
 
-    private function customer(string $email = 'customer@example.com', bool $verified = true): User
+    private function customer(string $email = 'customer@example.com'): User
     {
         $user = User::query()->create([
             'name' => 'Customer',
@@ -43,10 +43,6 @@ class CustomerAuthEmailLinksTest extends TestCase
             'password' => Hash::make(self::PASSWORD),
             'role' => User::ROLE_CUSTOMER,
         ]);
-
-        if ($verified) {
-            $user->forceFill(['email_verified_at' => now()])->save();
-        }
 
         return $user->refresh();
     }
@@ -85,36 +81,6 @@ class CustomerAuthEmailLinksTest extends TestCase
             ->map(fn (Email $message) => (string) $message->getTextBody())
             ->values()
             ->all();
-    }
-
-    private function verificationLinkFromLastEmail(): string
-    {
-        $bodies = $this->sentEmailBodies();
-        $this->assertNotEmpty($bodies, 'No verification email was sent.');
-        $this->assertSame(1, preg_match('#https?://\S+#', end($bodies), $match));
-
-        return $match[0];
-    }
-
-    /** Turns a frontend verification link into the API request the customer app makes. */
-    private function apiVerificationPath(string $frontendLink): string
-    {
-        $parts = parse_url($frontendLink);
-        $path = substr($parts['path'], strlen(FrontendUrl::VERIFY_EMAIL_PATH));
-
-        return '/api/v1/auth/verify-email'.$path.'?'.$parts['query'];
-    }
-
-    private function registerCustomer(string $email = 'new.customer@example.com'): User
-    {
-        $this->stateful()->postJson('/api/v1/auth/register', [
-            'name' => 'New Customer',
-            'email' => $email,
-            'password' => self::PASSWORD,
-            'password_confirmation' => self::PASSWORD,
-        ])->assertCreated();
-
-        return User::query()->where('email', $email)->firstOrFail();
     }
 
     // ------------------------------------------------------- password reset
@@ -285,132 +251,4 @@ class CustomerAuthEmailLinksTest extends TestCase
         $this->assertSame($first->json('data'), $second->json('data'));
     }
 
-    // --------------------------------------------------- email verification
-
-    public function test_registration_email_links_to_the_customer_frontend_verify_screen(): void
-    {
-        $user = $this->registerCustomer();
-
-        $link = $this->verificationLinkFromLastEmail();
-
-        $hash = sha1($user->email);
-        $this->assertMatchesRegularExpression(
-            '#^'.preg_quote(self::FRONTEND, '#').'/verify-email/'.$user->id.'/'.$hash.'\?expires=\d+&signature=[0-9a-f]{64}$#',
-            $link,
-        );
-        $this->assertStringNotContainsString('/api/', $link);
-    }
-
-    public function test_emailed_verification_link_verifies_the_account_without_a_session(): void
-    {
-        $user = $this->registerCustomer();
-        $link = $this->verificationLinkFromLastEmail();
-
-        $this->getJson($this->apiVerificationPath($link))
-            ->assertOk()
-            ->assertJsonPath('data.message', 'Email verified successfully.');
-
-        $this->assertNotNull($user->fresh()->email_verified_at);
-        $this->assertGuest('web');
-    }
-
-    public function test_verification_works_through_any_api_host(): void
-    {
-        $user = $this->registerCustomer();
-        $link = $this->verificationLinkFromLastEmail();
-
-        // e.g. the customer app reaching the API through a dev proxy or a different hostname.
-        $this->getJson('http://api.other-host.test'.$this->apiVerificationPath($link))->assertOk();
-
-        $this->assertNotNull($user->fresh()->email_verified_at);
-    }
-
-    public function test_verification_link_with_a_changed_signature_is_rejected(): void
-    {
-        $user = $this->registerCustomer();
-        $link = $this->verificationLinkFromLastEmail();
-        $tampered = preg_replace('/signature=([0-9a-f])/', 'signature=0$1', $link);
-
-        $this->getJson($this->apiVerificationPath($tampered))
-            ->assertUnauthorized()
-            ->assertJsonPath('error.message', 'The provided verification link is invalid or has expired.');
-
-        $this->assertNull($user->fresh()->email_verified_at);
-    }
-
-    public function test_verification_link_with_a_changed_expiry_is_rejected(): void
-    {
-        $user = $this->registerCustomer();
-        $link = $this->verificationLinkFromLastEmail();
-        $extended = preg_replace('/expires=\d+/', 'expires='.(now()->addYear()->timestamp), $link);
-
-        $this->getJson($this->apiVerificationPath($extended))->assertUnauthorized();
-        $this->assertNull($user->fresh()->email_verified_at);
-    }
-
-    public function test_expired_verification_link_is_rejected(): void
-    {
-        $user = $this->registerCustomer();
-        $link = $this->verificationLinkFromLastEmail();
-
-        $this->travel(61)->minutes();
-
-        $this->getJson($this->apiVerificationPath($link))->assertUnauthorized();
-        $this->assertNull($user->fresh()->email_verified_at);
-    }
-
-    public function test_link_issued_before_an_email_change_is_rejected(): void
-    {
-        $user = $this->registerCustomer();
-        $link = $this->verificationLinkFromLastEmail();
-        $user->forceFill(['email' => 'changed@example.com'])->save();
-
-        $this->getJson($this->apiVerificationPath($link))->assertUnauthorized();
-        $this->assertNull($user->fresh()->email_verified_at);
-    }
-
-    public function test_already_verified_account_gets_the_already_verified_message(): void
-    {
-        $this->registerCustomer();
-        $link = $this->verificationLinkFromLastEmail();
-        $path = $this->apiVerificationPath($link);
-
-        $this->getJson($path)->assertOk();
-        $this->getJson($path)
-            ->assertOk()
-            ->assertJsonPath('data.message', 'Email already verified.');
-    }
-
-    public function test_resend_sends_a_fresh_frontend_link_that_verifies(): void
-    {
-        $user = $this->registerCustomer();
-        $this->travel(2)->minutes();
-
-        $this->stateful()->postJson('/api/v1/auth/verify-email/resend', ['email' => $user->email])
-            ->assertOk()
-            ->assertJsonPath('data.message', 'If the email address exists, a verification email has been sent.');
-
-        $this->assertCount(2, $this->sentEmailBodies());
-        $link = $this->verificationLinkFromLastEmail();
-        $this->assertStringStartsWith(self::FRONTEND.'/verify-email/'.$user->id.'/', $link);
-
-        $this->getJson($this->apiVerificationPath($link))->assertOk();
-        $this->assertNotNull($user->fresh()->email_verified_at);
-    }
-
-    public function test_resend_gives_one_answer_and_mails_only_unverified_accounts(): void
-    {
-        $verified = $this->customer('verified@example.com');
-        $unverified = $this->customer('unverified@example.com', verified: false);
-
-        $responses = collect([$verified->email, $unverified->email, 'nobody@example.com'])
-            ->map(fn (string $email) => $this->stateful()
-                ->postJson('/api/v1/auth/verify-email/resend', ['email' => $email])
-                ->assertOk()
-                ->json('data'));
-
-        $this->assertCount(1, $responses->unique());
-        $this->assertCount(1, $this->sentEmailBodies());
-        $this->assertStringContainsString('/verify-email/'.$unverified->id.'/', $this->verificationLinkFromLastEmail());
-    }
 }

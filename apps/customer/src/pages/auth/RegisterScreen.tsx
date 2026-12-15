@@ -42,25 +42,14 @@ export function RegisterScreen() {
 
     try {
       const email = values.email.trim()
-      const registered = await registerUser({
+      await registerUser({
         name: values.fullName.trim(),
         email,
         password: values.password,
         password_confirmation: values.confirmPassword,
       })
-      // When the API does not require email verification (the default), the
-      // new account is already verified: sign straight in.
-      if (registered.email_verified_at) {
-        await login({ email, password: values.password })
-        navigate('/home', { replace: true })
-        return
-      }
-      // Otherwise the backend emails a verification link and does not sign
-      // the customer in until the address is verified.
-      navigate('/verify-email', {
-        replace: true,
-        state: { email, registered: true },
-      })
+      await login({ email, password: values.password })
+      navigate('/home', { replace: true })
     } catch (error) {
       const apiError = toApiError(error)
       const details = apiError.details

@@ -25,7 +25,7 @@ describe('ProfileScreen', () => {
     expect(within(account).getByText('Sahan Perera')).toBeInTheDocument()
     expect(within(account).getByText('sahan@example.com')).toBeInTheDocument()
     expect(within(account).getByText('SP')).toBeInTheDocument()
-    expect(screen.getByText('Email verified')).toBeInTheDocument()
+    expect(screen.queryByText(/email not verified|email verified/i)).not.toBeInTheDocument()
     expect(screen.getByText('Member since November 2026')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Edit profile' })).toBeInTheDocument()
   })
@@ -41,9 +41,12 @@ describe('ProfileScreen', () => {
     await user.clear(name)
     await user.type(name, 'Sahan P')
     expect(name).toHaveValue('Sahan P')
+    const email = screen.getByLabelText('Email address')
+    await user.clear(email)
+    await user.type(email, 'new@example.com')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
 
-    expect(updateProfile).toHaveBeenCalledWith({ name: 'Sahan P', email: 'sahan@example.com' })
+    expect(updateProfile).toHaveBeenCalledWith({ name: 'Sahan P', email: 'new@example.com' })
     expect(await screen.findByText('Profile saved.')).toBeInTheDocument()
     expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
   })
@@ -75,12 +78,6 @@ describe('ProfileScreen', () => {
 
     expect(updateProfile).not.toHaveBeenCalled()
     expect(screen.getAllByText('Sahan Perera').length).toBeGreaterThan(0)
-  })
-
-  it('flags an unverified email address', () => {
-    renderScreen({ user: { ...testUser, email_verified_at: null } })
-
-    expect(screen.getByText('Email not verified')).toBeInTheDocument()
   })
 
   it.each([

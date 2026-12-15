@@ -13,7 +13,7 @@ class CustomerAuthenticationTest extends TestCase
 
     private const PASSWORD = 'Password123';
 
-    public function test_customer_can_register_and_is_not_authenticated_until_email_verified(): void
+    public function test_customer_can_register_without_verification_and_log_in(): void
     {
         $response = $this->stateful()->postJson('/api/v1/register', [
             'name' => '  Sahan Perera  ',
@@ -39,6 +39,13 @@ class CustomerAuthenticationTest extends TestCase
         $this->assertTrue(Hash::check(self::PASSWORD, $user->password));
         $this->assertNull($user->email_verified_at);
         $this->assertGuest('web');
+
+        $this->stateful()->postJson('/api/v1/auth/login', [
+            'email' => 'sahan@example.com',
+            'password' => self::PASSWORD,
+        ])->assertOk()->assertJsonPath('data.email', 'sahan@example.com');
+
+        $this->assertAuthenticated('web');
     }
 
     public function test_registration_does_not_authenticate_user(): void

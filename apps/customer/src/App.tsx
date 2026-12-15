@@ -23,8 +23,6 @@ import { LoginScreen } from './pages/auth/LoginScreen'
 import { RegisterScreen } from './pages/auth/RegisterScreen'
 import { ForgotPasswordScreen } from './pages/auth/ForgotPasswordScreen'
 import { ResetPasswordScreen } from './pages/auth/ResetPasswordScreen'
-import { VerifyEmailLinkScreen } from './pages/auth/VerifyEmailLinkScreen'
-import { VerifyEmailNoticeScreen } from './pages/auth/VerifyEmailNoticeScreen'
 import { HomeScreen } from './pages/home/HomeScreen'
 import { CameraScreen } from './pages/ingredients/CameraScreen'
 import { UploadImageScreen } from './pages/ingredients/UploadImageScreen'
@@ -102,8 +100,6 @@ function AppRouteViews() {
       {/* Not guest-only: Profile can email a reset link to a signed-in
           customer, who must be able to open it without being redirected. */}
       <Route element={<ResetPasswordScreen />} path="/reset-password" />
-      <Route element={<VerifyEmailNoticeScreen />} path="/verify-email" />
-      <Route element={<VerifyEmailLinkScreen />} path="/verify-email/:id/:hash" />
       <Route element={<HomeScreen />} path="/home" />
 
       <Route element={<CameraScreen />} path="/ingredients/camera" />

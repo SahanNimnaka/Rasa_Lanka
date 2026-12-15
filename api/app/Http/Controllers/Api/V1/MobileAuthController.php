@@ -12,7 +12,6 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
 
 class MobileAuthController extends Controller
@@ -26,14 +25,7 @@ class MobileAuthController extends Controller
         $user->email = $data['email'];
         $user->password = $data['password'];
         $user->role = User::ROLE_CUSTOMER;
-        if (! config('security.customer_email_verification_required')) {
-            $user->email_verified_at = now();
-        }
         $user->save();
-
-        if (config('security.customer_email_verification_required')) {
-            $user->sendEmailVerificationNotification();
-        }
 
         return ApiResponse::item(new UserResource($user->refresh()), 201);
     }
@@ -47,20 +39,6 @@ class MobileAuthController extends Controller
         }
 
         $user = $request->user();
-
-        if (config('security.customer_email_verification_required') && ! $user->hasVerifiedEmail()) {
-            Auth::guard('web')->logout();
-
-            return response()->json([
-                'success' => false,
-                'error' => [
-                    'code' => 'unauthenticated',
-                    'message' => 'Email address not verified. Please verify your email before logging in.',
-                ],
-                'meta' => ['api_version' => ApiResponse::API_VERSION],
-                'request_id' => (string) Str::uuid(),
-            ], 403);
-        }
 
         $token = $user->createToken('mobile');
 

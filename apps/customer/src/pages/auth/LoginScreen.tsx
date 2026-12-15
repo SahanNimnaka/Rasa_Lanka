@@ -12,7 +12,6 @@ import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { useAuth } from '../../context/authStore'
 import { toApiError } from '../../services/api'
-import { isEmailNotVerifiedError } from '../../services/authService'
 import { loginSchema, type LoginValues } from '../../services/validation'
 import { getPostAuthPath } from '../../utils/authRedirect'
 
@@ -26,7 +25,6 @@ export function LoginScreen() {
   const { login, sessionExpired } = useAuth()
   const notice = (location.state as LoginRouteState | null)?.notice
   const [errorMessage, setErrorMessage] = useState('')
-  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null)
   const {
     formState: { errors, isSubmitting },
     handleSubmit,
@@ -39,18 +37,12 @@ export function LoginScreen() {
 
   async function handleValidSubmit(values: LoginValues) {
     setErrorMessage('')
-    setUnverifiedEmail(null)
     const email = values.email.trim()
 
     try {
       await login({ email, password: values.password })
       navigate(getPostAuthPath(location), { replace: true })
     } catch (error) {
-      if (isEmailNotVerifiedError(error)) {
-        setUnverifiedEmail(email)
-        return
-      }
-
       const apiError = toApiError(error)
       const details = apiError.details
       let fieldErrorShown = false
@@ -68,7 +60,7 @@ export function LoginScreen() {
         setErrorMessage(
           apiError.status === 429
             ? 'Too many login attempts. Please wait a minute and try again.'
-            : apiError.status === 401
+            : apiError.status === 401 || apiError.status === 403
               ? 'The email or password is incorrect.'
               : apiError.message,
         )
@@ -148,22 +140,6 @@ export function LoginScreen() {
             </div>
           </div>
 
-          {unverifiedEmail && (
-            <AuthFormStatus tone="error">
-              Your email address has not been verified yet. Open the link in
-              the verification email, then log in.{' '}
-              <Button
-                className="min-h-7 px-1 text-sm font-semibold underline"
-                onClick={() =>
-                  navigate('/verify-email', { state: { email: unverifiedEmail } })
-                }
-                size="sm"
-                variant="ghost"
-              >
-                Resend verification email
-              </Button>
-            </AuthFormStatus>
-          )}
           {errorMessage && (
             <AuthFormStatus tone="error">{errorMessage}</AuthFormStatus>
           )}

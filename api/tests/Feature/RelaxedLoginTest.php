@@ -22,7 +22,6 @@ class RelaxedLoginTest extends TestCase
 
         config([
             'security.admin_mfa_required' => false,
-            'security.customer_email_verification_required' => false,
         ]);
     }
 
@@ -40,7 +39,7 @@ class RelaxedLoginTest extends TestCase
             ->assertJsonPath('data.email', 'new@example.com');
 
         Notification::assertNothingSent();
-        $this->assertNotNull(User::query()->where('email', 'new@example.com')->value('email_verified_at'));
+        $this->assertNull(User::query()->where('email', 'new@example.com')->value('email_verified_at'));
 
         $this->withHeader('Origin', 'http://localhost:5173')
             ->postJson('/api/v1/auth/login', [

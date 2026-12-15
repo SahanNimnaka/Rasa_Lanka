@@ -10,8 +10,6 @@ import {
 import { guestAuth, renderPage } from '../../test/pageTestUtils'
 import { ForgotPasswordScreen } from './ForgotPasswordScreen'
 import { ResetPasswordScreen } from './ResetPasswordScreen'
-import { VerifyEmailLinkScreen } from './VerifyEmailLinkScreen'
-import { VerifyEmailNoticeScreen } from './VerifyEmailNoticeScreen'
 
 function messageEnvelope(message: string) {
   return { success: true, data: { message }, meta: { api_version: 'v1' } }
@@ -54,7 +52,6 @@ describe('ForgotPasswordScreen', () => {
     expect(await screen.findByText('Email is required')).toBeInTheDocument()
     expect(calls).toHaveLength(0)
   })
-
   it('requests a reset link without revealing whether the account exists', async () => {
     const calls = captureApi()
     const user = userEvent.setup()
@@ -164,106 +161,5 @@ describe('ResetPasswordScreen', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'This reset link is invalid or has expired.',
     )
-  })
-})
-
-describe('VerifyEmailNoticeScreen', () => {
-  function renderScreen(state: Record<string, unknown> = { email: 'sahan@example.com', registered: true }) {
-    return renderPage(<VerifyEmailNoticeScreen />, {
-      path: '/verify-email',
-      initialEntries: [{ pathname: '/verify-email', state }],
-      auth: guestAuth,
-    })
-  }
-
-  it('explains the next step after registration', () => {
-    captureApi()
-    renderScreen()
-
-    expect(screen.getByRole('heading', { name: 'Verify Your Email' })).toBeInTheDocument()
-    expect(screen.getByText(/Your account has been created/)).toBeInTheDocument()
-    expect(screen.getByLabelText('Email')).toHaveValue('sahan@example.com')
-  })
-
-  it('resends the verification email', async () => {
-    const calls = captureApi()
-    const user = userEvent.setup()
-    renderScreen()
-
-    await user.click(screen.getByRole('button', { name: 'Resend verification email' }))
-
-    expect(
-      await screen.findByText(/If that address has an unverified account, a new verification email has been sent\./),
-    ).toBeInTheDocument()
-    expect(bodyOf(calls.find((call) => call.url === '/auth/verify-email/resend'))).toEqual({
-      email: 'sahan@example.com',
-    })
-  })
-
-  it('never reveals whether an address is already verified', async () => {
-    captureApi(() => messageEnvelope('Email already verified.'))
-    const user = userEvent.setup()
-    renderScreen()
-
-    await user.click(screen.getByRole('button', { name: 'Resend verification email' }))
-    expect(
-      await screen.findByText(/If that address has an unverified account, a new verification email has been sent\./),
-    ).toBeInTheDocument()
-    expect(screen.queryByText(/already verified/)).not.toBeInTheDocument()
-  })
-})
-
-describe('VerifyEmailLinkScreen', () => {
-  const PATH = '/verify-email/:id/:hash'
-
-  function renderScreen(entry: string) {
-    return renderPage(<VerifyEmailLinkScreen />, {
-      path: PATH,
-      initialEntries: [entry],
-      auth: guestAuth,
-    })
-  }
-
-  it('forwards the signed link to the API once and confirms success', async () => {
-    const calls = captureApi(() => messageEnvelope('Email verified successfully.'))
-    const user = userEvent.setup()
-    renderScreen('/verify-email/7/abc123?expires=1700000000&signature=sig')
-
-    expect(await screen.findByRole('heading', { name: 'Email verified' })).toBeInTheDocument()
-    const verifyCalls = calls.filter((call) => call.url?.startsWith('/auth/verify-email/'))
-    expect(verifyCalls).toHaveLength(1)
-    expect(verifyCalls[0].url).toBe('/auth/verify-email/7/abc123')
-    expect(verifyCalls[0].params).toEqual({ expires: '1700000000', signature: 'sig' })
-
-    await user.click(screen.getByRole('button', { name: 'Go to login' }))
-    expect(screen.getByTestId('location')).toHaveTextContent('/login')
-  })
-
-  it('reports an already verified address', async () => {
-    captureApi(() => messageEnvelope('Email already verified.'))
-    renderScreen('/verify-email/7/abc123?expires=1&signature=sig')
-
-    expect(
-      await screen.findByRole('heading', { name: 'Email already verified' }),
-    ).toBeInTheDocument()
-  })
-
-  it('explains an invalid or expired link', async () => {
-    captureApi((config) =>
-      makeAxiosError(config, 401, 'unauthenticated', 'Invalid verification link.'),
-    )
-    renderScreen('/verify-email/7/abc123?expires=1&signature=bad')
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'This verification link is invalid or has expired.',
-    )
-  })
-
-  it('does not call the API for an incomplete link', () => {
-    const calls = captureApi()
-    renderScreen('/verify-email/7/abc123')
-
-    expect(screen.getByRole('alert')).toHaveTextContent('This verification link is incomplete.')
-    expect(calls).toHaveLength(0)
   })
 })

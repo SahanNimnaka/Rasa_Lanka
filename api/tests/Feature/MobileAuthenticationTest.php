@@ -18,8 +18,6 @@ class MobileAuthenticationTest extends TestCase
             'email' => 'mobile@example.com',
             'password' => bcrypt('password123'),
         ]);
-        $user->markEmailAsVerified();
-
         $this->postJson('/api/v1/auth/mobile/login', [
             'email' => 'mobile@example.com',
             'password' => 'password123',
@@ -41,8 +39,6 @@ class MobileAuthenticationTest extends TestCase
             'email' => 'mobile@example.com',
             'password' => bcrypt('password123'),
         ]);
-        $user->markEmailAsVerified();
-
         $this->postJson('/api/v1/auth/mobile/login', [
             'email' => 'mobile@example.com',
             'password' => 'wrong-password',
@@ -51,7 +47,7 @@ class MobileAuthenticationTest extends TestCase
             ->assertJsonPath('error.code', 'unauthenticated');
     }
 
-    public function test_mobile_login_rejects_unverified_email(): void
+    public function test_mobile_login_accepts_unverified_email(): void
     {
         User::factory()->create([
             'email' => 'mobile@example.com',
@@ -62,12 +58,11 @@ class MobileAuthenticationTest extends TestCase
         $this->postJson('/api/v1/auth/mobile/login', [
             'email' => 'mobile@example.com',
             'password' => 'password123',
-        ])
-            ->assertStatus(403)
-            ->assertJsonPath('error.code', 'unauthenticated');
+        ])->assertOk()
+            ->assertJsonStructure(['data' => ['access_token', 'user']]);
     }
 
-    public function test_mobile_register_creates_user_and_sends_verification(): void
+    public function test_mobile_register_creates_unverified_user_that_can_log_in(): void
     {
         $this->postJson('/api/v1/auth/mobile/register', [
             'name' => 'Mobile User',
@@ -82,10 +77,17 @@ class MobileAuthenticationTest extends TestCase
         $this->assertDatabaseHas('users', [
             'email' => 'mobile@example.com',
             'role' => 'customer',
+            'email_verified_at' => null,
         ]);
         $this->assertDatabaseMissing('personal_access_tokens', [
             'tokenable_type' => User::class,
         ]);
+
+        $this->postJson('/api/v1/auth/mobile/login', [
+            'email' => 'mobile@example.com',
+            'password' => 'password123',
+        ])->assertOk()
+            ->assertJsonPath('data.user.email', 'mobile@example.com');
     }
 
     public function test_mobile_logout_revokes_token(): void
@@ -94,8 +96,6 @@ class MobileAuthenticationTest extends TestCase
             'email' => 'mobile@example.com',
             'password' => bcrypt('password123'),
         ]);
-        $user->markEmailAsVerified();
-
         $plainTextToken = Str::random(40);
         $token = PersonalAccessToken::forceCreate([
             'tokenable_type' => $user->getMorphClass(),

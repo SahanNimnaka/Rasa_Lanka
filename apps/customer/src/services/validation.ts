@@ -60,7 +60,7 @@ const emailField = z
   .email('Enter a valid email address')
   .max(255, 'Email is too long')
 
-/** Used by the forgot-password and resend-verification forms. */
+/** Used by the password recovery forms. */
 export const emailOnlySchema = z.object({ email: emailField })
 
 export type EmailOnlyValues = z.infer<typeof emailOnlySchema>

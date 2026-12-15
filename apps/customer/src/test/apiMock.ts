@@ -134,12 +134,11 @@ export const mockApiAdapter: AxiosAdapter = async (config) => {
     }
 
     apiMockState.registeredEmails.add(email)
-    // The real backend does not start a session on registration.
     return makeResponse(
       config,
       {
         success: true,
-        data: { ...testUser, email, email_verified_at: null },
+        data: { ...testUser, email },
         meta: { api_version: 'v1' },
       },
       201,

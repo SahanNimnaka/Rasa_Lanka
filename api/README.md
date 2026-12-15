@@ -24,7 +24,7 @@ The separate PostgreSQL 19 installation remains on port `5432`.
 - Customer registration, login, logout, and current-user routes use stateful Sanctum cookie sessions; bearer-token authentication is not supported.
 - `docs/api/openapi.yaml` documents the implemented auth paths plus catalog paths explicitly marked contract-only.
 - No recipe/catalog/pantry domain route, table, seed, or import exists.
-- Email verification and password reset are required by the approved requirements but are not implemented; registration currently authenticates immediately. This is an unresolved requirement gap, not a released account lifecycle.
+- Customer email verification is not required: newly registered customers can sign in immediately, including accounts whose `email_verified_at` is null. The column remains available for existing data and API compatibility. Password reset remains supported.
 
 For local development, create `.env` from `.env.example` and set the local application and migration credentials privately. Keep `rasalanka_app` for normal Laravel runtime operations and use `rasalanka_migrator` only for migrations:
 
