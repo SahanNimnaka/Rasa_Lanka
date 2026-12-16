@@ -1,0 +1,9 @@
+# API_HOST comes from deploy/oracle/.env, e.g. 140-238-1-2.sslip.io
+# (a free hostname for the VM's public IP) or api.yourdomain.
+{$API_HOST} {
+	encode zstd gzip
+	request_body {
+		max_size 25MB
+	}
+	reverse_proxy api:8080
+}

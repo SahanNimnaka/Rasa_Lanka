@@ -46,7 +46,7 @@ The model weights are not stored in Git. Copy `rasalanka6_yolo11n_v1_best.pt` an
 
 ## Deploy
 
-`render.yaml` deploys the API, recognition service, database and both apps to Render. See [Deploying on Render](docs/deployment/RENDER_DEPLOYMENT.md).
+Free hosting (Vercel for the two apps, Supabase for PostgreSQL and photos, one Oracle Cloud Always Free VM for the API and recognition): see [Free hosting](docs/deployment/FREE_HOSTING.md) and `deploy/`.
 
 ## Repository layout
 

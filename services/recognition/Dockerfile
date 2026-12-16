@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 #
-# Production image for the RasaLanka ingredient recognition service
-# (Render private service). Build context: services/recognition/.
+# Production image for the RasaLanka ingredient recognition service.
+# Build context: services/recognition/. Builds on x86-64 and Arm64.
 #
 #   docker build -t rasalanka-recognition services/recognition
 #   docker run -p 8077:8077 -v "$PWD/services/recognition/models:/app/models" rasalanka-recognition

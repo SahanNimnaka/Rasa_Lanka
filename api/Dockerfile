@@ -1,14 +1,14 @@
 # syntax=docker/dockerfile:1
 #
-# Production image for the RasaLanka Laravel API (Render web service and
-# cron job). Build context: the api/ folder.
+# Production image for the RasaLanka Laravel API. Build context: the api/
+# folder. deploy/oracle/docker-compose.yml runs it as the API and, with
+# `php artisan schedule:work`, as the scheduler.
 #
 #   docker build -t rasalanka-api api
 #   docker run -p 8080:8080 --env-file api/.env rasalanka-api
 #
 # serversideup/php runs PHP-FPM behind NGINX on port 8080, and its
 # AUTORUN feature caches config, routes and views on start.
-# Render cron jobs reuse this image with a different start command.
 
 FROM composer:2 AS vendor
 WORKDIR /app
@@ -18,7 +18,7 @@ RUN composer install --no-dev --no-interaction --no-progress --prefer-dist \
 
 FROM serversideup/php:8.4-fpm-nginx
 
-# Migrations run on start of the web service only (render.yaml sets
+# Migrations run on start of the API container only (docker-compose.yml sets
 # AUTORUN_LARAVEL_MIGRATION=true there) through the pgsql_migrator connection.
 ENV PHP_OPCACHE_ENABLE=1 \
     AUTORUN_ENABLED=true \
