@@ -18,7 +18,7 @@ class StorePantryEntryRequest extends FormRequest
     {
         return [
             'ingredient_id' => ['required', 'integer', 'exists:ingredients,id'],
-            'quantity' => ['required', 'numeric', 'min:0'],
+            'quantity' => ['required', 'numeric', 'gt:0'],
             'unit' => ['required', 'string', 'max:32'],
         ];
     }

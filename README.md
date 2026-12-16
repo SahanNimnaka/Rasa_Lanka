@@ -44,6 +44,10 @@ npm ci && npm run dev           # http://localhost:5174
 
 The model weights are not stored in Git. Copy `rasalanka6_yolo11n_v1_best.pt` and `thresholds.json` into `services/recognition/models/`.
 
+## Deploy
+
+Free hosting (Vercel for the two apps, Supabase for PostgreSQL and photos, one Oracle Cloud Always Free VM for the API and recognition): see [Free hosting](docs/deployment/FREE_HOSTING.md) and `deploy/`.
+
 ## Repository layout
 
 ```text

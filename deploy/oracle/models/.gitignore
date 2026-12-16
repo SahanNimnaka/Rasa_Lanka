@@ -1,0 +1,3 @@
+# Model weights go here on the VM; never commit them.
+*
+!.gitignore

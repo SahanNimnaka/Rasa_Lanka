@@ -1,0 +1,68 @@
+# RasaLanka API stack for one Oracle Cloud Always Free VM (Ampere A1, Arm64).
+#
+#   caddy        HTTPS on ports 80/443 (Let's Encrypt), proxies to the API
+#   api          Laravel API (api/Dockerfile); runs migrations on start
+#   scheduler    same image, `php artisan schedule:work` (hourly photo prune)
+#   recognition  FastAPI + YOLO (services/recognition/Dockerfile), internal only
+#
+# PostgreSQL and media storage are on Supabase; the two web apps are on Vercel.
+# See docs/deployment/FREE_HOSTING.md.
+#
+#   cd deploy/oracle
+#   cp api.env.example api.env          # fill in
+#   cp recognition.env.example recognition.env
+#   docker compose up -d --build
+
+name: rasalanka
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    env_file: .env
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+
+  api:
+    image: rasalanka-api:latest
+    build: ../../api
+    restart: unless-stopped
+    env_file: api.env
+    environment:
+      AUTORUN_LARAVEL_MIGRATION: "true"
+      RECOGNITION_SERVICE_URL: http://recognition:8077
+    depends_on:
+      - recognition
+
+  scheduler:
+    image: rasalanka-api:latest
+    build: ../../api
+    restart: unless-stopped
+    env_file: api.env
+    command: ["php", "/var/www/html/artisan", "schedule:work"]
+    stop_signal: SIGTERM
+    healthcheck:
+      test: ["CMD", "healthcheck-schedule"]
+      start_period: 10s
+    depends_on:
+      - api
+
+  recognition:
+    image: rasalanka-recognition:latest
+    build: ../../services/recognition
+    restart: unless-stopped
+    env_file: recognition.env
+    volumes:
+      - ./models:/app/models
+
+volumes:
+  caddy_data:
+  caddy_config:

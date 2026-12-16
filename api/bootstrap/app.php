@@ -18,6 +18,16 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
+
+        // Hosts such as Render terminate HTTPS at a load balancer. Set
+        // TRUSTED_PROXIES=* (or a comma-separated list) there so URLs,
+        // secure cookies and rate-limit client IPs use the forwarded values.
+        $trustedProxies = trim((string) env('TRUSTED_PROXIES', ''));
+        if ($trustedProxies !== '') {
+            $middleware->trustProxies(
+                at: $trustedProxies === '*' ? '*' : array_map('trim', explode(',', $trustedProxies)),
+            );
+        }
         $middleware->redirectGuestsTo(
             fn (Request $request): ?string => $request->is('api', 'api/*') || $request->expectsJson()
                 ? null
