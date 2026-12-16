@@ -10,7 +10,8 @@
 # set RECOGNITION_MODEL_URL (and RECOGNITION_THRESHOLDS_URL) so the
 # container downloads them on start (see docker/fetch_models.py).
 
-FROM python:3.12-slim
+# Debian 12 base: its package names (libglib2.0-0) are the ones used below.
+FROM python:3.12-slim-bookworm
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
