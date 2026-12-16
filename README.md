@@ -44,6 +44,10 @@ npm ci && npm run dev           # http://localhost:5174
 
 The model weights are not stored in Git. Copy `rasalanka6_yolo11n_v1_best.pt` and `thresholds.json` into `services/recognition/models/`.
 
+## Deploy
+
+`render.yaml` deploys the API, recognition service, database and both apps to Render. See [Deploying on Render](docs/deployment/RENDER_DEPLOYMENT.md).
+
 ## Repository layout
 
 ```text

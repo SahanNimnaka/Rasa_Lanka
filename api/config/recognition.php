@@ -17,7 +17,12 @@ return [
 
     'enabled' => (bool) env('RECOGNITION_ENABLED', false),
 
-    'service_url' => rtrim((string) env('RECOGNITION_SERVICE_URL', 'http://127.0.0.1:8077'), '/'),
+    // RECOGNITION_SERVICE_HOSTPORT (host:port, as Render gives for a private
+    // service) is used when RECOGNITION_SERVICE_URL is not set.
+    'service_url' => rtrim((string) env(
+        'RECOGNITION_SERVICE_URL',
+        env('RECOGNITION_SERVICE_HOSTPORT') ? 'http://'.env('RECOGNITION_SERVICE_HOSTPORT') : 'http://127.0.0.1:8077',
+    ), '/'),
 
     'api_key' => env('RECOGNITION_API_KEY'),
 
