@@ -20,7 +20,7 @@ class StoreIngredientImageRequest extends FormRequest
             'image' => [
                 'required',
                 'file',
-                'mimes:jpeg,jpg,png',
+                'mimes:jpeg,jpg,png,webp',
                 'max:5120',
             ],
         ];
@@ -31,7 +31,7 @@ class StoreIngredientImageRequest extends FormRequest
         return [
             'image.required' => 'An image file is required.',
             'image.file' => 'The upload must be a valid image file.',
-            'image.mimes' => 'Only JPG and PNG images are supported.',
+            'image.mimes' => 'Only JPG, PNG and WebP images are supported.',
             'image.max' => 'Choose an image smaller than 5 MB.',
         ];
     }
