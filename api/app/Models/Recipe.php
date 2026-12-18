@@ -78,12 +78,13 @@ class Recipe extends Model
             ->whereNotNull('storage_key')
             ->whereNotNull('published_at')
             ->orderBy('sort_order')
-            ->orderBy('id');
+            ->orderBy('id')
+            ->chaperone();
     }
 
     public function media(): HasMany
     {
-        return $this->hasMany(RecipeMedia::class)->orderBy('sort_order');
+        return $this->hasMany(RecipeMedia::class)->orderBy('sort_order')->chaperone();
     }
 
     public function validationReviews(): HasMany

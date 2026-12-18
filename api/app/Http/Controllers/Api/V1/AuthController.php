@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class AuthController extends Controller
 {
@@ -94,9 +95,9 @@ class AuthController extends Controller
 
     public function sendPasswordResetLink(PasswordResetLinkRequest $request): JsonResponse
     {
-        Password::broker()->sendResetLink(
+        $this->sendEmailSafely(fn () => Password::broker()->sendResetLink(
             $request->only('email')
-        );
+        ));
 
         // The broker status (sent, unknown user, throttled) is deliberately not revealed.
         return ApiResponse::item([
@@ -127,5 +128,21 @@ class AuthController extends Controller
         }
 
         throw new AuthenticationException('The provided password reset token is invalid.');
+    }
+
+    /**
+     * Sends an email without letting a delivery failure change the response.
+     * Otherwise a mail outage would turn "sent" into a 500 only for addresses
+     * that exist (revealing which accounts exist) and would fail requests whose
+     * data was already saved. The failure is reported to the logs; the user can
+     * ask for the email again.
+     */
+    private function sendEmailSafely(callable $send): void
+    {
+        try {
+            $send();
+        } catch (TransportExceptionInterface $e) {
+            report($e);
+        }
     }
 }

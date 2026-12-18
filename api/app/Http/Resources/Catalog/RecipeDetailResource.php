@@ -3,7 +3,6 @@
 namespace App\Http\Resources\Catalog;
 
 use App\Http\Resources\RecipeMediaResource;
-use App\Support\CatalogImages;
 use Illuminate\Http\Request;
 
 class RecipeDetailResource extends RecipeSummaryResource
@@ -21,7 +20,7 @@ class RecipeDetailResource extends RecipeSummaryResource
             'instructions' => RecipeInstructionStepResource::collection($this->whenLoaded('instructions')),
             'images' => $this->whenLoaded('publicImages', fn () => $this->publicImages->map(fn ($media) => [
                 'id' => $media->id,
-                'url' => CatalogImages::publicUrl($media->storage_key),
+                'url' => $media->fileUrl(),
                 'alt_text' => $media->alt_text,
                 'title' => $media->title,
             ])->values()),

@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources;
 
-use App\Support\CatalogImages;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -14,7 +13,8 @@ class RecipeMediaResource extends JsonResource
             'id' => $this->id,
             'media_type' => $this->media_type,
             'storage_key' => $this->storage_key,
-            'url' => $this->storage_key ? CatalogImages::publicUrl($this->storage_key) : $this->external_url,
+            // Admin preview URL unless the media is public (RecipeMedia::fileUrl).
+            'url' => $this->storage_key ? $this->resource->fileUrl() : $this->external_url,
             'external_url' => $this->external_url,
             'provider_reference' => $this->provider_reference,
             'mime_type' => $this->mime_type,

@@ -65,11 +65,17 @@ return [
             'transport' => 'resend',
         ],
 
+        // Brevo SMTP relay. Port 2525 because Render's free instances block
+        // outbound SMTP on 25, 465 and 587. The connection starts in plain
+        // SMTP and is upgraded with STARTTLS; require_tls makes sending fail
+        // rather than send credentials or mail unencrypted. Port 465 would
+        // switch to implicit TLS (smtps) automatically.
         'brevo' => [
             'transport' => 'smtp',
+            'scheme' => env('MAIL_SCHEME'),
             'host' => env('MAIL_HOST', 'smtp-relay.brevo.com'),
-            'port' => env('MAIL_PORT', 587),
-            'encryption' => env('MAIL_ENCRYPTION', 'tls'),
+            'port' => (int) env('MAIL_PORT', 2525),
+            'require_tls' => (bool) env('MAIL_REQUIRE_TLS', true),
             'username' => env('MAIL_USERNAME'),
             'password' => env('MAIL_PASSWORD'),
             'timeout' => (int) env('MAIL_TIMEOUT', 10),

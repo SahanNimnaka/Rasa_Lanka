@@ -9,9 +9,11 @@ use App\Http\Resources\RecipeMediaResource;
 use App\Models\AdminActivityLog;
 use App\Models\Recipe;
 use App\Models\RecipeMedia;
+use App\Support\FileDeletionQueue;
 use App\Support\MediaStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Throwable;
 
 class RecipeMediaController extends Controller
 {
@@ -21,19 +23,6 @@ class RecipeMediaController extends Controller
 
         $media = $recipe->media()
             ->where('status', '!=', 'deleted')
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get();
-
-        return RecipeMediaResource::collection($media);
-    }
-
-    public function publicIndex(Recipe $recipe)
-    {
-        $this->authorize('view', $recipe);
-
-        $media = $recipe->media()
-            ->where('status', 'ready')
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get();
@@ -57,10 +46,14 @@ class RecipeMediaController extends Controller
         if ($request->hasFile('image')) {
             $file = $request->file('image');
             $originalName = $file->getClientOriginalName();
-            $extension = $file->getClientOriginalExtension();
+            // Named by the detected content type, never the uploader's name,
+            // so a file is always served as the image type it really is.
+            $extension = strtolower($file->guessExtension() ?: 'jpg');
             $uniqueName = 'recipe_media/'.$recipe->id.'/'.Str::uuid().'.'.$extension;
 
-            $path = MediaStorage::disk()->putFileAs(
+            // The file first: if storage fails, no row is created (503, retryable).
+            $path = MediaStorage::putFileAs(
+                MediaStorage::disk(),
                 dirname($uniqueName),
                 $file,
                 basename($uniqueName),
@@ -76,21 +69,31 @@ class RecipeMediaController extends Controller
             $providerReference = $validated['provider_reference'] ?? null;
         }
 
-        $media = $recipe->media()->create([
-            'media_type' => $mediaType,
-            'storage_key' => $storageKey,
-            'external_url' => $externalUrl,
-            'provider_reference' => $providerReference,
-            'mime_type' => $mimeType,
-            'byte_size' => $byteSize,
-            'title' => $validated['title'] ?? null,
-            'description' => $validated['description'] ?? null,
-            'alt_text' => $validated['alt_text'] ?? null,
-            'sort_order' => $validated['sort_order'] ?? (($recipe->media()->max('sort_order') ?? 0) + 1),
-            'status' => 'ready',
-            'published_at' => now(),
-            'created_by' => auth()->id(),
-        ]);
+        try {
+            $media = $recipe->media()->create([
+                'media_type' => $mediaType,
+                'storage_key' => $storageKey,
+                'external_url' => $externalUrl,
+                'provider_reference' => $providerReference,
+                'mime_type' => $mimeType,
+                'byte_size' => $byteSize,
+                'title' => $validated['title'] ?? null,
+                'description' => $validated['description'] ?? null,
+                'alt_text' => $validated['alt_text'] ?? null,
+                'sort_order' => $validated['sort_order'] ?? (($recipe->media()->max('sort_order') ?? 0) + 1),
+                'status' => 'ready',
+                'published_at' => now(),
+                'created_by' => auth()->id(),
+            ]);
+        } catch (Throwable $e) {
+            // No row will ever point at the uploaded file, so remove it
+            // (recorded for retry if storage fails too).
+            if ($storageKey !== null) {
+                FileDeletionQueue::discard(MediaStorage::diskName(), $storageKey, 'recipe_media.upload_failed');
+            }
+
+            throw $e;
+        }
 
         AdminActivityLog::create([
             'actor_id' => auth()->id(),
@@ -155,13 +158,15 @@ class RecipeMediaController extends Controller
 
         $storageKey = $media->storage_key;
 
+        // The file first: if storage fails, the row stays (503) so the delete
+        // can be retried. A file that is already gone counts as deleted.
+        if ($storageKey) {
+            MediaStorage::deleteOrFail(MediaStorage::disk(), $storageKey);
+        }
+
         // Remove the row: clearing storage_key alone would break the database
         // rule that every media row points at a file, a URL or a provider id.
         $media->delete();
-
-        if ($storageKey) {
-            MediaStorage::disk()->delete($storageKey);
-        }
 
         AdminActivityLog::create([
             'actor_id' => auth()->id(),
@@ -172,6 +177,21 @@ class RecipeMediaController extends Controller
         ]);
 
         return response()->noContent();
+    }
+
+    /**
+     * Admin preview of any stored media file, published or not. Requires the
+     * admin session and media.view; never cached by browsers or CDNs.
+     */
+    public function file(Recipe $recipe, RecipeMedia $media)
+    {
+        $this->authorize('viewMedia', $recipe);
+
+        if ($media->recipe_id !== $recipe->id || $media->storage_key === null) {
+            abort(404);
+        }
+
+        return MediaStorage::serve(MediaStorage::disk(), $media->storage_key, 'private, no-store');
     }
 
     public function publish(Request $request, Recipe $recipe, RecipeMedia $media)

@@ -74,7 +74,10 @@ return [
             'url' => env('AWS_URL'),
             'endpoint' => env('AWS_ENDPOINT'),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
-            'throw' => false,
+            // Object storage fails in ways a local disk does not (network,
+            // credentials, quota). Throw so App\Support\MediaStorage can turn
+            // the failure into a 503 instead of saving a row for a missing file.
+            'throw' => true,
             'report' => false,
         ],
 

@@ -17,7 +17,7 @@ class UpdatePantryEntryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'quantity' => ['sometimes', 'numeric', 'min:0'],
+            'quantity' => ['sometimes', 'numeric', 'gt:0'],
             'unit' => ['sometimes', 'string', 'max:32'],
         ];
     }

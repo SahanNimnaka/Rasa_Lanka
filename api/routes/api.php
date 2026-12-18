@@ -32,6 +32,7 @@ use App\Http\Middleware\EnforceAbsoluteSessionLifetime;
 use App\Http\Middleware\RequireStatefulSession;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
 Route::prefix('v1')->group(function () {
     Route::middleware(['throttle:10,1', RequireStatefulSession::class])->group(function () {
@@ -51,18 +52,31 @@ Route::prefix('v1')->group(function () {
     Route::post('/auth/mobile/register', [MobileAuthController::class, 'register'])->middleware('throttle:10,1');
     Route::post('/auth/mobile/logout', [MobileAuthController::class, 'logout'])->middleware('auth:sanctum');
 
+    // Mobile (Flutter) password recovery (reuse AuthController logic).
+    Route::post('/auth/mobile/password/reset-request', [AuthController::class, 'sendPasswordResetLink'])
+        ->middleware('throttle:password.reset.request');
+    Route::post('/auth/mobile/password/reset', [AuthController::class, 'resetPassword'])
+        ->middleware('throttle:password.reset');
+
     Route::get('/categories', [CategoryController::class, 'index']);
     Route::get('/categories/{category}', [CategoryController::class, 'show']);
 
     Route::get('/recipes', [RecipeController::class, 'index']);
     Route::get('/recipes/{recipe}', [RecipeController::class, 'show']);
-    Route::get('/recipes/{recipe}/media', [RecipeMediaController::class, 'publicIndex']);
+    // Public recipe media comes with the recipe detail (RecipeController::show).
+    // There is no separate public media list: GET /recipes/{recipe}/media is
+    // the admin list below, which needs the media.view permission.
 
     Route::get('/ingredients', [IngredientController::class, 'index']);
     Route::get('/ingredients/{ingredient}', [IngredientController::class, 'show']);
 
     // Uploaded photos (recipes, ingredients, categories), served without a storage symlink.
-    Route::get('/media/{path}', [MediaFileController::class, 'show'])->where('path', '.*');
+    // Stateless on purpose: these responses are publicly cacheable (browsers,
+    // Vercel's CDN), so they must never start a session or set the session or
+    // XSRF-TOKEN cookies that Sanctum adds for requests from the frontends.
+    Route::get('/media/{path}', [MediaFileController::class, 'show'])
+        ->where('path', '.*')
+        ->withoutMiddleware(EnsureFrontendRequestsAreStateful::class);
 
     // Photo -> ingredient suggestions. Public like the rest of the catalogue;
     // throttled because each call runs the recognition model.
@@ -128,6 +142,8 @@ Route::prefix('v1')->group(function () {
         Route::delete('/recipes/{recipe}', [RecipeController::class, 'destroy'])->middleware('permission:recipes.archive', 'throttle:recipe.archive');
 
         Route::get('/recipes/{recipe}/media', [RecipeMediaController::class, 'index'])->middleware('permission:media.view');
+        // Admin preview of any recipe photo, including unpublished ones (RecipeMedia::fileUrl).
+        Route::get('/admin/recipes/{recipe}/media/{media}/file', [RecipeMediaController::class, 'file'])->middleware('permission:media.view');
         Route::post('/recipes/{recipe}/media', [RecipeMediaController::class, 'store'])->middleware('permission:media.upload', 'throttle:media.upload');
         Route::put('/recipes/{recipe}/media/{media}', [RecipeMediaController::class, 'update'])->middleware('permission:media.upload', 'throttle:media.upload');
         Route::patch('/recipes/{recipe}/media/{media}', [RecipeMediaController::class, 'update'])->middleware('permission:media.upload', 'throttle:media.upload');

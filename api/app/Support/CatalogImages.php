@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Exceptions\StorageUnavailableException;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -32,23 +34,53 @@ final class CatalogImages
 
     public static function store(string $type, int $id, UploadedFile $file): string
     {
-        self::delete($type, $id);
+        $disk = MediaStorage::disk();
         $extension = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension() ?: 'jpg');
-        $path = MediaStorage::disk()->putFileAs("catalog-images/{$type}", $file, $id.'-'.Str::lower(Str::random(8)).'.'.$extension);
-        self::forget();
+
+        // Upload first, so a storage failure leaves the current photo in place.
+        $path = MediaStorage::putFileAs($disk, "catalog-images/{$type}", $file, $id.'-'.Str::lower(Str::random(8)).'.'.$extension);
+
+        try {
+            $previous = array_values(array_filter(self::filesFor($disk, $type, $id), fn (string $file) => $file !== $path));
+            if ($previous !== []) {
+                MediaStorage::deleteOrFail($disk, $previous);
+            }
+        } catch (StorageUnavailableException $e) {
+            // Two photos for one item would make the one shown unpredictable,
+            // so undo the upload (recorded for retry if that fails too); the
+            // admin can retry.
+            FileDeletionQueue::discard(MediaStorage::diskName(), $path, 'catalog_image.replace_failed');
+
+            throw $e;
+        } finally {
+            self::forget();
+        }
 
         return self::publicUrl($path);
     }
 
+    /** Throws StorageUnavailableException (503) if the photo could not be removed. */
     public static function delete(string $type, int $id): void
     {
         $disk = MediaStorage::disk();
-        foreach ($disk->files("catalog-images/{$type}") as $file) {
-            if (str_starts_with(basename($file), $id.'-')) {
-                $disk->delete($file);
+
+        try {
+            $files = self::filesFor($disk, $type, $id);
+            if ($files !== []) {
+                MediaStorage::deleteOrFail($disk, $files);
             }
+        } finally {
+            self::forget();
         }
-        self::forget();
+    }
+
+    /** @return array<int, string> */
+    private static function filesFor(Filesystem $disk, string $type, int $id): array
+    {
+        return array_values(array_filter(
+            MediaStorage::files($disk, "catalog-images/{$type}"),
+            fn (string $file) => str_starts_with(basename($file), $id.'-'),
+        ));
     }
 
     /** URL that streams a file from the public disk through the API (no storage:link needed). */
@@ -83,14 +115,21 @@ final class CatalogImages
         if (! isset($index[$type])) {
             // Listing an object-storage folder is a slow, billed call, so the
             // result is shared through the cache instead of listed per request.
-            $index[$type] = Cache::remember(self::listingKey($type), self::LISTING_TTL_SECONDS, function () use ($type): array {
-                $files = [];
-                foreach (MediaStorage::disk()->files("catalog-images/{$type}") as $file) {
-                    $files[(int) strtok(basename($file), '-')] = $file;
-                }
+            try {
+                $index[$type] = Cache::remember(self::listingKey($type), self::LISTING_TTL_SECONDS, function () use ($type): array {
+                    $files = [];
+                    foreach (MediaStorage::files(MediaStorage::disk(), "catalog-images/{$type}") as $file) {
+                        $files[(int) strtok(basename($file), '-')] = $file;
+                    }
 
-                return $files;
-            });
+                    return $files;
+                });
+            } catch (StorageUnavailableException $e) {
+                // Pages still load, just without photos. Only this request
+                // remembers the empty listing; the shared cache is not written.
+                report($e);
+                $index[$type] = [];
+            }
             self::$cache[app()] = $index;
         }
 

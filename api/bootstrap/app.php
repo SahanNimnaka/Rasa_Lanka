@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\StorageUnavailableException;
 use App\Http\Responses\ApiResponse;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
@@ -30,8 +31,11 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         $exceptions->render(function (QueryException $exception, Request $request) {
+            // Returning null hands the exception back to Laravel's normal
+            // rendering. Returning the exception itself would be sent as a
+            // 200 text response containing the full stack trace.
             if (! $request->is('api', 'api/*') && ! $request->expectsJson()) {
-                return $exception;
+                return null;
             }
 
             $message = $exception->getMessage();
@@ -50,11 +54,16 @@ return Application::configure(basePath: dirname(__DIR__))
                 ], 409)->header('X-Request-ID', (string) Str::uuid());
             }
 
-            return $exception;
+            return null;
         });
 
         $exceptions->respond(function ($response, Throwable $exception, Request $request) {
             if (! $request->is('api', 'api/*') || ! $response instanceof JsonResponse || $response->getStatusCode() < 400) {
+                return $response;
+            }
+
+            // Already a safe envelope with a fixed message and a retryable code.
+            if ($exception instanceof StorageUnavailableException) {
                 return $response;
             }
 

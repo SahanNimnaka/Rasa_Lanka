@@ -10,3 +10,6 @@ Artisan::command('inspire', function () {
 
 // Customer ingredient photos are kept for 24 hours only (P3-11).
 Schedule::command('ingredient-images:prune')->hourly()->withoutOverlapping();
+
+// Retries file deletions that failed after their rows were removed.
+Schedule::command('media:purge-pending')->hourly()->withoutOverlapping();

@@ -11,6 +11,7 @@ use App\Http\Resources\RecipeResource;
 use App\Models\AdminActivityLog;
 use App\Models\Recipe;
 use App\Support\CaseInsensitiveSearch;
+use App\Support\FileDeletionQueue;
 use App\Support\MediaStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -57,7 +58,12 @@ class RecipeController extends Controller
     public function show(Recipe $recipe)
     {
         $this->authorize('view', $recipe);
-        $recipe->load(['category', 'sources', 'ingredients.parsedUnit', 'ingredients.ingredient', 'instructions', 'media', 'publicImages', 'validationReviews']);
+        $recipe->load([
+            'category', 'sources', 'ingredients.parsedUnit', 'ingredients.ingredient', 'instructions',
+            // Customers only see media an admin has finished and published.
+            'media' => fn ($query) => $query->where('status', 'ready')->whereNotNull('published_at'),
+            'publicImages', 'validationReviews',
+        ]);
 
         return new RecipeDetailResource($recipe);
     }
@@ -223,7 +229,11 @@ class RecipeController extends Controller
         }
         $storedFiles = $recipe->media()->whereNotNull('storage_key')->pluck('storage_key')->all();
 
-        DB::transaction(function () use ($recipe): void {
+        $pending = DB::transaction(function () use ($recipe, $storedFiles) {
+            // Recorded in the same transaction: if it rolls back, the recipe
+            // and its files stay; if it commits, no file is lost track of.
+            $pending = FileDeletionQueue::record(MediaStorage::diskName(), $storedFiles, 'recipe.delete');
+
             // These rows block deletion on purpose; removing the recipe for good removes them too.
             $recipe->media()->delete();
             $recipe->sources()->delete();
@@ -237,11 +247,13 @@ class RecipeController extends Controller
                 'target_id' => (string) $recipe->id,
                 'context' => ['source_title' => $recipe->source_title],
             ]);
+
+            return $pending;
         });
 
-        if ($storedFiles !== []) {
-            MediaStorage::disk()->delete($storedFiles);
-        }
+        // Files that cannot be deleted now stay recorded; media:purge-pending
+        // retries them hourly.
+        FileDeletionQueue::process($pending);
 
         return response()->noContent();
     }

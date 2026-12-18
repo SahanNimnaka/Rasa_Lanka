@@ -97,6 +97,9 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // CA certificate for sslmode=verify-full (production: Supabase's CA,
+            // docker/supabase-ca.crt). Unset locally, so nothing changes there.
+            'sslrootcert' => env('DB_SSLROOTCERT'),
         ],
 
         'pgsql_migrator' => [
@@ -112,6 +115,9 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // CA certificate for sslmode=verify-full (production: Supabase's CA,
+            // docker/supabase-ca.crt). Unset locally, so nothing changes there.
+            'sslrootcert' => env('DB_SSLROOTCERT'),
         ],
 
         'sqlsrv' => [
