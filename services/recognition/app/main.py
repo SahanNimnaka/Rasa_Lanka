@@ -5,12 +5,10 @@ GET  /health         model status
 
 The image is processed in memory and never written to disk.
 Configuration (environment variables):
-  RECOGNITION_MODEL_PATH       path to the trained weights (default: models/rasalanka6_yolo11s_v2_best.pt)
-  RECOGNITION_THRESHOLDS_PATH  per-class thresholds JSON (default: models/thresholds_v2.json)
-  RECOGNITION_MODEL_VERSION    reported model id (default: rasalanka6-yolo11s-v2)
-  RECOGNITION_IMGSZ            inference size (default: 640, the training size)
-The v1 model (rasalanka6_yolo11n_v1_best.pt + thresholds.json, imgsz 416) is kept and
-can be selected with the variables above.
+  RECOGNITION_MODEL_PATH       path to the trained weights (default: models/rasalanka6_yolo11n_v1_best.pt)
+  RECOGNITION_THRESHOLDS_PATH  per-class thresholds JSON (default: models/thresholds.json)
+  RECOGNITION_MODEL_VERSION    reported model id (default: rasalanka6-yolo11n-v1)
+  RECOGNITION_IMGSZ            inference size (default: 416, the training size)
   RECOGNITION_API_KEY          optional shared secret; if set, callers must send X-Recognition-Key
   MAX_IMAGE_MB                 upload limit (default: 8)
 """
@@ -26,10 +24,10 @@ from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from .predictor import IngredientRecognizer
 
 BASE = Path(__file__).resolve().parent.parent
-MODEL_PATH = Path(os.getenv("RECOGNITION_MODEL_PATH", BASE / "models" / "rasalanka6_yolo11s_v2_best.pt"))
-THRESHOLDS_PATH = Path(os.getenv("RECOGNITION_THRESHOLDS_PATH", BASE / "models" / "thresholds_v2.json"))
-MODEL_VERSION = os.getenv("RECOGNITION_MODEL_VERSION", "rasalanka6-yolo11s-v2")
-IMGSZ = int(os.getenv("RECOGNITION_IMGSZ", "640"))
+MODEL_PATH = Path(os.getenv("RECOGNITION_MODEL_PATH", BASE / "models" / "rasalanka6_yolo11n_v1_best.pt"))
+THRESHOLDS_PATH = Path(os.getenv("RECOGNITION_THRESHOLDS_PATH", BASE / "models" / "thresholds.json"))
+MODEL_VERSION = os.getenv("RECOGNITION_MODEL_VERSION", "rasalanka6-yolo11n-v1")
+IMGSZ = int(os.getenv("RECOGNITION_IMGSZ", "416"))
 API_KEY = os.getenv("RECOGNITION_API_KEY", "")
 MAX_BYTES = int(float(os.getenv("MAX_IMAGE_MB", "8")) * 1024 * 1024)
 ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
