@@ -1,6 +1,6 @@
 # RasaLanka 2.0 — Security Requirements
 
-**Status:** P3-06 through P3-15 security and operations directions are owner-approved planning requirements. Implementation is incomplete; customer email verification/password reset are not implemented. Customer idle/absolute session targets are configured/enforced locally on current-user routes, but browser/production behavior, admin session policy, and password-change revocation remain unverified or unimplemented. Threat-model and privacy/legal review remain release gates.
+**Status:** P3-06 through P3-15 security and operations directions are owner-approved planning requirements. Implementation is incomplete; customer email verification/password reset are not implemented. Customer idle/absolute session targets are configured/enforced locally on current-user routes, but browser/production behavior, admin session policy, and password-change revocation remain unverified or unimplemented. P4-06 adds a proposed Flutter customer app with Bearer tokens; no mobile token lifecycle, secure storage, or app exists. Threat-model and privacy/legal review remain release gates.
 
 ## Identity and authentication
 
@@ -9,7 +9,9 @@
 - Apply login, registration, recovery, and recognition/upload rate limits; prevent account enumeration where practical.
 - Require customer email verification and password reset. Define suspension, deletion and data-export behavior before public release.
 - Use short, controlled session lifetimes and invalidate sessions on logout/password change/suspension. Finalize exact expiry, recovery and revocation policies before implementation.
-- Do not store first-party auth tokens in local storage. Separate user-facing and admin auth UX and consider separate session configuration.
+- Do not store first-party browser session credentials in local storage. Separate user-facing and admin auth UX and consider separate session configuration.
+- **Flutter customer app (proposed):** use a Sanctum personal access token in `Authorization: Bearer <token>`, never the browser CSRF cookie/session flow. Define issuance, expiry, rotation, revocation (logout, password change, suspension, revoke-all-devices), per-device handling, and error behavior before implementation. Store tokens only in Android Keystore or iOS Keychain-backed secure storage; never in preferences, plain files, logs, analytics, crash reports, or source. HTTPS is mandatory. Do not put a token in a URL or query string. A mobile token is a customer credential only; it must never grant admin role or permission.
+- Do not accept a bearer token on the React browser session endpoints, and do not accept a browser session cookie as mobile authentication. The two mechanisms are separate at the API boundary.
 - Require MFA for every admin account. Finalize enrollment, recovery and emergency-access rules before implementation.
 - Select an email delivery provider before implementing the owner-required verification and password-reset flows.
 
@@ -18,7 +20,7 @@
 - Deny by default; enforce route middleware plus policies/resource-level checks.
 - Roles/permissions are server-derived. Never accept role, permission, owner ID, publish status, or admin flags from an untrusted client without authorization.
 - Owner direction: use a small set of named admin roles with least-privilege permissions. Define the exact role/action matrix before admin implementation.
-- Ensure customers access only their own profile, pantry, image uploads, and private resources.
+- Ensure customers access only their own profile, pantry, image uploads, and private resources, from either the React web app or the Flutter app. Token ownership is checked server-side exactly like session ownership; a submitted customer ID is never trusted.
 - Restrict customer management, catalog mutation, publication, upload replacement/deletion, settings, role assignment, and audit access to explicit permissions.
 - Test unauthorized, cross-user, privilege-escalation, and unpublished-resource cases as negative tests.
 - Audit high-risk admin actions without logging secrets or excessive PII.
@@ -77,6 +79,18 @@ Default-deny applies. No role may change canonical category names, create catego
 - Ask for camera access only in context and offer file selection fallback. Explain why permission is requested.
 - Use dependency lockfiles, automated vulnerability scanning, and reviewed upgrades; do not load untrusted scripts or media markup.
 
+## Mobile application (Flutter, proposed)
+
+- Enforce HTTPS/TLS for all API traffic; do not permit cleartext in release builds. The app calls the API origin directly and does not depend on the Vercel rewrite or browser CORS.
+- Store bearer tokens only in Android Keystore or iOS Keychain-backed storage. Clear them on logout, revocation, account switch, and approved session-expiry events. Never log or display the token.
+- Treat the app binary as public: no database, SMTP, storage, admin, signing, or token-signing secrets. Only a non-secret API base URL and public configuration belong in the bundle.
+- Validate deep links/app links before using them for authentication, verification, or password reset. Do not accept an arbitrary link as proof of identity.
+- Request camera/gallery permission in context with a clear explanation and a manual-entry fallback. Do not upload images outside the approved endpoint/retention rules.
+- Do not cache authenticated API responses, tokens, private customer images, or admin data in an offline store by default. Any future offline behavior needs an explicit policy and logout purge.
+- Redact tokens, credentials, image content, and unnecessary PII from crash reports, analytics, and support logs.
+- Release builds need controlled signing keys, a store/rollout process, and a device acceptance matrix. Root/jailbreak detection, certificate pinning, and app-integrity attestation are optional risk decisions, not approved requirements.
+- The mobile app is not hosted on Vercel. Do not add it to a Vercel project or treat a Vercel rewrite as its security boundary.
+
 ## Logging, monitoring, and response
 
 - Structured logs and metrics must exclude passwords, cookies, bearer tokens, reset secrets, and unnecessary image/PII content.
@@ -86,7 +100,7 @@ Default-deny applies. No role may change canonical category names, create catego
 
 ## AI boundary security
 
-- The initial recognition feature is mock/manual only. There is no model endpoint, training pipeline, dataset, or external image transfer.
+- The approved initial recognition feature is mock/manual only. There is no model endpoint, training pipeline, dataset, or external image transfer approved by this mobile documentation. This applies equally to the React customer website and the proposed Flutter app.
 - Validate/authorize image inputs even for mock behavior. Treat future recognition results as untrusted suggestions requiring user confirmation.
 - A later provider integration requires separate approval, privacy/data-transfer assessment, retention policy, provider authentication, timeout/rate limits, schema validation, cost controls, and security testing.
 
@@ -103,6 +117,8 @@ Default-deny applies. No role may change canonical category names, create catego
 
 - [ ] Production customer/admin/API domains are selected after hosting; Sanctum stateful domains, CSRF, trusted origins, cookie scope, `Secure`, `HttpOnly`, and `SameSite` settings are documented and browser-tested. Local browser/API development uses `localhost` consistently.
 - [x] Customer login/registration renew the session; logout invalidates it; customer idle expiry is configured to 30 minutes and current-user routes enforce the 8-hour absolute limit.
+- [ ] Flutter token issuance, expiry, rotation, revocation/logout, per-device behavior, secure Keystore/Keychain storage, and suspended-account rejection are designed, implemented, and tested. No mobile app or token endpoint exists.
+- [ ] Mobile release builds enforce TLS, contain no secrets, redact logs/crash reports, validate deep links, and clear tokens on logout/revocation. No mobile build exists.
 - [ ] Admin idle/absolute expiry, password-change revocation, production/browser expiry behavior, and concurrent-admin session policy remain unimplemented or unverified.
 - [ ] Mandatory MFA for all admin accounts is implemented with approved enrollment, recovery/removal permissions, and incident/emergency process; exact session expiry/recovery/revocation rules are finalized before implementation.
 - [ ] RBAC role matrix maps each admin persona to customer, catalog, media, role assignment, settings, dashboard, and audit actions. Role names alone do not replace per-resource policies.
@@ -120,7 +136,8 @@ Default-deny applies. No role may change canonical category names, create catego
 
 The technology and hosting planning baseline is P3-01/P3-02. Approved security targets are P3-06 through P3-15; they are not evidence of implementation. Remaining implementation-specific controls include:
 
-- Sanctum stateful browser sessions with exact CORS, CSRF, Secure/HttpOnly and SameSite settings.
+- Sanctum stateful browser sessions with exact CORS, CSRF, Secure/HttpOnly and SameSite settings for the React web clients.
+- Separate mobile bearer-token authentication with secure Keystore/Keychain storage and a reviewed lifecycle; no browser CSRF cookies on mobile.
 - Least-privilege application database role and least-privilege provider credentials.
 - Named Super Admin, Content Admin and Support Admin roles; mandatory MFA and audited recovery.
 - Customer verification/reset/suspension/export/deletion controls.

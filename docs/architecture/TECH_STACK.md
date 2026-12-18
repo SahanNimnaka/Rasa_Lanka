@@ -1,16 +1,17 @@
 # RasaLanka 2.0 — Technology and Dependency Assessment
 
-**Version evidence date:** 2026-12-09
-**Decision status:** P3-01/P3-03 approved the technical baseline on 2026-12-09. Exact patch releases remain compatibility inputs and must be rechecked before the next implementation milestone and deployment. Do not change packages without separate authorization.
+**Version evidence date:** 2026-12-09; mobile direction added 2026-12-14
+**Decision status:** P3-01/P3-03 approved the technical baseline on 2026-12-09. P4-06 adds the Flutter customer app as a frontend direction; no Flutter version, package, or toolchain is approved or installed. Exact patch releases remain compatibility inputs and must be rechecked before the next implementation milestone and deployment. Do not change packages without separate authorization.
 
 | Area | Approved baseline / observed local state |
 |---|---|
-| Customer/admin frontends | Separate React 19 + TypeScript applications; one shared Laravel API |
+| Customer/admin frontends | React 19 + TypeScript customer web app and admin web app; one shared Laravel API |
+| Customer mobile frontend | Flutter/Dart for Android and iOS, **proposed under P4-06**; no SDK, project, or dependency exists |
 | Customer lockfile | React 19.3.1, React Router DOM 7.18.6, Vite 8.3.8, Tailwind 4.3.5, TypeScript 6.0.3 |
 | Runtime | Node 24.23.0/npm 11.21.3 |
 | API | Laravel 13.45.0, PHP 8.5.13, Composer 2.11.3, Sanctum 4.5.0 |
 | Database | PostgreSQL 18.7 local target; PostgreSQL 19.0 is also installed but not selected |
-| Hosting planning topology | Cloudflare Pages, Render Singapore, Cloudflare R2, Cloudflare Stream |
+| Hosting planning topology | Vercel (Hobby) for the React web clients, SnapDeploy Free (Option B, manual wake-up), Supabase Free PostgreSQL, Supabase Storage (S3-compatible; R2 earlier alternative) |
 
 These are observed versions for the current worktree, not a lock of future deployment images. Keep the existing manifests/lockfiles unchanged unless an approved compatibility check requires a later change. The package-version recommendation tables below are research notes, not an instruction to install newer tags; where they conflict with the approved/current state above, this table and the manifests/lockfiles govern.
 
@@ -25,7 +26,7 @@ These are observed versions for the current worktree, not a lock of future deplo
 
 ## Phase 3 approved baseline
 
-P3-01 was approved on 2026-12-09 for React 19, TypeScript, Vite 8, Tailwind CSS 4, Laravel 13, PHP 8.5, PostgreSQL 18, Node.js 24, Laravel Sanctum and separate customer/admin frontends sharing one Laravel API. P3-02 approved Cloudflare Pages, Render Singapore, R2 and Stream as the hosting planning topology.
+P3-01 was approved on 2026-12-09 for React 19, TypeScript, Vite 8, Tailwind CSS 4, Laravel 13, PHP 8.5, PostgreSQL 18, Node.js 24, Laravel Sanctum and separate customer/admin frontends sharing one Laravel API. P3-02 approved Cloudflare Pages, Render Singapore, R2 and Stream as the planning topology. P4-02 (2026-12-13) moved PostgreSQL to Supabase Free and **P4-05** replaced the Render API host with **SnapDeploy Free, Option B (manual wake-up)**, with Vercel for both React web clients and S3-compatible storage; **P4-06** adds the proposed Flutter customer app. The current object-storage target is Supabase Storage through its S3-compatible endpoint; R2 remains the earlier planning alternative. That free topology is for FYP demonstration/staging, not reliable production. `deploy/snapdeploy.env.example` is the non-secret runtime manifest and `docs/SNAPDEPLOY_DEPLOYMENT_GUIDE.md` is the procedure.
 
 Exact patch releases, provider-specific support and CI/build images remain implementation inputs and must be rechecked. No package installation or change is authorized by P3-01/P3-02. PostgreSQL's official version table lists 18.7 (supported to 2030-11-14) and 19.0 (released 2026-11-19, supported to 2031-11-19). Recommend PostgreSQL 18 at the latest minor for provider maturity; consider 19 only after confirming host, driver, backup, monitoring, and Laravel support. Laravel docs list PostgreSQL 10+; that does not establish a provider-specific certification for every newer major.
 
@@ -54,6 +55,25 @@ The customer frontend package manifest and lockfile now exist at `../../apps/cus
 | Redux/Zustand or another global state library | Client state | Avoid initially. React state plus a server-state query cache covers known requirements; add only for demonstrated complex cross-screen client state. |
 | Toast/UI component library | Notifications/components | Avoid a dependency by default; provide accessible shared UI components. Add a library only after design-system choice. |
 
+## Proposed Flutter mobile toolchain (not installed)
+
+P4-06 selects Flutter/Dart for the customer mobile app. This is a direction, not a dependency decision. No Flutter SDK, Dart SDK, Android SDK, Xcode, package, or lockfile has been installed or verified.
+
+| Area | Planning position |
+|---|---|
+| Framework | Flutter stable channel with its bundled Dart SDK. Pin the exact Flutter/Dart version at M0, not in this document. |
+| Targets | Android and iOS. Minimum OS versions, device matrix, and tablet support remain M0 decisions. |
+| API client | Hand-written typed client or generated client from the reviewed OpenAPI contract. It must send `Authorization: Bearer <token>`, use the `/api/v1` envelopes, and handle 401/403/422/429/503 consistently. |
+| Secure storage | Android Keystore / iOS Keychain-backed plugin or platform API. No tokens in `SharedPreferences`, plain files, logs, analytics, or source. |
+| Camera/gallery | Native permission handling and image capture/selection for the existing upload contract. |
+| Media | Video playback for published recipe media, with mobile lifecycle/error handling. Exact player/HLS support depends on the approved media format. |
+| Routing/state | Not selected. Decide at M0/M1; avoid adding a global state framework before a demonstrated need. |
+| Testing | `flutter test`, `flutter analyze`, widget/integration tests, and a real-device acceptance matrix. Cross-platform journeys should also be checked on React web. |
+| Distribution | Google Play/App Store or approved enterprise/internal channels, with signing, staged rollout, and crash reporting. Vercel does not host mobile builds. |
+| CI | Add Flutter analyze/test/build jobs only when mobile implementation is authorized; do not modify the current CI before then. |
+
+Flutter/Dart packages are independent of npm and Composer. Do not add them to an npm workspace, and do not infer a package choice from the React stack. Recheck current Flutter/Dart, Android Gradle, Xcode, and store requirements at M0.
+
 ## Recommended Laravel/backend packages
 
 Composer Packagist stable tags observed 2026-12-07:
@@ -79,9 +99,9 @@ Laravel 13/PHP 8.5 is the owner's provisional baseline. Recheck official support
 | PostgreSQL | PostgreSQL 18 latest minor (18.7 observed) | Core. PostgreSQL 19.0 is newly released at the analysis date; use only with explicit host/provider support and upgrade/restore testing. |
 | Migrations/seeds | Laravel migrations and reviewed reference-data seeds | Core for reproducible schema. No migrations are created in this analysis. Never seed invented recipe content. |
 | Backups | Provider-native physical/logical backups, encrypted and access-restricted; restore test | Core production operation; exact product/retention is a deployment decision. |
-| Media storage | S3-compatible/private object storage or equivalent Laravel filesystem driver | Core if uploads are production features; provider and public/private delivery split TBD. |
+| Media storage | Supabase Storage through the S3-compatible/private object-storage adapter (R2 earlier alternative) | Core if uploads are production features; provider and public/private delivery split TBD. |
 | Cache/queue | Laravel-compatible Redis or managed equivalents | Conditional. Add when needed for queues, rate-limit scale, or measured cache need. Do not require Redis merely for an MVP. |
-| Containers/CI | Reproducible PHP/Node build images and CI checks | Core deployment quality. Pin supported runtime majors and lockfiles; hosting/CI vendor TBD. |
+| Containers/CI | Reproducible PHP/Node build images and CI checks; Flutter analyze/test/build when mobile is authorized | Core deployment quality. Pin supported runtime majors and lockfiles; hosting/CI vendor TBD. |
 
 ## Versioning and implementation policy
 
@@ -103,6 +123,10 @@ Laravel 13/PHP 8.5 is the owner's provisional baseline. Recheck official support
 - [Tailwind CSS Vite integration](https://tailwindcss.com/docs/installation/using-vite)
 - [React 19.2 release information](https://react.dev/blog/2025/10/01/react-19-2)
 - [MDN Progressive Web Apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)
+- [Flutter documentation](https://docs.flutter.dev/)
+- [Dart documentation](https://dart.dev/guides)
+- [Android Keystore](https://developer.android.com/privacy-and-security/keystore)
+- [Apple Keychain](https://developer.apple.com/documentation/security/keychain_services)
 - [npm package registry](https://registry.npmjs.org/)
 - [Packagist package metadata](https://repo.packagist.org/)
 
@@ -125,7 +149,7 @@ The previous table omits packages needed by a TypeScript React app and one Testi
 | `@types/react` + `@types/react-dom` (React 19 declarations) | Add as frontend development dependencies when selecting React + TypeScript. | React type declarations are used by TypeScript/editor/type-check tooling; align the major with React 19. |
 | `@testing-library/dom` (current compatible v10 line) | Add as a frontend development dependency if using `@testing-library/react`. | The current React Testing Library package declares it as a peer; make the dependency explicit and lock a compatible version. |
 | `@types/node` | Conditional frontend development dependency. | Needed only if Vite config/scripts access Node APIs/types; align with the chosen Node runtime. |
-| S3-compatible Flysystem adapter (`league/flysystem-aws-s3-v3`, compatible stable major) | Conditional backend dependency if R2/S3 storage is chosen. | Laravel filesystem needs the adapter for an S3-compatible object store; do not install if the chosen provider has a first-party filesystem integration or is not selected. |
+| S3-compatible Flysystem adapter (`league/flysystem-aws-s3-v3`, compatible stable major) | Conditional backend dependency for the selected S3-compatible storage (current target: Supabase Storage; R2 is an earlier alternative). | Laravel filesystem needs the adapter for an S3-compatible object store; do not install if the chosen provider has a first-party filesystem integration or is not selected. |
 
 ### Simpler recommended dependency posture
 

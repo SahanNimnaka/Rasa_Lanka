@@ -2,19 +2,20 @@
 
 **Status:** M1 customer authentication is committed and CI-verified. Step 2 database schema is implemented locally on PostgreSQL 18.7 and awaits owner review; no recipe data is imported.
 **Last verified:** 2026-12-09
-**Current implementation status:** Customer PWA lint, 218 tests, and production build passed for M1; Laravel has stateful Sanctum auth, a versioned response envelope, OpenAPI foundation, and framework/Sanctum migrations. The four M1 review findings have regression coverage. Step 2 added 13 database tables and reference rows (six categories, four roles) to PostgreSQL 18.7; the schema suite passes locally, and the recipe/catalog tables contain no source data. Email verification/password reset, admin app, recipe APIs/import, publication, MFA behavior, and permission grants remain unimplemented. M1 CI passed on commit `bef449b98d0f0c312af47982dae31ff8a4b3dbe2`; Step 2 is not pushed and has no remote CI run. See [STEP_2_DATABASE_IMPLEMENTATION_REPORT.md](STEP_2_DATABASE_IMPLEMENTATION_REPORT.md).
+**Current implementation status:** Customer PWA lint, 218 tests, and production build passed for M1; Laravel has stateful Sanctum auth, a versioned response envelope, OpenAPI foundation, and framework/Sanctum migrations. The four M1 review findings have regression coverage. Step 2 added 13 database tables and reference rows (six categories, four roles) to PostgreSQL 18.7; the schema suite passes locally, and the recipe/catalog tables contain no source data. Email verification/password reset, admin app, recipe APIs/import, publication, MFA behavior, and permission grants remain unimplemented. M1 CI passed on commit `bef449b98d0f0c312af47982dae31ff8a4b3dbe2`; Step 2 is not pushed and has no remote CI run. The Flutter customer app is owner-approved (P4-06) but has no source, scaffolding, dependencies, tests, or release; no `apps/mobile/` directory exists. See [STEP_2_DATABASE_IMPLEMENTATION_REPORT.md](STEP_2_DATABASE_IMPLEMENTATION_REPORT.md).
 
 > **Current-scope correction (2026-12-08):** Exactly six customer-facing categories are approved: Brinjal, Chicken, Jackfruit, Parippu, Potato, and Pumpkin. Jack and Polos belong under Jackfruit while retaining their distinct recipe identities. Older eight-category statements are superseded. Historical snapshot sections are identified below; the [final background report](BACKGROUND_SETUP_FINAL_REPORT.md), [decision register](DECISION_REGISTER.md), and [roadmap](DEVELOPMENT_ROADMAP.md) control current status.
 
 ## Purpose
 
-RasaLanka 2.0 is a Sri Lankan cuisine recipe discovery and cooking-assistance platform. It has a customer-facing, mobile-first Progressive Web App (PWA) and a separate admin website. Both use a Laravel REST API and PostgreSQL database.
+RasaLanka 2.0 is a Sri Lankan cuisine recipe discovery and cooking-assistance platform. It has a customer-facing, mobile-first React Progressive Web App (PWA), a proposed Flutter customer mobile app, and a separate React admin dashboard. All three use one Laravel REST API and PostgreSQL database.
 
 ## Confirmed scope
 
 - Customer registration, sign-in/sign-out, profile management, ingredient entry and editing, recipe discovery, serving scaling, missing-ingredient display, and guided cooking.
 - Image capture/upload and mock/manual recognition results. Training and integrating an ingredient-recognition model are explicitly deferred.
 - Recipe browsing/search, categories, details, ordered instructions, and multiple videos per recipe.
+- **Customer platform parity (P4-06):** the React customer website and the proposed Flutter customer mobile app cover the same customer journey: splash/onboarding; registration/login/logout/profile; ingredient image capture/upload; mock/manual recognition; ingredient selection, editing, and quantity; serving selection and the approved age-group estimate calculation; recommendations with included and missing ingredients; search and the six fixed categories; recipe details with quantities; multiple published videos; and step-by-step cooking. No new feature is created by this parity statement.
 - Admin authentication and role-based authorization; dashboard; customer, recipe, ingredient, category, video, profile, and relevant settings management.
 - Approved customer-facing categories (confirmed 2026-12-08): exactly Brinjal, Chicken, Jackfruit, Parippu, Potato, Pumpkin. Jack and Polos belong under Jackfruit while retaining their recipe identities. Rice and Fish are not approved categories absent a new requirement.
 - The original brief lists seven expected Excel workbooks. A historical 2026-12-08 audit examined ten externally located workbooks, whose taxonomy and identity conflict; these are not the current Phase 2 release dataset. The controlled Phase 2 source is the preserved 47-recipe/744-row source-copy workbook; no recipe is approved for release. See the [Phase 2 final report](../../data/recipes/reports/PHASE_2_FINAL_COMPLETION_REPORT.md).
@@ -27,20 +28,20 @@ RasaLanka 2.0 is a Sri Lankan cuisine recipe discovery and cooking-assistance pl
 | Local folder `D:\Rasa_Lanka` | Historical first-inspection note. The folder now contains the customer PWA, Laravel API, admin placeholder, docs, data and research trees. |
 | GitHub `SahanNimnaka/Rasa_Lanka` | Private repository, default branch `main`, M1 commit `bef449b98d0f0c312af47982dae31ff8a4b3dbe2`; CI active. |
 | Workbook names | Ten actual workbooks were found under `C:\Users\User\Documents\FYP\Recipe - 3` and its parent. All 44 worksheets were inspected read-only; see the audit report. |
-| Existing implementation/dependencies | Customer PWA and Laravel/Sanctum foundation are present; Step 2 schema migrations/models/tests are in the uncommitted local worktree pending owner review. |
+| Existing implementation/dependencies | React customer web app/PWA and Laravel/Sanctum foundation are present; Step 2 schema migrations/models/tests are in the uncommitted local worktree pending owner review. No Flutter SDK, mobile project, or mobile dependency is present; `apps/mobile/` is proposed only. |
 | Previous stack | React 19, TypeScript, Vite 7, Tailwind CSS 4, React Router, Axios, Lucide React, PWA; Laravel 12, PHP 8.3, REST API; PostgreSQL 18.4. This is a stated previous proposal, not verified deployed software. |
 
 ## Proposed high-level architecture
 
 ```text
-Customer PWA ─┐
-              ├── HTTPS / versioned JSON API ── Laravel API ── PostgreSQL
-Admin website ┘                                  │
-                                                 └── private media storage/CDN
-                                                      images and recipe videos
+Customer web app/PWA ─┐
+Customer mobile app ──┼── HTTPS / versioned JSON API ── Laravel API ── PostgreSQL
+Admin dashboard ──────┘                                  │
+                                                         └── private media storage/CDN
+                                                              images and recipe videos
 ```
 
-Owner direction: maintain separate customer and admin frontend applications using one shared Laravel API. Keep the Laravel API as the authorization authority. Use `localhost` consistently for local browser/API work; production domains remain deferred until hosting is selected. Shared frontend packages and deployment/provider details remain proposals, not implementation decisions.
+Owner direction (P1-02, P4-06): maintain separate customer-web, customer-mobile, and admin frontend applications using one shared Laravel API. Keep the Laravel API as the authorization authority. Use `localhost` consistently for local browser/API work; local mobile development reaches the host through a LAN address or emulator alias. Production domains remain deferred until hosting is selected. Shared frontend packages and deployment/provider details remain proposals, not implementation decisions. The Flutter app is proposed at `apps/mobile/` and is not present in the repository.
 
 ## Working principles
 
@@ -55,8 +56,9 @@ Owner direction: maintain separate customer and admin frontend applications usin
 ## Owner decisions and remaining gates
 
 - **Provisional stack:** React 19, Vite 8, Laravel 13, PHP 8.5, PostgreSQL 18.7; recheck compatibility before implementation/deployment.
-- **Approved planning baseline (P3-01–P3-15):** React 19/TypeScript/Vite 8/Tailwind 4; Laravel 13/PHP 8.5/Sanctum; PostgreSQL 18; Node 24. Cloudflare Pages, Render Singapore, R2 and Stream form the approved planning topology; exact plans, budget, domain and production configuration remain gates.
-- **Recorded local/auth direction:** use `localhost`; customer sessions target 30-minute idle/8-hour absolute limits; admin sessions target 15-minute idle/8-hour absolute limits; all admins require MFA and named least-privilege roles. Customer email verification/password reset is required but unimplemented; exact admin permissions/recovery operations remain to be implemented.
+- **Approved planning baseline (P3-01–P3-15):** React 19/TypeScript/Vite 8/Tailwind 4; Laravel 13/PHP 8.5/Sanctum; PostgreSQL 18; Node 24. Cloudflare Pages, Render Singapore, R2 and Stream were the earlier approved planning topology; P4-02/P4-05/P4-06 update the current target to Vercel + SnapDeploy Free Option B + Supabase (including Supabase Storage) for FYP demonstration/staging. Exact plans, budget, domain and production configuration remain gates.
+- **Three-frontend direction (P4-06):** React customer website, Flutter customer mobile app (proposed, not implemented), and React admin dashboard share the same `/api/v1` API and customer feature set. The Flutter app uses mobile bearer tokens, not browser cookies, and is distributed outside Vercel.
+- **Recorded local/auth direction:** use `localhost`; customer sessions target 30-minute idle/8-hour absolute limits; admin sessions target 15-minute idle/8-hour absolute limits; all admins require MFA and named least-privilege roles. Customer email verification/password reset is required but unimplemented; exact admin permissions/recovery operations remain to be implemented. Mobile token issuance/expiry/revocation/logout are API-design gates.
 - **Recorded media boundary:** approved public recipe media is separate from private customer images, which have a 24-hour deletion target; enforcement remains unimplemented.
 - **Operations:** P3-15 records RPO 24 hours/RTO 4 hours, encrypted daily/provider backups where available, and monthly restore tests. Provider capability, cost and actual restore evidence remain pending.
 - **Phase 2 data gate:** the preserved source-copy workbook has 47 active recipes/744 ingredient rows, with 0 approved for release and no corrections applied. The separate v4 review workbook is not an import authorization.

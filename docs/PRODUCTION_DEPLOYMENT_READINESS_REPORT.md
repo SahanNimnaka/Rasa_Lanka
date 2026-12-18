@@ -1,207 +1,98 @@
 # RasaLanka 2.0 — Production Deployment Readiness Report
 
-Date: 2026-12-13
-Scope: audit only. Nothing was deployed, installed, migrated, committed or changed in application code or databases.
-Target architecture (as requested): Vercel for `apps/customer` and `apps/admin`; Laravel Cloud for `api`; managed PostgreSQL; object storage for images and videos; Brevo for email.
+Date: 2026-12-13; mobile and storage wording updated 2026-12-14
+Scope: readiness review. Nothing was deployed, installed, migrated or committed. No Supabase or SnapDeploy connection was made. No Flutter or mobile build was run.
 
-## 1. Summary
+**Current target architecture:** Vercel (Hobby) for the React `apps/customer` and `apps/admin` web clients; **SnapDeploy Free** for the Laravel 13 API under **Option B (Free + Manual Wake-Up)**; **Supabase Free PostgreSQL** (Session Pooler, Singapore); **Supabase Storage** (S3-compatible private bucket; R2 remains the earlier planning wording); Brevo for email. A proposed **Flutter customer app** (`apps/mobile`) is the third frontend, distributed through Android/iOS, not Vercel.
 
-**Readiness: not ready for production.** The code base is healthy (tests, CI and builds pass, no secrets in git), but five blockers stop a working launch:
+**Verdict: not ready for production, and not intended to be.** Option B is approved for **FYP demonstration and staging**. The code base is healthy, but a free SnapDeploy container sleeps, has 100 shared container-hours per month, one US-East region, no persistent disk and no guaranteed wake without a browser visit. A reliable production deployment needs Option A (Always-On) or another host. The Flutter app is not implemented, has no token lifecycle or signed build, and is not part of this deployment. The deployment procedure is in [`SNAPDEPLOY_DEPLOYMENT_GUIDE.md`](SNAPDEPLOY_DEPLOYMENT_GUIDE.md).
 
-| # | Blocker | Why it stops launch |
+## 1. Current blockers
+
+| # | Blocker | Status |
 |---|---|---|
-| B1 | The requested hosting differs from the approved hosting decision (P3-02). | Governance: needs a recorded owner decision first. |
-| B2 | No owned custom domain. | Cookie-based login cannot work between `*.vercel.app` and `*.laravel.cloud`. |
-| B3 | Uploads are hard-coded to the local `public` disk, and the S3 driver package is not installed. | Uploaded photos would be lost on every Laravel Cloud deploy or restart. |
-| B4 | No SPA rewrite rules for Vercel. | Deep links (password reset, email verification, recipe pages) return 404. |
-| B5 | No production infrastructure exists yet (Laravel Cloud app, database, bucket, Vercel projects, Brevo sender domain). | Nothing to deploy to. |
+| B1 | Hosting decision conflict with P3-02. | **Resolved.** P4-05 records SnapDeploy Free / Option B and replaces the Render API host; the database decisions P4-02 to P4-04 are unchanged. |
+| B2 | No owned custom domain; cookie login needs one site. | **Resolved for the demo.** The Vercel rewrites make `/api` and `/sanctum` same-origin, so Sanctum cookies are first-party. Session-secret sharing, not a domain, is the remaining caveat (L5). |
+| B3 | Uploads hard-coded to local disk. | **Fixed in code.** Configurable media disks and the S3 Flysystem package are in place; a bucket is still needed. |
+| B4 | No SPA rewrites for Vercel. | **Fixed.** Both `vercel.json` files carry SPA rewrites, security headers and API forwarding. |
+| B5 | Production infrastructure not provisioned. | **Open.** No SnapDeploy container, Supabase schema, bucket, Vercel project or Brevo sender exists; `api/docker/supabase-ca.crt` is missing. |
+| B6 | Sleeping-container UX. | **Implemented in code, unverified live.** Both apps detect the 503, show a wake banner, open the SnapDeploy origin on an explicit click and retry once. The exact wake-page response has not been captured (B7). |
+| B7 | Wake page, build, port and health-check behaviour unverified. | **Open.** Needs the first live deployment; see the guide's section 11. |
+| B8 | The 17th migration (`pending_file_deletions`) is unapplied. | **Open.** Apply it manually with a verified backup (P4-04). |
+| B9 | `api/docker/supabase-ca.crt` is absent. | **Open.** `verify-full` cannot work until the owner adds Supabase's official CA. |
+| B10 | Flutter customer app is not implemented. | **Proposed only (P4-06).** No `apps/mobile/`, Flutter SDK check, dependency, build, test, or store release exists. Requires separate authorization. |
+| B11 | Mobile auth/token lifecycle is not designed. | **Open.** Bearer issuance, expiry, rotation, revocation, logout, per-device handling, and secure Keystore/Keychain storage must be specified and tested before any mobile release. The browser CSRF flow does not apply. |
 
-Finding counts: **5 BLOCKER, 6 HIGH, 9 MEDIUM, 6 LOW.**
+## 2. Fix status (carried into this change)
 
-## 1a. Fix status (branch `fix/production-readiness`, 2026-12-13)
+The earlier audit's code fixes remain in the working tree. The SnapDeploy change adds the deployment configuration and the Option B wake-up UX, without changing authentication or recipe behaviour.
 
-Code fixes approved by the owner after the audit, made on a branch and not yet committed. All checks pass: API 294/294 tests (with the default local origins), customer 354/354, admin 10/10; type check, lint and production build clean for both apps; `composer audit` clean.
-
-| Finding | Status | Change |
+| Area | Status | Change |
 |---|---|---|
-| B3 Uploads on local disk | **Fixed in code** | New `MEDIA_DISK` / `PRIVATE_MEDIA_DISK` settings (`config/filesystems.php`) and `App\Support\MediaStorage`; all seven upload, serve and delete sites use them; `league/flysystem-aws-s3-v3` added. Production still needs a bucket (B5). |
-| B4 Vercel SPA rewrites | **Fixed** | `apps/customer/vercel.json` and `apps/admin/vercel.json` (rewrites + security headers). |
-| H3 Expired customer photos | **Fixed in code** | `php artisan ingredient-images:prune`, scheduled hourly. Production still needs the Laravel Cloud scheduler enabled. |
-| H4 Proxy and HTTPS | **No change needed** | Laravel 13 trusts the proxy automatically when it detects Laravel Cloud (`laravel_cloud()` in `TrustProxies`). Still confirm media URLs are `https://` on staging. |
-| M1 Localhost fallback | **Fixed** | `prebuild` check stops a Vercel build when `VITE_API_URL` is missing. |
-| M2 PHP constraint | **Fixed** | `composer.json` now requires PHP `^8.4`. |
-| M3 Synchronous email | **Partly fixed** | SMTP timeout now `MAIL_TIMEOUT` (default 10 s). Queuing mail is still optional. |
-| M5 Customer photo privacy | **Fixed** | Customer photos go to the private media disk; the upload response `url` is now always `null` (OpenAPI updated); the app shows its own local preview. |
-| M6 Folder listing per request | **Fixed** | Listing cached for 10 minutes and cleared on every upload or delete. |
-| M9 Security headers | **Fixed** (CSP still to add) | HSTS, nosniff, Referrer-Policy, X-Frame-Options, Permissions-Policy in `vercel.json`. |
-| L1 PWA description | **Fixed** | Manifest and meta description updated. |
-| L3 Node version | **Fixed** | `engines.node: 24.x` in both apps. |
-| N1 (new, HIGH) Laravel 13.45.0 security advisories | **Fixed** | Six medium advisories (including X-Forwarded-Prefix URL injection into password-reset links behind proxies) fixed by updating to Laravel 13.46.0. |
-| N2 (new, HIGH) Customer photo upload always failed | **Fixed** | `StoreIngredientImageRequest` called `Rule::mimes()`, which does not exist, so every upload returned 500. Now uses the `mimes:jpeg,jpg,png` rule; covered by new tests. |
+| Uploads on local disk (B3) | **Fixed in code** | `MEDIA_DISK` / `PRIVATE_MEDIA_DISK`, `App\Support\MediaStorage`, S3 Flysystem package. |
+| Vercel SPA rewrites and headers (B4, M9) | **Fixed** | `vercel.json` in both apps, plus `/api` and `/sanctum` forwarding. |
+| Expired customer photos (H3) | **Fixed in code** | `ingredient-images:prune`, hourly; runs only while the container is awake. |
+| Proxy and HTTPS (H4) | **Fixed** | `TRUSTED_PROXIES=0.0.0.0/0,::/0` for the Vercel-rewrite chain; `config/trustedproxy.php`. |
+| Localhost fallback (M1) | **Fixed** | The prebuild check fails the build without a valid `VITE_API_URL`. |
+| PHP constraint (M2) | **Fixed** | `composer.json` requires PHP `^8.4`; the image uses PHP 8.5. |
+| Synchronous email (M3) | **Partly fixed** | `MAIL_TIMEOUT=10`; no queue worker on Free, so mail stays in-request. |
+| Customer photo privacy (M5) | **Fixed** | Private media disk; upload response URL is `null`. |
+| Catalogue folder listing (M6) | **Fixed** | Listing cached and invalidated on change. |
+| PWA description (L1) | **Fixed** | Manifest and meta description updated. |
+| Node version (L3) | **Fixed** | `engines.node: 24.x` in both apps. |
+| Laravel security advisories (N1) | **Fixed** | Laravel 13.46.0. |
+| Customer photo upload (N2) | **Fixed** | Correct `mimes:` rule and tests. |
+| Deploy host | **Changed** | SnapDeploy Free replaces Render; `render.yaml` removed; `deploy/snapdeploy.env.example` added. |
+| Container sizing | **Changed** | Apache `MaxRequestWorkers 4`, `StartServers 2`, `MaxConnectionsPerChild 200`; PHP `memory_limit 192M`. |
+| Wake-up UX | **Added** | Shared `apiWake` service and `ApiWakeBanner` in both web apps; 503 detection, explicit new tab, one explicit retry. |
+| Flutter mobile app | **Proposed only** | P4-06 records the third frontend, parity, Bearer tokens, and Android/iOS distribution. No code, package, token endpoint, or build exists. Vercel does not host it. |
 
-Still open: B1, B2, B5 (owner decisions and infrastructure), H1, H2, H6 (production environment values), H5 (recognition hosting), M4, M7, M8, L2, L4, L5, L6.
+## 3. Still open
 
-Local note: in `D:\Rasa_Lanka\api\.env`, `CORS_ALLOWED_ORIGINS` and `SANCTUM_STATEFUL_DOMAINS` list only the customer origin, so two origin tests fail locally and the admin app on port 5174 cannot sign in against that API. Add `localhost:5174` there if the admin app is used locally.
+| ID | Item | Why it matters |
+|---|---|---|
+| H1 | `ADMIN_MFA_REQUIRED` | Must be `true` in the container; every admin must enrol. |
+| H2 | `CUSTOMER_EMAIL_VERIFICATION_REQUIRED` | Set `true` only after Brevo delivery is confirmed (P3-08). |
+| H5 | Recognition service | Not hosted; `RECOGNITION_ENABLED=false`. |
+| M4 | Test seeder | Never run `db:seed` in production. |
+| M7 | Database roles | **Resolved by P4-03**: `rasalanka_app` at runtime, `postgres` via `pgsql_migrator` for migrations. |
+| M8 | Monorepo sub-directory | **Resolved**: SnapDeploy root directory is `api`. |
+| L2 | Empty root lock file | Harmless with per-app root directories; still confusing. |
+| L4 | Default API home page | `/` serves the Laravel welcome view; `/up` is the health check. |
+| L5 | Shared session cookie | Signing into customer and admin in one browser replaces the other session. Acceptable, documented. |
+| L6 | Deploys not gated on CI | SnapDeploy auto-deploys a push to `main`; CI and deploy are not linked, and each push spends deploy quota. |
+| B6-B9 | Wake UX, live behaviour, migration, CA | See section 1. |
 
-## 2. Current state (facts)
+## 4. Required configuration
 
-| Item | Finding |
+| Area | Change |
 |---|---|
-| Git | Branch `main` at `5b69194`, in sync with `origin/main`. Working tree clean apart from this report. |
-| CI | `.github/workflows/ci.yml` runs on PHP 8.5 and Node 24. |
-| Last test results | API 289/289, customer 354/354, admin 10/10, recognition service 9/9 (most recent local runs). |
-| Laravel | 13.45.0 at audit time (13.46.0 on the fix branch), Sanctum 4.5.0. Local PHP 8.5.13. |
-| PHP constraint | `composer.json` says `^8.3`, but the locked packages require **PHP ≥ 8.4.1** (`vendor/composer/platform_check.php`). |
-| Frontends | React 19 + Vite, `BrowserRouter`, built with `tsc -b && vite build` into `dist/`. Customer app is a PWA (service worker). |
-| Secrets in git | None. Only `.env.example` files are tracked; history search for Brevo keys, APP_KEY, DB and SMTP passwords found only empty placeholders. |
-| Data | 47 recipes are loaded from the tracked file `api/database/data/recipe_catalogue_v1.json` via `php artisan recipes:import`. Roles and permissions are created by migrations. |
-| Uploaded media to migrate | None. Local `storage/app/public` holds no recipe, catalogue or customer images; `recipe_media` has 0 rows. |
-| Queues / scheduler | No queued jobs or notifications; `routes/console.php` schedules nothing. |
+| Decision register | **Done:** P4-05 (API hosting and Option B). |
+| Supabase | Session Pooler `5432`, `verify-full`, CA file, restricted runtime role, Data API lock-down (P4-02/P4-03). |
+| API image | `api/Dockerfile`, `api/docker/*`; entrypoint never migrates. |
+| Environment | `deploy/snapdeploy.env.example`, values entered in the dashboard. |
+| Frontends | `vercel.json` host replacement, `VITE_API_URL`, `VITE_API_WAKE_URL`, build check (React web only). |
+| Mobile | Separate authorization; Flutter project, API base URL/flavors, Bearer token lifecycle, Keystore/Keychain storage, Android/iOS signing and store release. Not configured. |
+| Migrations | Manual, backed up, as `postgres` (P4-04). |
+| Wake UX | Shipped for web; verify live and adjust detection if SnapDeploy's response differs. Mobile needs its own external-browser wake guidance. |
 
-## 3. Findings
+## 5. Missing infrastructure
 
-### BLOCKER
+1. A SnapDeploy account and one Free container built from `api/Dockerfile` (ARM64, port 8080, US East).
+2. Supabase: schema, runtime role, Data API lock-down and CA certificate. The project exists; nothing has been created in it.
+3. A Supabase Storage bucket (S3-compatible) and scoped credentials, or another S3-compatible provider.
+4. Two Vercel projects for the React web clients (customer, admin), with the host placeholder replaced and the build variables set.
+5. Brevo: SMTP credentials and a verified sender.
+6. Manual database backups and one tested restore.
+7. Mobile (proposed, not authorized): Flutter SDK/toolchain, Android/iOS signing identities, store accounts/listings, CI builds, and a reviewed Bearer-token design. None exists.
 
-**B1 — Hosting decision conflict.**
-The decision register records P3-02 (approved 2026-12-09): Cloudflare Pages for both frontends, Render (Singapore) for Laravel and PostgreSQL, Cloudflare R2 for images and Cloudflare Stream for video. The requested Vercel + Laravel Cloud topology replaces it.
-*Fix:* record a new owner decision superseding P3-02, including region and budget (still-open gates from P1-12). Cloudflare R2 can still be used as the object store, since it is S3-compatible.
+No domain purchase is required for the demonstration: the Vercel `*.vercel.app` addresses and the SnapDeploy container address work through the rewrite. A custom domain needs a paid SnapDeploy plan.
 
-**B2 — Custom domain required for login.**
-Both apps sign in with Sanctum cookie sessions (`withCredentials` + `withXSRFToken`, `SESSION_SAME_SITE=lax`). Browsers only send these cookies when the frontend and API are the *same site*. `vercel.app` and `laravel.cloud` are different sites (and both are on the Public Suffix List), so login, CSRF and every authenticated call would fail.
-*Fix:* use one owned root domain, as P3-05 already recommends: `app.<domain>` → Vercel customer, `admin.<domain>` → Vercel admin, `api.<domain>` → Laravel Cloud. Then set `SESSION_DOMAIN=.<domain>`, `SANCTUM_STATEFUL_DOMAINS=app.<domain>,admin.<domain>` and `CORS_ALLOWED_ORIGINS=https://app.<domain>,https://admin.<domain>`.
+## 6. Vercel configuration (both React web frontends)
 
-**B3 — Uploads are stored on the local disk.**
-Seven places hard-code `Storage::disk('public')`:
-- `RecipeMediaController` (store and delete)
-- `RecipeController::destroy`
-- `MediaFileController`
-- `Support/CatalogImages` (store, list, delete)
-- `Customer/IngredientImageController` (store and delete)
+The Flutter app is **not** a Vercel project. It has no root directory, `vercel.json`, rewrite, or `VITE_*` variable. It is built and distributed through Android/iOS channels and points at the SnapDeploy API origin directly.
 
-On Laravel Cloud the app's filesystem is not persistent or shared between instances, so these files vanish on redeploy or scaling. `FILESYSTEM_DISK` does not help, because the code names the disk explicitly. In addition, `league/flysystem-aws-s3-v3` is not installed, so the `s3` disk cannot be used at all.
-*Fix (code change, needs approval):*
-- Add the S3 Flysystem package.
-- Introduce a configurable media disk (e.g. `MEDIA_DISK`) and use it in those seven places.
-- Attach a Laravel Cloud object-storage bucket, or Cloudflare R2.
-
-**B4 — Missing SPA rewrites on Vercel.**
-Neither app has a `vercel.json`. With `BrowserRouter`, opening or refreshing any non-root URL returns Vercel's 404. That includes the emailed links `/reset-password?...` and `/verify-email/{id}/{hash}?...` built by `App\Support\FrontendUrl`.
-*Fix:* add a rewrite to `index.html` in each app (section 6).
-
-**B5 — Production infrastructure not provisioned.**
-None of the following exist yet:
-- Laravel Cloud application and environment
-- managed PostgreSQL
-- object-storage bucket
-- two Vercel projects
-- DNS records
-- a Brevo account with an authenticated sender domain (SPF, DKIM, DMARC)
-
-See section 5.
-
-### HIGH
-
-**H1 — Admin MFA is off by default.**
-`ADMIN_MFA_REQUIRED` defaults to `false` (`config/security.php`), but P1-09 and P3-07 require MFA for every admin. Production must set it to `true`, and each admin must enrol after `php artisan admin:create`.
-
-**H2 — Customer email verification is off by default.**
-`CUSTOMER_EMAIL_VERIFICATION_REQUIRED` defaults to `false`, but P3-08 requires verification. Set it to `true` once Brevo delivery is proven.
-
-**H3 — Expired customer photos are never deleted.**
-`IngredientImageController` sets `expires_at = now + 24h`, and P3-11 commits to deletion after 24 hours, but no command or scheduled task deletes them.
-*Fix:* add a cleanup command, schedule it in `routes/console.php`, and enable the Laravel Cloud scheduler.
-
-**H4 — Proxy and HTTPS handling unverified.**
-The app does not configure trusted proxies. Behind Laravel Cloud's load balancer this affects three things:
-- the absolute media URLs built with `url('/api/v1/media/...')` (risk of `http://` links, which browsers block as mixed content);
-- client IPs used by the login and recognition rate limiters;
-- secure-cookie detection.
-
-*Fix:* confirm Laravel Cloud's automatic proxy configuration on a staging environment. If it does not apply, add `$middleware->trustProxies(...)` in `bootstrap/app.php`.
-
-**H5 — Ingredient recognition cannot be hosted on either platform.**
-The FastAPI/YOLO service (`services/recognition`, PyTorch) runs on neither Vercel nor Laravel Cloud, and its model weights are git-ignored.
-*Fix:* either launch with `RECOGNITION_ENABLED=false` and `VITE_RECOGNITION_ENABLED=false`, or host the service separately (a container host or VM), copy the weights there and set `RECOGNITION_SERVICE_URL` and `RECOGNITION_API_KEY`.
-
-**H6 — Development defaults in the API environment template.**
-`api/.env.example` uses `APP_DEBUG=true`, `LOG_LEVEL=debug`, `SESSION_SECURE_COOKIE=false`, `SESSION_DOMAIN=null` and `MAIL_MAILER=log`. Production must use:
-- `APP_ENV=production`, `APP_DEBUG=false`, `LOG_LEVEL=warning` (or `error`)
-- `SESSION_SECURE_COOKIE=true`
-- `SESSION_DOMAIN` set as in B2
-- `MAIL_MAILER=brevo`
-- a newly generated `APP_KEY`
-
-### MEDIUM
-
-**M1 — Silent localhost fallback.**
-`apps/customer/src/services/api.ts` and `apps/admin/src/services/api.ts` fall back to `http://localhost:8000` when `VITE_API_URL` is missing, so a misconfigured Vercel build deploys "successfully" but cannot reach the API.
-*Fix:* fail the production build when the variable is unset, and always set it in Vercel.
-
-**M2 — PHP version mismatch.**
-`composer.json` allows PHP 8.3, but the lock file needs at least 8.4.1. Select PHP 8.4 or 8.5 in Laravel Cloud (confirm 8.5 is offered there; CI uses 8.5), and align `composer.json` to `^8.4`.
-
-**M3 — Email is sent inside the web request.**
-Verification and reset emails are sent synchronously over SMTP, and the Brevo mailer has `timeout => null`. Slow SMTP will delay or time out register and reset requests.
-*Fix:* set a timeout. Optionally make the notifications queued and run a Laravel Cloud queue worker (`QUEUE_CONNECTION=database` already exists).
-
-**M4 — Test seeder must not run in production.**
-`DatabaseSeeder` creates `test@example.com` with the factory password. Never run `db:seed` against production; create admins with `php artisan admin:create`.
-
-**M5 — Customer photo privacy on object storage.**
-Customer ingredient photos share the `public` disk with catalogue images, and the upload response returns a `/storage/...` URL. That URL only works with `storage:link`, which is not used. On object storage these photos must go to a **private** bucket or prefix, never a public one (P3-11).
-
-**M6 — Catalogue image lookup lists a whole folder per request.**
-`CatalogImages::pathFor` lists the entire `catalog-images/{type}` folder once per request. On S3 or R2 that is a paid, slow LIST call on most catalogue responses.
-*Fix:* store the image path in the database or a cache.
-
-**M7 — Database role separation.**
-Locally the app uses `rasalanka_app` (no DDL) and migrations use `rasalanka_migrator` (`pgsql_migrator` connection, `DB_MIGRATION_*`). Managed databases usually provide one owner user. Decide whether to recreate the two-role model in production or migrate with the provided user; the Laravel Cloud deploy command must use the matching connection.
-
-**M8 — Monorepo layout on Laravel Cloud.**
-The Laravel app lives in `api/`, not at the repository root. Confirm Laravel Cloud supports a sub-directory application. If it does not, use a deploy-only mirror repository or a build step; do not restructure the repo without approval.
-
-**M9 — No security headers on the frontends.**
-Neither frontend sets security headers. Add `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`/`frame-ancestors` and a Content Security Policy that allows the API origin, via `vercel.json`.
-
-### LOW
-
-**L1 — Outdated PWA description.** The customer manifest says "Ingredient recognition is a frontend demonstration with no AI model connected", which is no longer accurate.
-
-**L2 — Empty root lock file.** An empty root `package-lock.json` exists without a root `package.json`. Harmless when Vercel root directories are set to the app folders, but confusing.
-
-**L3 — Node version not pinned.** No `engines.node` in either app. Set Node 24 in Vercel to match CI.
-
-**L4 — Default API home page.** `GET /` on the API serves the default Laravel welcome view. Consider returning a minimal response; `/up` is the health check.
-
-**L5 — Shared session cookie.** Both apps share one API session cookie, so signing in to the admin and customer apps in the same browser replaces one session with the other. Acceptable, but document it.
-
-**L6 — Deploys not gated on CI.** Configure Vercel and Laravel Cloud to deploy from `main` only after CI passes, or deploy manually.
-
-## 4. Required configuration changes
-
-| Area | Change | Findings |
-|---|---|---|
-| Decision register | New decision superseding P3-02 (hosting); confirm domains (P1-07/P3-05), region and budget (P1-12). | B1, B2 |
-| API code (needs approval) | Configurable media disk and S3 Flysystem package; expired-photo cleanup command and schedule; trusted proxies if needed; private disk for customer photos; cached catalogue image paths; mail timeout. | B3, H3, H4, M3, M5, M6 |
-| Frontends | `vercel.json` per app (rewrites, headers); fail the build without `VITE_API_URL`; correct the PWA description. | B4, M1, M9, L1 |
-| `composer.json` | PHP constraint `^8.4`. | M2 |
-| Environment | Production values as listed in section 7. | H1, H2, H6 |
-
-## 5. Missing production infrastructure
-
-1. An owned domain with DNS control, and subdomains `app.`, `admin.`, `api.`.
-2. Laravel Cloud: organisation, application (`api/` directory), production environment, custom domain `api.<domain>` with TLS.
-3. Managed PostgreSQL (Laravel Cloud Serverless Postgres, or external), in the chosen region, with automated backups or PITR (P3-15: RPO 24 h, RTO 4 h).
-4. Object storage: a Laravel Cloud bucket or Cloudflare R2. Use a public-read prefix for catalogue and recipe photos (or keep streaming them via `/api/v1/media`), and a private prefix for customer photos.
-5. Two Vercel projects (customer, admin), each with its custom domain.
-6. Brevo: account, SMTP credentials, sender domain authenticated (SPF, DKIM, DMARC), and a sender address on the domain.
-7. Laravel Cloud scheduler (for H3) and, optionally, a queue worker (M3).
-8. Optional: a host for the recognition service (H5).
-9. Error monitoring and uptime checks (`/up`).
-
-## 6. Vercel configuration (both frontends)
-
-| Setting | Customer | Admin |
+| Setting | Customer web | Admin web |
 |---|---|---|
 | Root directory | `apps/customer` | `apps/admin` |
 | Framework preset | Vite | Vite |
@@ -209,103 +100,119 @@ Neither frontend sets security headers. Add `Strict-Transport-Security`, `X-Cont
 | Build command | `npm run build` | `npm run build` |
 | Output directory | `dist` | `dist` |
 | Node.js | 24.x | 24.x |
-| Domain | `app.<domain>` | `admin.<domain>` |
-| Env vars (build time) | `VITE_API_URL`, `VITE_RECOGNITION_ENABLED` | `VITE_API_URL` |
+| Domain | `<project>.vercel.app` | `<project>.vercel.app` |
+| Build variables | `VITE_API_URL`, `VITE_API_WAKE_URL`, `VITE_RECOGNITION_ENABLED` | `VITE_API_URL`, `VITE_API_WAKE_URL` |
 
-Proposed `vercel.json` (one per app; not created during this audit). Vercel serves real files before rewrites, so assets and `/images/*` are unaffected:
+`vercel.json` forward rules (host replaced after the container exists):
 
 ```json
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
-  "headers": [
-    {
-      "source": "/(.*)",
-      "headers": [
-        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "X-Frame-Options", "value": "DENY" }
-      ]
-    },
-    {
-      "source": "/sw.js",
-      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
-    }
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://SNAPDEPLOY_API_HOST.invalid/api/:path*" },
+    { "source": "/sanctum/:path*", "destination": "https://SNAPDEPLOY_API_HOST.invalid/sanctum/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
 ```
 
-The `/sw.js` rule is for the customer app only (the PWA service worker must not be cached). Add a Content Security Policy after testing, with `connect-src` and `img-src` including `https://api.<domain>`.
+The security headers (HSTS, nosniff, Referrer-Policy, X-Frame-Options, Permissions-Policy) stay on `/(.*)`. The prebuild check fails a Vercel build while the placeholder remains, when `VITE_API_URL` is not this app's own origin, or when `VITE_API_WAKE_URL` differs from the forwarded origin.
 
-## 7. Required environment variables (names only)
+## 7. Environment variables (names only)
 
-**Laravel Cloud — `api`**
+**SnapDeploy — `api`** (full non-secret manifest: `deploy/snapdeploy.env.example`)
 
-- **Application:** `APP_NAME`, `APP_ENV`, `APP_KEY`, `APP_DEBUG`, `APP_URL`, `FRONTEND_URL`, `APP_LOCALE`, `APP_FALLBACK_LOCALE`, `BCRYPT_ROUNDS`
-- **Logging:** `LOG_CHANNEL`, `LOG_STACK`, `LOG_LEVEL`
-- **Database:** `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`; `DB_MIGRATION_USERNAME`, `DB_MIGRATION_PASSWORD` if the two-role model is kept (M7)
-- **Session, CORS and Sanctum:** `SESSION_DRIVER`, `SESSION_LIFETIME`, `SESSION_DOMAIN`, `SESSION_SECURE_COOKIE`, `SESSION_SAME_SITE`, `SESSION_HTTP_ONLY`, `SESSION_ENCRYPT`, `CORS_ALLOWED_ORIGINS`, `SANCTUM_STATEFUL_DOMAINS`
-- **Cache and queue:** `CACHE_STORE`, `QUEUE_CONNECTION`
-- **Storage:** `FILESYSTEM_DISK`, `MEDIA_DISK`, `PRIVATE_MEDIA_DISK`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_BUCKET`, `AWS_URL`, `AWS_ENDPOINT`, `AWS_USE_PATH_STYLE_ENDPOINT`
-- **Mail (Brevo):** `MAIL_MAILER`, `MAIL_TIMEOUT`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_ENCRYPTION`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, `MAIL_EHLO_DOMAIN`
+- **Application:** `APP_NAME`, `APP_ENV`, `APP_KEY`, `APP_DEBUG`, `APP_URL`, `FRONTEND_URL`, `LOG_CHANNEL`, `LOG_LEVEL`
+- **Proxy:** `TRUSTED_PROXIES`
+- **Database:** `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `DB_SSLMODE`, `DB_SSLROOTCERT`; `DB_MIGRATION_USERNAME` / `DB_MIGRATION_PASSWORD` only in the migration shell, never in SnapDeploy
+- **Session, CORS and Sanctum:** `SESSION_DRIVER`, `SESSION_LIFETIME`, `SESSION_SECURE_COOKIE`, `SESSION_SAME_SITE`, `SESSION_HTTP_ONLY`, `CORS_ALLOWED_ORIGINS`, `SANCTUM_STATEFUL_DOMAINS` (`SESSION_DOMAIN` deliberately unset)
+- **Cache and queue:** `CACHE_STORE`, `QUEUE_CONNECTION`, `RUN_SCHEDULER`
+- **Storage:** `MEDIA_DISK`, `PRIVATE_MEDIA_DISK`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_BUCKET`, `AWS_ENDPOINT`, `AWS_USE_PATH_STYLE_ENDPOINT`
+- **Mail (Brevo):** `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_REQUIRE_TLS`, `MAIL_TIMEOUT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`
 - **Security switches:** `ADMIN_MFA_REQUIRED`, `CUSTOMER_EMAIL_VERIFICATION_REQUIRED`
-- **Recognition:** `RECOGNITION_ENABLED`, `RECOGNITION_SERVICE_URL`, `RECOGNITION_API_KEY`, `RECOGNITION_TIMEOUT`, `RECOGNITION_MAX_UPLOAD_KB`
+- **Recognition:** `RECOGNITION_ENABLED`
 
-**Vercel — customer:** `VITE_API_URL`, `VITE_RECOGNITION_ENABLED`
-**Vercel — admin:** `VITE_API_URL`
+**Vercel — customer web:** `VITE_API_URL`, `VITE_API_WAKE_URL`, `VITE_RECOGNITION_ENABLED`
+**Vercel — admin web:** `VITE_API_URL`, `VITE_API_WAKE_URL`
+**Flutter (proposed, not configured):** a non-secret API base URL/flavor (for example `API_BASE_URL`) plus signing/build configuration. Never embed database, SMTP, storage, admin, or token-signing secrets in the app bundle.
 
-Secret values (`APP_KEY`, database, SMTP, storage and recognition keys) go only into the platform secret stores, never into git or documents.
+Secret values (`APP_KEY`, database, SMTP and storage credentials) go only into the platform secret stores, never into git or documents.
 
-## 8. Laravel Cloud deployment requirements
+## 8. SnapDeploy container requirements
 
-- **Application path:** `api/` (verify sub-directory support, M8).
-- **PHP:** 8.4 or 8.5 (M2). Required extensions: `pdo_pgsql`, `mbstring`, `openssl`, `fileinfo`, `curl`.
-- **Build commands:** `composer install --no-dev --optimize-autoloader --no-interaction`, then `php artisan config:cache`, `php artisan route:cache`, `php artisan event:cache`. Config caching is safe: `env()` is only called inside `config/`.
-- **Deploy command:** `php artisan migrate --force`, using the connection that owns the schema (M7).
-- **Health check:** `/up`.
-- **Scheduler:** enabled once H3 is implemented. **Queue worker:** only if M3 is adopted.
-- **Session, cache and queue drivers:** `database` works with the migrations' `sessions`, `cache` and `jobs` tables; Redis/KV is optional.
-- **PHP upload limits:** `upload_max_filesize` and `post_max_size` of at least 8 MB (customer photos ≤ 5 MB; recognition ≤ 8 MB). Videos are external URLs only, so no large uploads.
-- **One-time commands after the first deploy:** `php artisan recipes:import --dry-run`, then `php artisan recipes:import --publish`; `php artisan admin:create` for each admin, followed by MFA enrolment.
+- **Build:** `api/Dockerfile`, root directory `api`, ARM64 (SnapDeploy builds it), port 8080. The entrypoint follows `$PORT` if the platform supplies another.
+- **PHP:** 8.5 with `pdo_pgsql`, `mbstring`, `openssl`, `fileinfo`, `curl`.
+- **Start-up:** `php artisan optimize` only; **no migrations**. The runtime role cannot change the schema.
+- **Health:** the platform waits for the port to answer; check `/up` manually after deploy.
+- **Scheduler:** in-container `schedule:work` as `www-data`, only while awake.
+- **Memory:** 512 MB / 0.25 vCPU; four Apache workers, `memory_limit=192M`.
+- **Logging:** stderr only; no persistent filesystem.
+- **Deploy quota:** 5 per 12 hours (10 per day); a push to `main` auto-deploys.
+- **Free-tier limits:** sleep after ~15 idle minutes; browser-only wake in 60–90 s; one US-East region; no custom domain or WebSockets.
 
-## 9. Database and storage migration requirements
+## 9. Database and storage
 
 **Database**
-- Do not copy the local database. Production starts empty: run the 16 migrations, which create the schema, roles and permissions.
-- Then import the 47 recipes from the tracked JSON. Customer accounts are not migrated.
-- Verify after import: recipe, ingredient and category counts match local (47 published recipes), and `php artisan migrate:status` shows nothing pending.
+- Do not copy the local database. Production starts empty: run the pending migrations (17 at the time of this report), which create the schema, roles and permissions.
+- Apply the backed-up, manual migration procedure in the guide (6.5), then import the 47 recipes from the tracked JSON.
+- Verify that recipe, ingredient and category counts match local (47 published recipes) and that `migrate:status` shows nothing pending.
+- `pending_file_deletions` is the 17th migration and has not been applied anywhere.
 
 **Storage**
-- There are no existing uploaded files to transfer. Recipe and ingredient photos shown in the customer app are bundled in `apps/customer/public/images` and served by Vercel.
-- After B3, admin-uploaded catalogue and recipe photos go to the bucket. Customer photos go to a private location (M5) and are deleted after 24 h (H3).
+- There are no existing uploaded files to transfer. Recipe and catalogue photos shown in the customer app are bundled in `apps/customer/public/images` and served by Vercel.
+- Admin-uploaded photos go to the Supabase Storage bucket (S3-compatible; R2 remains an earlier alternative). Customer photos go to the private location and are deleted after 24 h.
+- The container filesystem is replaced on wake and redeploy; nothing may rely on it.
 
 ## 10. Ordered deployment procedure
 
-1. Record the owner decision replacing P3-02 and confirm the domain (B1, B2).
-2. Implement and test the code changes in section 4 on a branch; get CI green; merge (B3, B4, H3, H4, M1, M2, M3, M5, M6, M9).
-3. Buy or confirm the domain; set up DNS.
-4. Brevo: authenticate the sender domain (SPF, DKIM, DMARC); create SMTP credentials.
-5. Laravel Cloud: create the application from `api/`, PostgreSQL and the bucket; set PHP 8.4/8.5; enter environment variables (section 7) with `ADMIN_MFA_REQUIRED=true`. Keep `CUSTOMER_EMAIL_VERIFICATION_REQUIRED=false` until step 9 succeeds.
-6. Deploy the API: build, migrate, then check `/up` and `GET /api/v1/recipes` (empty).
-7. Import recipes (`recipes:import --dry-run`, then `--publish`) and create admin accounts with `admin:create`.
-8. Vercel: create both projects with the root directories, environment variables and domains from section 6; deploy.
-9. Smoke test over HTTPS:
-   - customer registration, login and logout;
-   - password-reset email from Brevo, with the link opening on `app.<domain>`;
-   - verification email;
-   - admin login with MFA enrolment;
-   - admin photo upload, confirming the photo survives a redeploy;
-   - recipe pages via deep link and refresh;
-   - PWA install.
-10. Switch `CUSTOMER_EMAIL_VERIFICATION_REQUIRED=true`, enable the scheduler, set up monitoring and backups, and verify one restore (P3-15).
-11. Enable recognition only once a separately hosted service is reachable (H5).
+1. **Supabase:** download the CA to `api/docker/supabase-ca.crt`, turn off the Data API, lock down `anon`/`authenticated`, create `rasalanka_app` (guide 6.2–6.4).
+2. **Bucket and Brevo:** create the private bucket and credentials; verify a Brevo sender; create SMTP credentials.
+3. **SnapDeploy:** create the Free container from `api/`, enter the environment from `deploy/snapdeploy.env.example`, deploy, and check `/up`. If a card is requested, stop.
+4. **Database:** from your PC, take and verify a `pg_dump` backup, run migrations as `postgres`, apply grants, revoke the migrations table, then import recipes and create admins (guide 6.5).
+5. **Vercel:** replace the host placeholder in both `vercel.json` files; set `VITE_API_URL` and `VITE_API_WAKE_URL` in both projects; deploy.
+6. **Smoke test** over HTTPS: forwarding, CSRF cookie, register/login/logout, save/unsave, admin MFA and photo upload, deep links, email, scheduler.
+7. **Sleep/wake test** (guide 9.1): wait for sleep, confirm the 503 banner, open the wake page once, retry once, confirm the original request succeeds and the session survives. Record the sleeping response's status, `Content-Type` and body.
+8. **Harden:** switch `CUSTOMER_EMAIL_VERIFICATION_REQUIRED=true` once email is proven; keep `ADMIN_MFA_REQUIRED=true`; set up monitoring and a restore test.
+9. **Recognition:** leave disabled unless a separately hosted service is reachable.
+10. **Mobile (separate authorization only):** design and review the Bearer-token lifecycle, build the Flutter app with the release API base URL, run cross-platform acceptance, sign Android/iOS builds, and distribute through the approved stores. Do not add the app to Vercel or embed secrets in it.
 
-## 11. Blockers preventing launch (checklist)
+## 11. Launch checklist
 
-- [ ] B1 Owner decision replacing P3-02 (hosting topology).
-- [ ] B2 Owned domain, with `app.`, `admin.` and `api.` on the same site.
-- [ ] B3 Persistent object storage for uploads (code change and package).
-- [ ] B4 Vercel SPA rewrites for both apps.
-- [ ] B5 Production infrastructure provisioned (Laravel Cloud, PostgreSQL, bucket, Vercel, Brevo domain).
+- [x] B1 Owner decision for the SnapDeploy API host and Option B (P4-05).
+- [x] B2 First-party cookies through the Vercel rewrite (no owned domain needed for the demo).
+- [x] B3 Object-storage uploads in code.
+- [x] B4 Vercel SPA rewrites and API forwarding.
+- [x] B6 Wake banner, explicit new tab and single retry in both apps.
+- [ ] B5 Infrastructure: SnapDeploy container, Supabase schema, bucket, Vercel projects, Brevo sender.
+- [ ] B7 Live verification of the wake page, build, port and health check.
+- [ ] B8 Apply `pending_file_deletions` with a verified backup.
+- [ ] B9 Commit Supabase's official CA certificate.
+- [ ] H1/H2 Production security switches and verified email delivery.
+- [ ] B10/B11 Mobile app, token lifecycle, secure storage, signed Android/iOS builds, and store release (separate authorization).
+- [ ] L6 Deploy gating (or accept that every push consumes deploy quota).
 
-HIGH items H1–H6 should be closed before public launch. H5 can instead be deferred by launching with recognition disabled.
+H5 (recognition hosting) can stay deferred with recognition disabled. For reliable production availability, use Option A (Always-On) or another host rather than this free tier.
+
+## 12. Verification (2026-12-13/14)
+
+| Check | Result |
+|---|---|
+| API tests | **353 passed, 1637 assertions**, with `CORS_ALLOWED_ORIGINS` and `SANCTUM_STATEFUL_DOMAINS` including `localhost:5174`. Without that local override, two pre-existing CORS tests fail because `api/.env` lists only `localhost:5173`; the admin app uses 5174. No test skipped. |
+| Customer tests | **55 files, 387 tests passed** (18 new: detection, banner, wake tab, retry, no-loop). |
+| Admin tests | **7 files, 39 tests passed** (18 new, same coverage). |
+| Customer lint/build | ESLint clean; `tsc -b && vite build` passed (chunk-size warning only). |
+| Admin lint/build | ESLint 0 errors, 5 pre-existing warnings; build passed. |
+| PHP formatting | Pint fails only on two unchanged files (`DatabaseMigrationRollbackTest`, `PublicRecipeCatalogueSearchTest`), as before this change. |
+| Docker configuration | `DeploymentStartupTest` passes: the entrypoint never migrates, keeps the scheduler, and matches the manifest. Shell and `sed` expressions were checked by inspection; no image build was run. |
+| Live SnapDeploy | **Not run.** No account, container or wake page exists. |
+| Flutter/mobile | **Not run.** No Flutter SDK verification, project, package, build, test, signing, or store release was performed. |
+
+**Local verification note:** set the admin origin in the local API environment (not committed) when running the API suite or the admin app locally:
+
+```powershell
+$env:CORS_ALLOWED_ORIGINS = "http://localhost:5173,http://localhost:5174"
+$env:SANCTUM_STATEFUL_DOMAINS = "localhost:5173,localhost:5174"
+```
+
+## Appendix: original audit
+
+The original 2026-12-13 audit (Laravel Cloud target, findings B1–B5, H1–H6, M1–M9, L1–L6) is preserved in this file at git revision `a71d022`. Its code findings were dispositioned above; its Laravel Cloud deployment sections are superseded by the SnapDeploy guide.

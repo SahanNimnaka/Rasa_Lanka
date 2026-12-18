@@ -1,12 +1,12 @@
 # RasaLanka 2.0 â€” API Design
 
-**Status:** M1 auth envelope/routes are implemented locally and described in [openapi.yaml](openapi.yaml). The four supplied M1 findings were mapped to tests and verified locally. Remaining customer/admin/catalog routes are proposed only; no recipe-domain functionality is implemented.
+**Status:** M1 auth envelope/routes are implemented locally and described in [openapi.yaml](openapi.yaml). The four supplied M1 findings were mapped to tests and verified locally. Remaining customer/admin/catalog routes are proposed only; no recipe-domain functionality is implemented. The Flutter customer app's bearer-token authentication is proposed (P4-06): no mobile token endpoint, token lifecycle, or mobile client is implemented, and the OpenAPI contract does not yet authorize one.
 
 > **Quantity dependency:** DATA-11 preservation principles are owner-approved; final recipe quantity payload/schema fields are deferred until Phase 2 review. The current numeric-only amount in the proposed database design is not an approved API contract. This does not authorize imports, transformations, or application development.
 
 ## Conventions
 
-**M1 status (2026-12-09):** the envelope, pagination and authentication conventions below are implemented for customer authentication. Catalog paths appear in the OpenAPI foundation as **contract only**; no recipe-domain route, table or data is implemented.
+**M1 status (2026-12-09):** the envelope, pagination and authentication conventions below are implemented for customer authentication. Catalog paths appear in the OpenAPI foundation as **contract only**; no recipe-domain route, table or data is implemented. The same envelopes and pagination apply to the proposed Flutter client; its bearer-token authentication does not change the JSON contract.
 
 - Base path: `/api/v1`; HTTPS only outside local development.
 - JSON request/response bodies; UTF-8; ISO-8601 timestamps; stable opaque resource IDs.
@@ -50,6 +50,29 @@ Owner decisions: use separate customer/admin frontends over one shared Laravel A
 | `PATCH /api/v1/me` | Authenticated | Update caller's allowed profile fields (**not implemented in M1**). |
 | `POST /api/v1/auth/email/verification-notification`, `GET /api/v1/auth/email/verify/{id}/{hash}`, `POST /api/v1/auth/password/forgot`, `POST /api/v1/auth/password/reset` | Public/authenticated as appropriate, throttled/signed | Proposed lifecycle endpoints; exact Laravel-compatible routes, payloads, expiry and mail provider must be reviewed before implementation. None is implemented in M1. |
 
+### Client authentication matrix (proposed mobile addition)
+
+P4-06 adds a Flutter customer app without changing the React web session mechanism or the admin MFA/RBAC model. The **resource contract is shared**; only the credential transport differs.
+
+| Client | Authentication mechanism | CSRF / cookies | Credential storage | Status |
+|---|---|---|---|---|
+| React customer website (`apps/customer`) | Sanctum stateful cookie/session after `/sanctum/csrf-cookie`; `X-XSRF-TOKEN` on mutating requests | Required; secure/HttpOnly session cookie and readable CSRF cookie | Browser-managed cookies; no first-party session token in local storage | Implemented foundation for M1 auth |
+| Flutter customer app (`apps/mobile`, proposed) | Sanctum personal access token sent as `Authorization: Bearer <token>` | **Not used**; mobile must not depend on browser cookies or CSRF bootstrap | Android Keystore or iOS Keychain-backed secure storage; never `SharedPreferences`, plain files, logs, or source | Proposed; not implemented |
+| React admin dashboard (`apps/admin`) | Approved admin authentication with mandatory MFA; server-side RBAC | Browser cookie/session and CSRF as approved for admin | Browser-managed cookies; MFA state server-side | Admin auth/MFA/RBAC implemented in Step 4; production gates remain |
+
+**Required mobile token lifecycle work (not yet designed or implemented).** The API design must define, review, and test:
+
+1. **Issuance:** how a verified customer exchanges credentials for a token, including email-verification and suspension rules, rate limits, device naming, and whether multiple devices are allowed.
+2. **Expiry:** token lifetime, idle/absolute policy interaction, clock/expiry response, and re-authentication behaviour.
+3. **Revocation:** logout of the current token, revoke-all-devices, password-change revocation, suspension/account-status revocation, and admin/support revocation authority if approved.
+4. **Rotation:** whether tokens rotate, how a client stores a replacement safely, and how failed rotation avoids lockout.
+5. **Transport and storage:** HTTPS only, Bearer header only, no token in URLs/query strings/logs, and Keystore/Keychain-backed storage.
+6. **Errors:** stable 401/403 responses that do not distinguish missing, expired, revoked, or wrong-owner resources beyond safe guidance.
+
+No mobile token endpoint path, request body, response body, token format, or lifetime is frozen by this document. Those are API-design deliverables under M0/M2 and must be added to the reviewed OpenAPI contract before implementation. Do not copy the browser CSRF flow into the mobile app.
+
+**Shared contract for all clients.** `/api/v1`, JSON envelopes, validation field errors, request IDs, pagination (`page`, `per_page`), stable resource naming, ownership/authorization, publication visibility, and the six-category taxonomy are identical across React web, Flutter, and admin. Client-specific convenience fields are not a reason to fork resource shapes. React and Flutter compatibility must be checked against the same contract tests; the admin contract remains separately authorized and permission-scoped.
+
 ## Customer/catalog routes
 
 | Method/path | Access | Purpose |
@@ -77,7 +100,7 @@ Recommendations should not imply quantity sufficiency if units cannot be compare
 | `POST /api/v1/me/ingredient-recognition` | Authenticated, throttled | Invoke the mock/manual RecognitionPort; response must clearly identify mock status/source. |
 | `DELETE /api/v1/me/ingredient-images/{id}` | Authenticated, owner policy | Delete temporary image or request expiry. |
 
-Do not invoke an external AI provider in this project phase. Define the response schema and request/correlation IDs so an approved later provider can be substituted without changing pantry domain behavior. File size/type, retention, and direct-vs-mediated upload are TBD.
+Do not invoke an external AI provider in this project phase. Define the response schema and request/correlation IDs so an approved later provider can be substituted without changing pantry domain behavior. File size/type, retention, and direct-vs-mediated upload are TBD. The React customer website and proposed Flutter app share the same upload/recognition contract and the same customer-confirmation rule; mobile support does not authorize model training or a new AI milestone.
 
 ### Implemented: trained six-ingredient model
 
@@ -123,7 +146,7 @@ All routes below require admin authentication plus appropriate role/permission a
 | HTTP status | Typical use |
 |---|---|
 | 400 | Malformed request/unsupported semantic operation. |
-| 401 | No valid authenticated session. |
+| 401 | No valid authenticated session or mobile bearer token. |
 | 403 | Authenticated but unauthorized. |
 | 404 | Resource absent or intentionally concealed by policy. |
 | 409 | Duplicate/state transition/version conflict. |
@@ -135,7 +158,7 @@ All routes below require admin authentication plus appropriate role/permission a
 
 ## API documentation/testing
 
-Maintain a reviewed OpenAPI contract or equivalent generated documentation with auth, roles, validation, pagination, file upload constraints, and error responses. Add contract tests for critical customer/admin endpoints and negative authorization cases. Verify CORS/CSRF behavior in browser E2E tests against the selected deployment domains.
+Maintain a reviewed OpenAPI contract or equivalent generated documentation with auth, roles, validation, pagination, file upload constraints, and error responses. Add contract tests for critical customer/admin endpoints and negative authorization cases. Verify CORS/CSRF behavior in browser E2E tests against the selected deployment domains. The OpenAPI document currently describes the browser session scheme; a mobile bearer scheme is proposed but not attached to any path until the token design is reviewed. Flutter contract tests must exercise the same success/error envelopes without browser cookies.
 
 ## Review findings â€” endpoint coverage gaps and proposed corrections (unapproved)
 
@@ -165,7 +188,7 @@ The outline covers the principal customer flows but leaves several confirmed or 
 ### Cross-cutting contract requirements
 
 - Define request/response field schemas and examples for all endpoints, especially error field names, nullable fields, enum values, pagination metadata, dates, numeric decimal serialization, and upload response states.
-- Local browser/API examples should use `localhost` consistently. Production CORS origins and stateful domains are deferred until hosting selection. Sanctum SPA auth is cookie/session-based; do not document it as a bearer token. A CSRF cookie/bootstrap request is outside the versioned `/api/v1` resource namespace as documented by Sanctum.
+- Local browser/API examples should use `localhost` consistently. Production CORS origins and stateful domains are deferred until hosting selection. Sanctum SPA auth is cookie/session-based; do not document the React customer or admin web session as a bearer token. A CSRF cookie/bootstrap request is outside the versioned `/api/v1` resource namespace as documented by Sanctum. The Flutter app uses a separate bearer mechanism and must not call the CSRF bootstrap or send browser cookies. Its local development host is the machine's LAN address or emulator alias, not `localhost` from the device's perspective.
 - Specify authentication behavior for public browsing, guest recommendation, and private pantry explicitly.
 - Add `Cache-Control` policy: public immutable catalogue assets may be cacheable; `/me`, admin, upload, recognition and signed media responses are private/no-store unless a carefully scoped policy is approved.
 - Include rate-limit headers/retry behavior and correlation IDs. Use pagination limits and safe allow-listed sort fields; never pass user sort strings directly into SQL.
@@ -176,21 +199,21 @@ The outline covers the principal customer flows but leaves several confirmed or 
 Implemented read endpoints are public; write endpoints require Sanctum authentication and admin role (`is_admin = true`). Public recipe reads return published recipes only.
 
 ### Categories (read-only)
-- GET /api/v1/categories — list canonical categories in sort order.
-- GET /api/v1/categories/{category} — show one canonical category.
+- GET /api/v1/categories â€” list canonical categories in sort order.
+- GET /api/v1/categories/{category} â€” show one canonical category.
 
 ### Recipes
-- GET /api/v1/recipes — paginated list; query params: page, per_page (1-100), category (slug), search, published_only (default true).
-- GET /api/v1/recipes/{recipe} — published recipe detail with sources, ingredients, instructions, media, validation reviews. Draft/unpublished returns 403.
-- POST /api/v1/recipes — create (admin). Required: source_title, source_category_label, category_id. Optional display fields, base_servings, yield_basis, validation_status, publication_status.
-- PUT/PATCH /api/v1/recipes/{recipe} — update (admin).
-- DELETE /api/v1/recipes/{recipe} — archive (sets publication_status=archived); hard delete only if already archived.
+- GET /api/v1/recipes â€” paginated list; query params: page, per_page (1-100), category (slug), search, published_only (default true).
+- GET /api/v1/recipes/{recipe} â€” published recipe detail with sources, ingredients, instructions, media, validation reviews. Draft/unpublished returns 403.
+- POST /api/v1/recipes â€” create (admin). Required: source_title, source_category_label, category_id. Optional display fields, base_servings, yield_basis, validation_status, publication_status.
+- PUT/PATCH /api/v1/recipes/{recipe} â€” update (admin).
+- DELETE /api/v1/recipes/{recipe} â€” archive (sets publication_status=archived); hard delete only if already archived.
 
 ### Ingredients
-- GET /api/v1/ingredients — paginated list; query: search, page, per_page.
-- GET /api/v1/ingredients/{ingredient} — show.
-- POST /api/v1/ingredients — create (admin); normalized_name unique.
-- PUT/PATCH /api/v1/ingredients/{ingredient} — update (admin).
+- GET /api/v1/ingredients â€” paginated list; query: search, page, per_page.
+- GET /api/v1/ingredients/{ingredient} â€” show.
+- POST /api/v1/ingredients â€” create (admin); normalized_name unique.
+- PUT/PATCH /api/v1/ingredients/{ingredient} â€” update (admin).
 
 ### Authentication
 Sanctum cookie session; CSRF required for stateful requests. Unauthenticated writes return 401; non-admin authenticated writes return 403.
@@ -204,11 +227,11 @@ Permission matrix and media upload lifecycle remain resolved via RBAC permission
 
 Every admin account must complete TOTP MFA enrolment before receiving a fully authenticated session. The login flow establishes a pending-MFA session only; no admin-capable session exists until MFA verification succeeds.
 
-- `POST /api/v1/admin/auth/login` — validates credentials and admin role, establishes pending-MFA session, returns `mfa_required: true`.
-- `POST /api/v1/admin/mfa/verify` — verifies TOTP code, establishes full admin session.
-- `POST /api/v1/admin/mfa/enrol` — generates TOTP secret and provisioning URI.
-- `POST /api/v1/admin/mfa/confirm` — confirms enrolment with TOTP + password, enables MFA, issues 8 recovery codes.
-- `POST /api/v1/admin/mfa/recover` — recovers session with password + single-use recovery code.
+- `POST /api/v1/admin/auth/login` â€” validates credentials and admin role, establishes pending-MFA session, returns `mfa_required: true`.
+- `POST /api/v1/admin/mfa/verify` â€” verifies TOTP code, establishes full admin session.
+- `POST /api/v1/admin/mfa/enrol` â€” generates TOTP secret and provisioning URI.
+- `POST /api/v1/admin/mfa/confirm` â€” confirms enrolment with TOTP + password, enables MFA, issues 8 recovery codes.
+- `POST /api/v1/admin/mfa/recover` â€” recovers session with password + single-use recovery code.
 
 Pending-MFA endpoints are outside `auth:sanctum` and operate on a session holding only `pending_mfa_user_id`. They cannot access protected customer or admin endpoints.
 
@@ -281,16 +304,16 @@ Audit log entries record actor ID, action, target type/ID, and non-sensitive con
 ### Protected Endpoint Summary
 
 All admin write routes require `auth` + `mfa.verified` + `permission:X` middleware:
-- `POST /api/v1/recipes` — `recipes.create`
-- `PUT/PATCH /api/v1/recipes/{recipe}` — `recipes.update`
-- `DELETE /api/v1/recipes/{recipe}` — `recipes.archive`
-- `POST /api/v1/recipes/{recipe}/publish` — `recipes.publish` — publish a draft/unpublished recipe
-- `POST /api/v1/recipes/{recipe}/unpublish` — `recipes.publish` — unpublish a published recipe
-- `POST /api/v1/recipes/{recipe}/restore` — `recipes.archive` — restore an archived recipe to draft
-- `POST /api/v1/ingredients` — `ingredients.create`
-- `PUT/PATCH /api/v1/ingredients/{ingredient}` — `ingredients.update`
-- `DELETE /api/v1/ingredients/{ingredient}` — `ingredients.update`
-- `POST /api/v1/admin/roles/assign` — `roles.manage`
+- `POST /api/v1/recipes` â€” `recipes.create`
+- `PUT/PATCH /api/v1/recipes/{recipe}` â€” `recipes.update`
+- `DELETE /api/v1/recipes/{recipe}` â€” `recipes.archive`
+- `POST /api/v1/recipes/{recipe}/publish` â€” `recipes.publish` â€” publish a draft/unpublished recipe
+- `POST /api/v1/recipes/{recipe}/unpublish` â€” `recipes.publish` â€” unpublish a published recipe
+- `POST /api/v1/recipes/{recipe}/restore` â€” `recipes.archive` â€” restore an archived recipe to draft
+- `POST /api/v1/ingredients` â€” `ingredients.create`
+- `PUT/PATCH /api/v1/ingredients/{ingredient}` â€” `ingredients.update`
+- `DELETE /api/v1/ingredients/{ingredient}` â€” `ingredients.update`
+- `POST /api/v1/admin/roles/assign` â€” `roles.manage`
 
 Admin profile and logout require `admin.profile.view`:
 - `GET /api/v1/admin/me`
@@ -300,7 +323,7 @@ Admin profile and logout require `admin.profile.view`:
 
 ### Dashboard Statistics
 
-`GET /api/v1/admin/dashboard/stats` — requires `dashboard.view` permission.
+`GET /api/v1/admin/dashboard/stats` â€” requires `dashboard.view` permission.
 Returns operational statistics:
 - `total_customers`, `active_customers`, `suspended_customers`
 - `total_recipes`, `published_recipes`, `draft_recipes`
@@ -309,10 +332,10 @@ Returns operational statistics:
 ### Customer Management
 
 All customer management endpoints require `auth` + `mfa.verified` session.
-- `GET /api/v1/admin/customers` — `customers.view` — paginated list with `search` and `account_status` filters
-- `GET /api/v1/admin/customers/{customer}` — `customers.view` — individual customer details
-- `POST /api/v1/admin/customers/{customer}/suspend` — `customers.suspend` — suspend a customer account
-- `POST /api/v1/admin/customers/{customer}/reactivate` — `customers.suspend` — reactivate a suspended customer account
+- `GET /api/v1/admin/customers` â€” `customers.view` â€” paginated list with `search` and `account_status` filters
+- `GET /api/v1/admin/customers/{customer}` â€” `customers.view` â€” individual customer details
+- `POST /api/v1/admin/customers/{customer}/suspend` â€” `customers.suspend` â€” suspend a customer account
+- `POST /api/v1/admin/customers/{customer}/reactivate` â€” `customers.suspend` â€” reactivate a suspended customer account
 
 Customer suspension sets `account_status = 'suspended'` and `suspended_at` timestamp. Suspended customers are rejected by the `customer.suspension` middleware on protected customer routes (e.g. `/api/v1/auth/me`).
 
@@ -344,17 +367,17 @@ Customer records are never permanently deleted through the admin interface.
 
 All recipe publication endpoints require `auth:sanctum` + `mfa.verified` + `permission:recipes.publish` (or `recipes.archive` for restore):
 
-- `POST /api/v1/recipes/{recipe}/publish` — `recipes.publish` — sets `publication_status = 'published'` and `published_at = now()`. Returns 422 if recipe is archived (must restore first).
-- `POST /api/v1/recipes/{recipe}/unpublish` — `recipes.publish` — sets `publication_status = 'unpublished'` and `published_at = null`.
-- `POST /api/v1/recipes/{recipe}/restore` — `recipes.archive` — sets `publication_status = 'draft'` and `archived_at = null`. Returns 422 if recipe is not archived.
+- `POST /api/v1/recipes/{recipe}/publish` â€” `recipes.publish` â€” sets `publication_status = 'published'` and `published_at = now()`. Returns 422 if recipe is archived (must restore first).
+- `POST /api/v1/recipes/{recipe}/unpublish` â€” `recipes.publish` â€” sets `publication_status = 'unpublished'` and `published_at = null`.
+- `POST /api/v1/recipes/{recipe}/restore` â€” `recipes.archive` â€” sets `publication_status = 'draft'` and `archived_at = null`. Returns 422 if recipe is not archived.
 
 ### Recipe CRUD (admin)
 
-- `POST /api/v1/recipes` — `recipes.create` — creates a recipe with ingredients. Required: `source_title`, `source_category_label`, `category_id`. Ingredients accepted as array with `source_order`, `source_ingredient_name`, `quantity_kind`, `quantity_value`, `original_quantity_text`, `original_unit_text`, and other optional fields.
-- `PUT/PATCH /api/v1/recipes/{recipe}` — `recipes.update` — updates recipe fields and replaces ingredients by `source_order`.
-- `DELETE /api/v1/recipes/{recipe}` — `recipes.archive` — archives (sets `publication_status = 'archived'`). Hard delete only if already archived.
-- `GET /api/v1/recipes` — `recipes.view` — paginated list with `search`, `category`, `publication_status` filters. Supports `published_only` (default true) and `publication_status` query params.
-- `GET /api/v1/recipes/{recipe}` — `recipes.view` — full recipe detail with category, ingredients (eager-loaded with parsed unit and ingredient), instructions, sources, media, validation reviews.
+- `POST /api/v1/recipes` â€” `recipes.create` â€” creates a recipe with ingredients. Required: `source_title`, `source_category_label`, `category_id`. Ingredients accepted as array with `source_order`, `source_ingredient_name`, `quantity_kind`, `quantity_value`, `original_quantity_text`, `original_unit_text`, and other optional fields.
+- `PUT/PATCH /api/v1/recipes/{recipe}` â€” `recipes.update` â€” updates recipe fields and replaces ingredients by `source_order`.
+- `DELETE /api/v1/recipes/{recipe}` â€” `recipes.archive` â€” archives (sets `publication_status = 'archived'`). Hard delete only if already archived.
+- `GET /api/v1/recipes` â€” `recipes.view` â€” paginated list with `search`, `category`, `publication_status` filters. Supports `published_only` (default true) and `publication_status` query params.
+- `GET /api/v1/recipes/{recipe}` â€” `recipes.view` â€” full recipe detail with category, ingredients (eager-loaded with parsed unit and ingredient), instructions, sources, media, validation reviews.
 
 ### Canonical Categories
 
@@ -371,12 +394,12 @@ Recipe actions are recorded in `admin_activity_logs`:
 
 All media endpoints require `auth:sanctum` + `mfa.verified` session plus the appropriate media permission:
 
-- `GET /api/v1/recipes/{recipe}/media` — `media.view` — list all media for a recipe (images and videos), ordered by `sort_order`
-- `POST /api/v1/recipes/{recipe}/media` — `media.upload` — upload an image or add a video record
-- `PUT/PATCH /api/v1/recipes/{recipe}/media/{media}` — `media.upload` — update media metadata (title, description, alt_text, sort_order, status)
-- `DELETE /api/v1/recipes/{recipe}/media/{media}` — `media.upload` — soft-delete media (sets status to 'deleted') and removes the stored file
-- `POST /api/v1/recipes/{recipe}/media/{media}/publish` — `media.publish` — publish media (sets status to 'ready', published_at to now)
-- `POST /api/v1/recipes/{recipe}/media/reorder` — `media.upload` — batch update sort_order for multiple media items
+- `GET /api/v1/recipes/{recipe}/media` â€” `media.view` â€” list all media for a recipe (images and videos), ordered by `sort_order`
+- `POST /api/v1/recipes/{recipe}/media` â€” `media.upload` â€” upload an image or add a video record
+- `PUT/PATCH /api/v1/recipes/{recipe}/media/{media}` â€” `media.upload` â€” update media metadata (title, description, alt_text, sort_order, status)
+- `DELETE /api/v1/recipes/{recipe}/media/{media}` â€” `media.upload` â€” soft-delete media (sets status to 'deleted') and removes the stored file
+- `POST /api/v1/recipes/{recipe}/media/{media}/publish` â€” `media.publish` â€” publish media (sets status to 'ready', published_at to now)
+- `POST /api/v1/recipes/{recipe}/media/reorder` â€” `media.upload` â€” batch update sort_order for multiple media items
 
 ### Image Upload
 

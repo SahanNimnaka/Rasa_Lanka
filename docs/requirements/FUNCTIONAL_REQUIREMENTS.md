@@ -1,13 +1,13 @@
 # RasaLanka 2.0 — Functional Requirements
 
-**Status:** Approved product and technical directions are recorded in the decision register; unresolved behavior is explicitly marked as a gate. M1 currently implements only a subset of customer authentication.
+**Status:** Approved product and technical directions are recorded in the decision register; unresolved behavior is explicitly marked as a gate. M1 currently implements only a subset of customer authentication. P4-06 adds a Flutter customer mobile app as a third frontend; it is proposed only and is not implemented.
 
-**Implementation gap:** C-01 requires verified customer email and password reset. The M1 API does neither yet and currently authenticates immediately after registration. Do not describe the customer account lifecycle as complete or release it until the approved verification/reset flows and email delivery are implemented and tested.
+**Implementation gap:** C-01 requires verified customer email and password reset. The M1 API does neither yet and currently authenticates immediately after registration. Do not describe the customer account lifecycle as complete or release it until the approved verification/reset flows and email delivery are implemented and tested. No mobile app, Flutter project, mobile dependency, or mobile test exists.
 
 ## Actors and access
 
 - **Visitor:** browse published recipes and categories; use public search.
-- **Customer:** register, authenticate, manage own profile and ingredient list, receive recommendations, and follow cooking instructions.
+- **Customer (React web app or Flutter mobile app):** register, authenticate, manage own profile and ingredient list, receive recommendations, and follow cooking instructions. Both customer clients expose the same customer requirements and use the same server-side authorization.
 - **Administrator:** use protected admin pages and APIs according to assigned permissions.
 - **System:** provides validated recipe data, media delivery, recognition mock boundary, audit events, and aggregate dashboard metrics.
 
@@ -32,6 +32,21 @@ Authentication is not authorization. Admin-only operations must be denied by the
 | C-13 | Play recipe videos | The customer can select and play each published video, with accessible title/description and usable mobile controls. |
 | C-14 | Follow cooking steps | Steps are presented in order; progress/check-off behavior is a product choice (TBD). |
 | C-15 | Optional favourites | Data model may support favourites, but customer-facing favourite behavior is not a committed MVP requirement until confirmed. |
+
+### Customer platform parity — React web and Flutter mobile (P4-06)
+
+C-01 through C-14 apply to **both** customer platforms. The Flutter app is a second presentation of the same customer requirements, not a separate product scope. Parity covers:
+
+1. Splash/onboarding; registration, login, logout, and profile.
+2. Ingredient image capture/upload, using native camera/gallery permission handling on Android and iOS.
+3. The existing mock/manual recognition boundary and customer confirmation of candidates. No model training or new AI integration is authorized.
+4. Ingredient selection, editing, and quantity entry.
+5. Serving selection and the approved P4-01 age-group estimate calculation, including the estimate label, original-amount display, and no-scaling rules for ranges, to-taste/as-needed, unparsed amounts, whole aromatics, and unsupported serving counts.
+6. Recommendations with included and missing ingredients.
+7. Recipe search and the six fixed categories: Brinjal, Chicken, Jackfruit, Parippu, Potato, Pumpkin. Jack and Polos remain under Jackfruit.
+8. Recipe details with quantities, multiple published videos, and step-by-step cooking.
+
+The same fixed taxonomy, quantity-preservation rules (DATA-11), publication visibility, ownership checks, and error semantics apply. Mobile authentication uses a bearer token, not the browser cookie/CSRF session; C-02's protected-session outcome still applies. Token lifecycle, secure storage, and revocation are gates for the mobile authentication design. No endpoint or payload is defined by this parity statement.
 
 ## Admin requirements
 
@@ -72,12 +87,13 @@ This is a historical source-inventory note; the source files and reconciliation 
 - **Performance:** paginated/searchable lists, bounded image sizes, lazy media loading, and indexed query paths. Numerical budgets TBD.
 - **Privacy:** customer data and uploaded images are access-controlled; define retention and deletion policies before production.
 - **PWA:** installability and offline scope are distinct; offline access to public recipes versus authenticated data requires an explicit policy.
+- **Mobile app:** Android and iOS release builds, touch targets, native permission handling, secure token storage, app lifecycle/background behavior, crash reporting, and a device acceptance matrix are required before release. Offline behavior is not approved and must not be assumed.
 
 ## Review confirmation and gaps (unapproved)
 
 ### Confirmed requirements
 
-The C-01–C-14 and A-01–A-12 tables capture the confirmed feature set in the brief, including authentication, customer pantry quantities, serving scaling, missing ingredients, categories, ordered instructions, multiple videos, admin catalog management, publication, profile and RBAC. C-15 remains optional, not confirmed. No recipe content may be invented. The approved category list is exactly Brinjal, Chicken, Jackfruit, Parippu, Potato, Pumpkin. Jack and Polos belong under Jackfruit while retaining recipe identity/origin.
+The C-01–C-14 and A-01–A-12 tables capture the confirmed feature set in the brief, including authentication, customer pantry quantities, serving scaling, missing ingredients, categories, ordered instructions, multiple videos, admin catalog management, publication, profile and RBAC. C-15 remains optional, not confirmed. P4-06 applies C-01–C-14 to both the React customer website and the proposed Flutter app without adding a new feature. No recipe content may be invented. The approved category list is exactly Brinjal, Chicken, Jackfruit, Parippu, Potato, Pumpkin. Jack and Polos belong under Jackfruit while retaining recipe identity/origin.
 
 ### Corrections needed for completeness
 

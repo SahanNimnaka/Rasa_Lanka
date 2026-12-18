@@ -3,6 +3,16 @@
 **As of:** 2026-12-08
 **Status:** Findings and recommendations reconciled with owner decisions recorded 2026-12-08. Provisional and deferred choices remain labeled; this is not implementation authorization.
 
+## Update 2026-12-14 — Flutter customer mobile app (P4-06)
+
+The owner has approved a **Flutter customer mobile app** as a third frontend alongside the React customer website and React admin dashboard. It is a documentation/architecture direction only: no mobile project, SDK, package, build, test, or release exists, and `apps/mobile/` is proposed rather than created.
+
+- **Shared API, separate auth transport.** All three clients use the same `/api/v1` contract. The React customer and admin web clients keep Sanctum stateful cookies, CSRF, and exact CORS/stateful domains. The Flutter app uses a Sanctum personal access token in `Authorization: Bearer <token>` and must not use browser CSRF cookies. Token issuance, expiry, rotation, revocation, logout, per-device handling, and secure Keystore/Keychain storage are design gates.
+- **Customer parity.** The mobile app covers the same C-01–C-14 journeys and the same six fixed categories (Brinjal, Chicken, Jackfruit, Parippu, Potato, Pumpkin, with Jack/Polos under Jackfruit). The P4-01 age-group estimate behavior and DATA-11 quantity-preservation rules apply. No new feature is created.
+- **AI boundary unchanged.** Recognition remains behind the existing boundary. Mobile parity does not authorize model training, a new model service, or external image transfer.
+- **Deployment.** React web stays on Vercel; the Flutter app is distributed through Android/iOS channels, calls the SnapDeploy API directly with its own base URL, and cannot rely on the Vercel rewrite or wake the sleeping container with an API request. Deployment documentation now names Supabase Storage as the S3-compatible object-storage target; R2 remains the earlier planning record.
+- **Review risk.** The existing repository evidence is mixed: later implementation reports and the OpenAPI describe implemented recognition/admin/media work while older status text still describes only M1/Step 2. This update does not attempt to reconcile unrelated historical status. It records the mobile direction without asserting that any mobile or AI work is implemented.
+
 ## Observed architecture
 
 The monorepo has a React/TypeScript customer PWA, a separate Laravel API, PostgreSQL, and a reserved admin-app directory. This broadly fits the intended split customer/admin experience. The customer app already contains screens, services, query hooks and API adapters. The Laravel application has Sanctum stateful middleware and one authenticated `GET /api/v1/user` route. The admin app has no source. This is partial existing implementation, not a completed system and not permission to extend it.
@@ -52,5 +62,6 @@ Hosting/provider, region/data residency and budget are deferred to Phase 3. Prod
 4. Finalize session expiry/recovery/revocation before implementation and account suspension/deletion/export before public release.
 5. Finalize media access/retention before uploads; defer hosting and recovery targets to Phase 3, with restore test required before release.
 6. Recheck stack compatibility before implementation/deployment and verify the PostgreSQL connection/database role before API integration.
+7. Treat P4-06 as a documented direction, not authorization: design mobile token lifecycle/secure storage and obtain separate approval before scaffolding `apps/mobile/` or adding Flutter packages.
 
 **No source code, configuration, database, package or recipe workbook was modified.**
