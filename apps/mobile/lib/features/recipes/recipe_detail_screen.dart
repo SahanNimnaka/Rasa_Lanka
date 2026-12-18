@@ -1,17 +1,18 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:cached_network_image/cached_network_image.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/errors.dart';
+import '../../core/portion_scaling.dart';
+import '../../core/recipe_media_panel.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets.dart';
 import '../../models/recipe.dart';
 import '../../services/catalog_service.dart';
 import '../ingredients/ingredient_flow_provider.dart';
 
-/// Recipe details screen (Phase 6).
-///
-/// Displays full recipe information with original and scaled ingredient
-/// quantities, media, and cooking navigation.
+enum _Tab { ingredients, instructions, video }
+
 class RecipeDetailScreen extends ConsumerStatefulWidget {
   final int recipeId;
 
@@ -25,6 +26,8 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   RecipeDetail? _recipe;
   bool _isLoading = true;
   String? _errorMessage;
+  _Tab _tab = _Tab.ingredients;
+  int _selectedImageIndex = 0;
 
   @override
   void initState() {
@@ -33,205 +36,131 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   }
 
   Future<void> _loadRecipe() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
     try {
-      final recipe = await ref.read(catalogServiceProvider).fetchRecipe(widget.recipeId);
+      final recipe = await ref
+          .read(catalogServiceProvider)
+          .fetchRecipe(widget.recipeId);
       if (!mounted) return;
       setState(() {
         _recipe = recipe;
         _isLoading = false;
       });
-    } catch (e) {
+    } catch (error) {
       if (!mounted) return;
       setState(() {
+        _errorMessage = friendlyError(error);
         _isLoading = false;
-        if (e is ApiException) {
-          _errorMessage = e.message;
-        } else {
-          _errorMessage = e.toString();
-        }
       });
     }
-  }
-
-  double get _adultEquivalents =>
-      ref.read(ingredientFlowProvider).state.adultEquivalents;
-
-  double get _baseServings {
-    final text = _recipe?.baseServings;
-    if (text == null) return 1.0;
-    final parsed = double.tryParse(text);
-    return (parsed != null && parsed > 0) ? parsed : 1.0;
-  }
-
-  void _viewImage(String url) {
-    // Open image full-screen (simple dialog).
-    showDialog(
-      context: context,
-      builder: (dialogContext) => Dialog(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CachedNetworkImage(
-              imageUrl: url,
-              width: double.infinity,
-              height: 300,
-              fit: BoxFit.cover,
-            ),
-            const SizedBox(height: 12),
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Close'),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Recipe'), backgroundColor: AppTheme.forestGreen),
-        body: const Center(child: CircularProgressIndicator()),
+      return const Scaffold(
+        appBar: BackAppBar('Recipe'),
+        body: LoadingView(message: 'Loading recipe…'),
       );
     }
-    if (_errorMessage != null) {
+    if (_errorMessage != null || _recipe == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Recipe'), backgroundColor: AppTheme.forestGreen),
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.error_outline, size: 64, color: AppTheme.chilliRed),
-              const SizedBox(height: 16),
-              Text(_errorMessage!,
-                  style: const TextStyle(color: AppTheme.chilliRed, fontSize: 16)),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () {
-                  setState(() {
-                    _isLoading = true;
-                    _errorMessage = null;
-                  });
-                  _loadRecipe();
-                },
-                child: const Text('Retry'),
-              ),
-            ],
-          ),
+        appBar: const BackAppBar('Recipe'),
+        body: FullErrorState(
+          message: _errorMessage ?? 'This recipe could not be loaded.',
+          onRetry: _loadRecipe,
         ),
       );
     }
     final recipe = _recipe!;
-    final images = recipe.images ?? [];
-    final media = recipe.sources ?? [];
+    final flow = ref.watch(ingredientFlowProvider).state;
+    final scale = recipePortionScale(
+      baseServings: recipe.baseServings,
+      yieldBasis: recipe.yieldBasis,
+      adultPortions: flow.adultEquivalents,
+    );
+    final haveIds = flow.selectedIngredients.map((e) => e.ingredientId).toSet();
+    final haveCount = recipe.ingredients
+        .where(
+          (line) =>
+              line.ingredientId != null && haveIds.contains(line.ingredientId),
+        )
+        .length;
+    final anySpice = recipe.ingredients.any(
+      (line) =>
+          scaleIngredientLine(line, scale).isSpice &&
+          scaleIngredientLine(line, scale).treatment == LineTreatment.scaled,
+    );
+    final heroUrl = _heroImageUrl(recipe);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(recipe.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-        backgroundColor: AppTheme.forestGreen,
-        foregroundColor: Colors.white,
+      appBar: BackAppBar(
+        recipe.name,
+        actions: [
+          TextButton(
+            onPressed: () => context.push('/recipes/${recipe.id}/cooking'),
+            child: const Text('Cook'),
+          ),
+        ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
           children: [
-            // Hero image
-            if (recipe.imageUrl != null)
-              GestureDetector(
-                onTap: () => _viewImage(recipe.imageUrl!),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-                  child: CachedNetworkImage(
-                    imageUrl: recipe.imageUrl!,
-                    width: double.infinity,
-                    height: 220,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              ),
-            const SizedBox(height: 16),
-            // Title and category
-            Text(
-              recipe.name,
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    color: AppTheme.ink,
-                  ),
-            ),
-            if (recipe.servingsLabel != null) ...[
-              const SizedBox(height: 6),
-              Text(
-                'Servings: ${recipe.servingsLabel} (base: ${recipe.baseServings ?? '?'})',
-                style: const TextStyle(fontSize: 13, color: AppTheme.muted),
-              ),
-            ],
-            const SizedBox(height: 12),
-            if (recipe.summary.isNotEmpty) ...[
-              Text(
-                recipe.summary,
-                style: const TextStyle(fontSize: 15, color: AppTheme.ink, height: 1.5),
-              ),
-              const SizedBox(height: 16),
-            ],
-            // Time info
-            if (recipe.prepMinutes != null || recipe.cookMinutes != null)
-              Row(
+            ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: Stack(
                 children: [
-                  if (recipe.prepMinutes != null)
-                    _timeChip('Prep', '${recipe.prepMinutes} min'),
-                  if (recipe.cookMinutes != null)
-                    _timeChip('Cook', '${recipe.cookMinutes} min'),
-                  if (recipe.totalMinutes != null)
-                    _timeChip('Total', '${recipe.totalMinutes} min'),
+                  RecipeImage(
+                    imageUrl: heroUrl,
+                    name: recipe.name,
+                    height: 240,
+                    width: double.infinity,
+                  ),
+                  if (recipe.imageUrl == null && recipe.imageItems.isEmpty)
+                    const Positioned(
+                      left: 12,
+                      bottom: 12,
+                      child: _Badge('Representative photo'),
+                    ),
                 ],
               ),
-            const SizedBox(height: 20),
-            // Ingredients with scaling
-            Text(
-              'Ingredients',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: AppTheme.ink,
-                  ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Adult equivalents: ${_adultEquivalents.toStringAsFixed(1)}',
-              style: const TextStyle(fontSize: 13, color: AppTheme.muted),
-            ),
-            const SizedBox(height: 12),
-            ...recipe.ingredients.map((ing) => _ingredientRow(ing)).toList(),
-            const SizedBox(height: 24),
-            // Additional images
-            if (images.isNotEmpty) ...[
-              Text(
-                'More Images',
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.ink,
-                ),
-              ),
-              const SizedBox(height: 8),
+            if (recipe.imageItems.length > 1) ...[
+              const SizedBox(height: 10),
               SizedBox(
-                height: 100,
-                child: ListView.builder(
+                height: 64,
+                child: ListView.separated(
                   scrollDirection: Axis.horizontal,
-                  itemCount: images.length,
+                  itemCount: recipe.imageItems.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
                   itemBuilder: (context, index) {
-                    final img = images[index];
-                    final url = img['url']?.toString() ?? '';
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: GestureDetector(
-                        onTap: () => _viewImage(url),
+                    final item = recipe.imageItems[index];
+                    final selected = index == _selectedImageIndex;
+                    return GestureDetector(
+                      onTap: () => setState(() => _selectedImageIndex = index),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: selected
+                                ? AppTheme.terracotta
+                                : AppTheme.lightBorder,
+                            width: selected ? 2 : 1,
+                          ),
+                        ),
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+                          borderRadius: BorderRadius.circular(10),
                           child: CachedNetworkImage(
-                            imageUrl: url,
-                            width: 100,
-                            height: 100,
+                            imageUrl: item.url,
+                            width: 86,
+                            height: 64,
                             fit: BoxFit.cover,
+                            errorWidget: (_, _, _) =>
+                                imagePlaceholder(width: 86, height: 64),
                           ),
                         ),
                       ),
@@ -239,235 +168,676 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                   },
                 ),
               ),
-              const SizedBox(height: 20),
             ],
-            // Videos / media
-            if (media.isNotEmpty) ...[
-              Text(
-                'Media',
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.ink,
+            const SizedBox(height: 18),
+            if (recipe.categoryName != null) ...[
+              Align(
+                alignment: Alignment.centerLeft,
+                child: ActionChip(
+                  avatar: const Icon(
+                    Icons.sell_outlined,
+                    size: 16,
+                    color: AppTheme.forestGreen,
+                  ),
+                  label: Text(recipe.categoryName!),
+                  onPressed: recipe.categorySlug == null
+                      ? null
+                      : () => context.push(
+                          '/recipes/browse?category=${recipe.categorySlug}',
+                        ),
                 ),
               ),
-              const SizedBox(height: 8),
-              ...media.map((m) {
-                final type = m['media_type']?.toString() ?? '';
-                final url = m['url']?.toString() ?? '';
-                final title = m['title']?.toString() ?? '';
-                if (type == 'video') {
-                  return _videoTile(url, title);
-                }
-                return _imageTile(url, title);
-              }).toList(),
-              const SizedBox(height: 24),
+              const SizedBox(height: 12),
             ],
-            // Cooking instructions entry
-            if (recipe.instructions.isNotEmpty)
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton.icon(
-                  onPressed: () => context.push('/recipes/${recipe.id}/cooking'),
-                  icon: const Icon(Icons.restaurant_menu),
-                  label: const Text('Start Cooking Instructions'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.terracotta,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+            Text(recipe.name, style: AppTheme.displayStyle(30)),
+            if (recipe.originLabel != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                recipe.originLabel!,
+                style: const TextStyle(color: AppTheme.muted),
+              ),
+            ],
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 16,
+              runSpacing: 6,
+              children: [
+                if (recipe.totalMinutes != null)
+                  _meta(Icons.access_time, '${recipe.totalMinutes} min total')
+                else if (recipe.prepMinutes != null ||
+                    recipe.cookMinutes != null)
+                  _meta(
+                    Icons.access_time,
+                    [
+                      if (recipe.prepMinutes != null)
+                        '${recipe.prepMinutes} min prep',
+                      if (recipe.cookMinutes != null)
+                        '${recipe.cookMinutes} min cook',
+                    ].join(' · '),
+                  ),
+                if (recipe.servingsLabel != null)
+                  _meta(Icons.people_outline, recipe.servingsLabel!),
+              ],
+            ),
+            if (recipe.summary.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Text(
+                recipe.summary,
+                style: const TextStyle(height: 1.55, fontSize: 15),
+              ),
+            ],
+            if (recipe.prepMinutes != null ||
+                recipe.cookMinutes != null ||
+                recipe.totalMinutes != null) ...[
+              const SizedBox(height: 18),
+              _factsCard(recipe),
+            ],
+            const SizedBox(height: 18),
+            _portionNote(recipe, flow, scale),
+            const SizedBox(height: 20),
+            _tabs(),
+            const SizedBox(height: 18),
+            if (_tab == _Tab.ingredients) ...[
+              Text(
+                'You have $haveCount of ${recipe.ingredients.length} listed ingredients.',
+                style: const TextStyle(color: AppTheme.muted),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Tap an ingredient to see details.',
+                style: TextStyle(color: AppTheme.muted, fontSize: 13),
+              ),
+              if (anySpice) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppTheme.sage.withValues(alpha: 0.6),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(
+                        Icons.info_outline,
+                        color: AppTheme.forestGreen,
+                        size: 18,
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Cooking for children? Consider using less chilli and pepper.',
+                          style: TextStyle(fontSize: 13),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 14),
+              ...recipe.ingredients.map(
+                (line) => _ingredientRow(line, scale, flow),
+              ),
+            ] else if (_tab == _Tab.instructions)
+              ..._instructionsList(recipe)
+            else
+              RecipeMediaPanel(
+                recipeName: recipe.name,
+                media: recipe.media,
+                onShowInstructions: () =>
+                    setState(() => _tab = _Tab.instructions),
+              ),
+            if (recipe.sourceItems.isNotEmpty) ...[
+              const SizedBox(height: 26),
+              Text('Recipe sources', style: AppTheme.displayStyle(20)),
+              const SizedBox(height: 12),
+              for (final source in recipe.sourceItems)
+                Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: ListTile(
+                    leading: const Icon(
+                      Icons.description_outlined,
+                      color: AppTheme.forestGreen,
+                    ),
+                    title: Text(
+                      source.title.isEmpty ? 'Recipe source' : source.title,
+                    ),
+                    trailing: TextButton(
+                      onPressed: () => openExternalUrl(context, source.url),
+                      child: const Text('View source'),
+                    ),
+                  ),
+                ),
+            ],
+            const SizedBox(height: 20),
+            FilledButton.icon(
+              onPressed: () => context.push('/recipes/${recipe.id}/cooking'),
+              icon: const Icon(Icons.restaurant_menu),
+              label: const Text('Start Cooking'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String? _heroImageUrl(RecipeDetail recipe) {
+    if (recipe.imageUrl != null && recipe.imageUrl!.isNotEmpty) {
+      return recipe.imageUrl;
+    }
+    if (recipe.imageItems.isNotEmpty) {
+      final index = _selectedImageIndex.clamp(0, recipe.imageItems.length - 1);
+      return recipe.imageItems[index].url;
+    }
+    return null;
+  }
+
+  Widget _meta(IconData icon, String text) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16, color: AppTheme.muted),
+        const SizedBox(width: 5),
+        Text(
+          text,
+          style: const TextStyle(
+            color: AppTheme.muted,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _factsCard(RecipeDetail recipe) {
+    final facts = <(String, String?)>[
+      (
+        'Preparation',
+        recipe.prepMinutes == null ? null : '${recipe.prepMinutes} min',
+      ),
+      (
+        'Cooking',
+        recipe.cookMinutes == null ? null : '${recipe.cookMinutes} min',
+      ),
+      (
+        'Total',
+        recipe.totalMinutes == null ? null : '${recipe.totalMinutes} min',
+      ),
+    ].where((fact) => fact.$2 != null).toList();
+    if (facts.isEmpty) return const SizedBox.shrink();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Row(
+          children: [
+            for (var i = 0; i < facts.length; i++) ...[
+              if (i > 0)
+                Container(width: 1, height: 36, color: AppTheme.lightBorder),
+              Expanded(
+                child: Column(
+                  children: [
+                    Text(
+                      facts[i].$2!,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      facts[i].$1,
+                      style: const TextStyle(
+                        color: AppTheme.muted,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _portionNote(
+    RecipeDetail recipe,
+    IngredientFlowState flow,
+    PortionScale? scale,
+  ) {
+    if (scale == null) {
+      if (flow.adultEquivalents > 0) {
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppTheme.sage.withValues(alpha: 0.6),
+            borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+          ),
+          child: Text(
+            'Quantities are shown as written for this recipe.${recipe.servingsLabel != null ? ' Original recipe: ${recipe.servingsLabel}.' : ''}',
+            style: const TextStyle(height: 1.45, fontSize: 13),
+          ),
+        );
+      }
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppTheme.sage.withValues(alpha: 0.6),
+          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Ingredient amounts below are for the original recipe.',
+              style: TextStyle(height: 1.45, fontSize: 13),
+            ),
+            TextButton(
+              onPressed: () => context.push('/ingredients/serving-size'),
+              child: const Text('Who are you cooking for?'),
+            ),
+          ],
+        ),
+      );
+    }
+    final who = flow.participantTotal == 1
+        ? '1 person'
+        : '${flow.participantTotal} people';
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppTheme.sage.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Amounts estimated for $who, about ${formatAdultPortions(scale.adultPortions)} adult ${scale.adultPortions == 1 ? 'portion' : 'portions'}.'
+            '${recipe.servingsLabel != null ? ' Original recipe: ${recipe.servingsLabel}.' : ''}'
+            ' Amounts marked ≈ are scaled estimates; the recipe\'s own amount is shown below each one. Whole spices, leaves and oil for frying stay at the recipe amount, and "to taste" or range amounts are shown as written.'
+            '${scale.yieldEstimated ? ' This recipe\'s serving count is an estimate, so scaled amounts are rougher.' : ''}',
+            style: const TextStyle(height: 1.5, fontSize: 13),
+          ),
+          TextButton(
+            onPressed: () => context.push('/ingredients/serving-size'),
+            child: const Text('Change who you\'re cooking for'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tabs() {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppTheme.sage.withValues(alpha: 0.7),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          _tabButton(_Tab.ingredients, 'Ingredients'),
+          _tabButton(_Tab.instructions, 'Instructions'),
+          _tabButton(_Tab.video, 'Video'),
+        ],
+      ),
+    );
+  }
+
+  Widget _tabButton(_Tab tab, String label) {
+    final selected = _tab == tab;
+    return Expanded(
+      child: InkWell(
+        onTap: () => setState(() => _tab = tab),
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: selected ? AppTheme.terracotta : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              color: selected ? Colors.white : AppTheme.ink,
+              fontWeight: FontWeight.w600,
+              fontSize: 14,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _instructionsList(RecipeDetail recipe) {
+    if (recipe.instructions.isEmpty) {
+      return const [
+        EmptyState(
+          icon: Icons.menu_book_outlined,
+          title: 'No instructions available',
+          message: 'This recipe has no published cooking instructions yet.',
+        ),
+      ];
+    }
+    final sorted = [...recipe.instructions]
+      ..sort((a, b) => a.step.compareTo(b.step));
+    return [
+      for (final step in sorted)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 18),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: const BoxDecoration(
+                  color: AppTheme.sage,
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: Text(
+                    '${step.step}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.forestGreen,
+                      fontSize: 13,
                     ),
                   ),
                 ),
               ),
-            const SizedBox(height: 24),
-          ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Step ${step.step}',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(step.text, style: const TextStyle(height: 1.55)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+    ];
+  }
+
+  Widget _ingredientRow(
+    RecipeIngredient line,
+    PortionScale? scale,
+    IngredientFlowState flow,
+  ) {
+    final scaled = scaleIngredientLine(line, scale);
+    final selectedForUser =
+        line.ingredientId != null &&
+        flow.selectedIngredients.any(
+          (item) => item.ingredientId == line.ingredientId,
+        );
+    final userItem = selectedForUser
+        ? flow.selectedIngredients.firstWhere(
+            (item) => item.ingredientId == line.ingredientId,
+          )
+        : null;
+    final quantityText = switch (scaled.treatment) {
+      LineTreatment.scaled =>
+        scale == null
+            ? scaled.originalLabel
+            : scaled.label == null
+            ? null
+            : '≈ ${scaled.label}',
+      LineTreatment.aromatic || LineTreatment.fryingOil => 'Recipe amount',
+      LineTreatment.asWritten => scaled.originalLabel,
+    };
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: InkWell(
+        onTap: () => _showIngredientSheet(line, scaled, userItem),
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Stack(
+                children: [
+                  IngredientThumb(
+                    name: line.ingredientName ?? line.name,
+                    imageUrl: line.ingredientImageUrl,
+                    size: 48,
+                  ),
+                  if (selectedForUser)
+                    Positioned(
+                      right: 0,
+                      bottom: 0,
+                      child: Container(
+                        width: 18,
+                        height: 18,
+                        decoration: const BoxDecoration(
+                          color: AppTheme.forestGreen,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.check,
+                          color: Colors.white,
+                          size: 12,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      line.name,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                      ),
+                    ),
+                    if (line.ingredientName != null &&
+                        line.ingredientName!.toLowerCase() !=
+                            line.name.toLowerCase()) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        'Catalogue: ${line.ingredientName}',
+                        style: const TextStyle(
+                          color: AppTheme.muted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                    if (line.preparationNote != null &&
+                        line.preparationNote!.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        line.preparationNote!,
+                        style: const TextStyle(
+                          color: AppTheme.muted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                    if (line.requiredLabel != null &&
+                        line.requiredLabel!.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        line.requiredLabel!,
+                        style: const TextStyle(
+                          color: AppTheme.muted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                    if (userItem != null) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        'You have: ${userItem.quantity} ${userItem.unit}',
+                        style: const TextStyle(
+                          color: AppTheme.forestGreen,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (quantityText != null)
+                    Text(
+                      quantityText,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                      ),
+                      textAlign: TextAlign.right,
+                    ),
+                  if (scaled.treatment == LineTreatment.scaled &&
+                      scaled.originalLabel != null &&
+                      scaled.originalLabel != scaled.label) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      'Recipe: ${scaled.originalLabel}',
+                      style: const TextStyle(
+                        color: AppTheme.muted,
+                        fontSize: 11,
+                      ),
+                      textAlign: TextAlign.right,
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _timeChip(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: AppTheme.warmCream,
-          borderRadius: BorderRadius.circular(AppTheme.radiusControl),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.access_time, size: 14, color: AppTheme.forestGreen),
-            const SizedBox(width: 4),
-            Text('$label: $value',
-                style: const TextStyle(
-                    fontSize: 11,
-                    color: AppTheme.forestGreen,
-                    fontWeight: FontWeight.w600)),
-          ],
-        ),
-      ),
+  void _showIngredientSheet(
+    RecipeIngredient line,
+    ScaledLine scaled,
+    dynamic userItem,
+  ) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    IngredientThumb(
+                      name: line.ingredientName ?? line.name,
+                      imageUrl: line.ingredientImageUrl,
+                      size: 64,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Text(line.name, style: AppTheme.displayStyle(22)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                if (line.ingredientName != null)
+                  _sheetRow('Catalogue ingredient', line.ingredientName!),
+                if (scaled.originalLabel != null)
+                  _sheetRow('Recipe quantity', scaled.originalLabel!),
+                if (scaled.label != null)
+                  _sheetRow('Shown quantity', scaled.label!),
+                if (line.preparationNote != null &&
+                    line.preparationNote!.isNotEmpty)
+                  _sheetRow('Preparation', line.preparationNote!),
+                if (line.requiredLabel != null &&
+                    line.requiredLabel!.isNotEmpty)
+                  _sheetRow('Required', line.requiredLabel!),
+                if (userItem != null)
+                  _sheetRow(
+                    'You have',
+                    '${userItem.quantityLabel} ${userItem.unit}',
+                  ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(sheetContext),
+                    child: const Text('Close'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
-  Widget _ingredientRow(RecipeIngredient ing) {
-    final scaled = ing.scaleQuantity(
-      adultEquivalents: _adultEquivalents,
-      baseServings: _baseServings,
-    );
-    final hasScaled = scaled != null && _adultEquivalents > 0;
-
+  Widget _sheetRow(String label, String value) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Order number
-          Container(
-            width: 20,
-            height: 20,
-            decoration: BoxDecoration(
-              color: AppTheme.sage,
-              shape: BoxShape.circle,
-            ),
-            child: Center(
-              child: Text(
-                '${ing.order}',
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: AppTheme.forestGreen,
-                  fontWeight: FontWeight.bold,
-                ),
+          SizedBox(
+            width: 130,
+            child: Text(
+              label.toUpperCase(),
+              style: const TextStyle(
+                color: AppTheme.muted,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
               ),
             ),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  ing.name,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.ink,
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Row(
-                  children: [
-                    // Original quantity
-                    Text(
-                      '${ing.originalQuantityText ?? ''} ${ing.originalUnitText ?? ''}'.trim(),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.muted,
-                      ),
-                    ),
-                    if (hasScaled) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: AppTheme.forestGreen.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          '≈ ${scaled['scaled_value']?.toStringAsFixed(1)} ${(scaled['unit'] as Map?)?['symbol'] ?? scaled['original_unit_text'] ?? ''}'.trim().isNotEmpty
-                              ? '≈ ${scaled['scaled_value']?.toStringAsFixed(1)} ${(scaled['unit'] as Map?)?['symbol'] ?? scaled['original_unit_text'] ?? ''}'
-                              : 'scaled',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: AppTheme.forestGreen,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                  ),
-                 ],
-                ),
-              ),
-            ],
-          ),
-        );
-  }
-
-  Widget _imageTile(String url, String title) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: ClipRRect(
-          borderRadius: BorderRadius.circular(AppTheme.radiusControl),
-          child: CachedNetworkImage(
-            imageUrl: url,
-            width: 50,
-            height: 50,
-            fit: BoxFit.cover,
-          ),
-        ),
-        title: Text(title,
-            style: const TextStyle(fontSize: 13, color: AppTheme.ink)),
-        trailing: const Icon(Icons.chevron_right, size: 18),
-        onTap: () => _viewImage(url),
+          Expanded(child: Text(value, style: const TextStyle(height: 1.4))),
+        ],
       ),
     );
   }
+}
 
-  Widget _videoTile(String url, String title) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: const Icon(Icons.play_circle, color: AppTheme.terracotta, size: 32),
-        title: Text(title,
-            style: const TextStyle(fontSize: 13, color: AppTheme.ink)),
-        subtitle: Text(url,
-            style: const TextStyle(fontSize: 11, color: AppTheme.muted),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis),
-        trailing: const Icon(Icons.chevron_right, size: 18),
-        onTap: () {
-          // Open external video player for external URLs, or show inline for
-          // stored media.
-          if (url.startsWith('http')) {
-            // External video (YouTube, Vimeo, etc.) — open in browser.
-            showDialog(
-              context: context,
-              builder: (dialogContext) => AlertDialog(
-                title: const Text('Open Video'),
-                content: Text(
-                    'This video is hosted externally. Open it in your browser?'),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(dialogContext),
-                    child: const Text('Cancel'),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.pop(dialogContext);
-                      // Note: url_launcher not added as a dependency; show URL
-                      // for the customer to copy.
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Video URL: $url'),
-                          duration: const Duration(seconds: 5),
-                        ),
-                      );
-                    },
-                    child: const Text('Copy URL'),
-                  ),
-                ],
-              ),
-            );
-          } else {
-            _viewImage(url);
-          }
-        },
+class _Badge extends StatelessWidget {
+  final String text;
+
+  const _Badge(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }

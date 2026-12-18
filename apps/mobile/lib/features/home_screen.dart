@@ -1,98 +1,346 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../core/theme/app_theme.dart';
+import '../core/errors.dart';
+import '../core/image_assets.dart';
+import '../core/recipe_card.dart';
+import '../core/theme/app_theme.dart';
+import '../core/widgets.dart';
+import '../models/category.dart';
+import '../models/recipe.dart';
+import '../services/auth_provider.dart';
+import '../services/catalog_service.dart';
+import 'ingredients/ingredient_flow_provider.dart';
 
-/// Customer home screen (Phase 5).
-///
-/// Entry points for ingredient identification, recipe browsing, and
-/// recommendations.
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Rasa Lanka'),
-        backgroundColor: AppTheme.forestGreen,
-        foregroundColor: Colors.white,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () => context.go('/login'),
-            tooltip: 'Logout',
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  List<Category> _categories = canonicalCategories;
+  List<RecipeSummary> _recipes = const [];
+  bool _isLoading = true;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+    try {
+      final catalog = ref.read(catalogServiceProvider);
+      final results = await Future.wait<dynamic>([
+        catalog.fetchCategories(),
+        catalog.fetchRecipes(page: 1, perPage: 6),
+      ]);
+      if (!mounted) return;
+      final categories = results[0] as List<Category>;
+      final recipes = results[1] as List<RecipeSummary>;
+      setState(() {
+        if (categories.isNotEmpty) _categories = categories;
+        _recipes = recipes;
+        _isLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = friendlyError(error);
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _requireLoginOr(String path) async {
+    final loggedIn = ref.read(authProvider).isLoggedIn;
+    if (!loggedIn) {
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Log in to continue'),
+          content: const Text(
+            'You need a RasaLanka account to use pantry, profile and ingredient scanning features.',
           ),
-        ],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 16),
-            Text(
-              'Welcome back',
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    color: AppTheme.ink,
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Browse as guest'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Log in'),
+            ),
+          ],
+        ),
+      );
+      if (proceed == true && mounted) {
+        context.push('/login');
+      }
+      return;
+    }
+    context.push(path);
+  }
+
+  void _startScan(String source) {
+    ref.read(ingredientFlowProvider.notifier).clearFlow();
+    context.push('/ingredients/camera?autopick=$source');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = ref.watch(authProvider);
+    final firstName = auth.user?.firstName ?? '';
+    return Scaffold(
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
+            children: [
+              Row(
+                children: [
+                  const BrandLogo(size: 38),
+                  const Spacer(),
+                  if (auth.isLoggedIn)
+                    IconButton(
+                      tooltip: 'Profile',
+                      onPressed: () => context.push('/profile'),
+                      icon: CircleAvatar(
+                        radius: 19,
+                        backgroundColor: AppTheme.forestGreen,
+                        child: Text(
+                          auth.user?.initials ?? 'R',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(88, 40),
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                      ),
+                      onPressed: () => context.push('/login'),
+                      child: const Text('Log in'),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              _hero(firstName),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: _actionCard(
+                      color: AppTheme.terracotta,
+                      icon: Icons.photo_camera_outlined,
+                      title: 'Scan Ingredients',
+                      subtitle:
+                          'Photograph your ingredients, then confirm them',
+                      onTap: () => auth.isLoggedIn
+                          ? _startScan('camera')
+                          : _requireLoginOr('/ingredients/camera'),
+                    ),
                   ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Discover Sri Lankan recipes from your ingredients.',
-              style: TextStyle(fontSize: 14, color: AppTheme.muted),
-            ),
-            const SizedBox(height: 28),
-            // Quick action cards
-            GridView.count(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisCount: 2,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 1.6,
-              children: [
-                _actionCard(
-                  context: context,
-                  icon: Icons.camera_alt,
-                  title: 'Identify Ingredients',
-                  subtitle: 'Scan or choose a photo',
-                  color: AppTheme.forestGreen,
-                  onTap: () => context.push('/ingredients/camera'),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _actionCard(
+                      color: AppTheme.forestGreen,
+                      icon: Icons.image_outlined,
+                      title: 'Upload Image',
+                      subtitle: 'Choose an image from your gallery',
+                      onTap: () => auth.isLoggedIn
+                          ? _startScan('gallery')
+                          : _requireLoginOr('/ingredients/camera'),
+                      tinted: true,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: _shortcutTile(
+                      icon: Icons.search,
+                      color: AppTheme.terracotta,
+                      label: 'Find Recipes',
+                      onTap: () => context.push('/recipes/browse'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _shortcutTile(
+                      icon: Icons.kitchen_outlined,
+                      color: AppTheme.forestGreen,
+                      label: 'My Pantry',
+                      onTap: () => auth.isLoggedIn
+                          ? context.push('/pantry')
+                          : _requireLoginOr('/pantry'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _shortcutTile(
+                      icon: Icons.person_outline,
+                      color: AppTheme.forestGreen,
+                      label: 'Profile',
+                      onTap: () => auth.isLoggedIn
+                          ? context.push('/profile')
+                          : _requireLoginOr('/profile'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              const SectionHeading('Browse by Category'),
+              const SizedBox(height: 12),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
+                  childAspectRatio: 0.92,
                 ),
-                _actionCard(
-                  context: context,
-                  icon: Icons.restaurant_menu,
-                  title: 'Recipe Recommendations',
-                  subtitle: 'Based on your pantry',
-                  color: AppTheme.terracotta,
-                  onTap: () => context.push('/recipes/recommendations'),
+                itemCount: _categories.length,
+                itemBuilder: (context, index) {
+                  final category = _categories[index];
+                  return _categoryTile(category);
+                },
+              ),
+              const SizedBox(height: 24),
+              SectionHeading(
+                'Sri Lankan Recipes',
+                actionLabel: 'See all',
+                onAction: () => context.push('/recipes/browse'),
+              ),
+              const SizedBox(height: 12),
+              if (_isLoading && _recipes.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 32),
+                  child: LoadingView(message: 'Loading recipes…'),
+                )
+              else if (_errorMessage != null && _recipes.isEmpty) ...[
+                ErrorBanner(message: _errorMessage!, onRetry: _load),
+                const SizedBox(height: 12),
+                const EmptyState(
+                  icon: Icons.restaurant,
+                  title: 'Recipes could not be loaded.',
                 ),
-                _actionCard(
-                  context: context,
-                  icon: Icons.explore,
-                  title: 'Browse Recipes',
-                  subtitle: 'All published recipes',
-                  color: AppTheme.terracotta,
-                  onTap: () => context.push('/recipes/browse'),
+              ] else if (_recipes.isEmpty)
+                const EmptyState(
+                  icon: Icons.restaurant,
+                  title: 'No recipes yet',
+                  message: 'Published recipes will appear here.',
+                )
+              else
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    const columns = 2;
+                    const spacing = 12.0;
+                    final tileWidth =
+                        (constraints.maxWidth - spacing * (columns - 1)) /
+                        columns;
+                    return GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: columns,
+                        crossAxisSpacing: spacing,
+                        mainAxisSpacing: spacing,
+                        // Tile height comes from the card's real content
+                        // (scaled image + fixed text lines at the current
+                        // font scale) rather than a fixed aspect ratio.
+                        mainAxisExtent: RecipeCard.gridItemExtent(
+                          context,
+                          tileWidth,
+                        ),
+                      ),
+                      itemCount: _recipes.length,
+                      itemBuilder: (context, index) {
+                        final recipe = _recipes[index];
+                        return RecipeCard(
+                          recipe: recipe,
+                          compact: true,
+                          onTap: () => context.push('/recipes/${recipe.id}'),
+                        );
+                      },
+                    );
+                  },
                 ),
-                _actionCard(
-                  context: context,
-                  icon: Icons.category,
-                  title: 'Categories',
-                  subtitle: 'Brinjal, Chicken, Jackfruit, Parippu, Potato, Pumpkin',
-                  color: AppTheme.forestGreen,
-                  onTap: () => context.push('/recipes/browse'),
-                ),
+              if (_errorMessage != null && _recipes.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                ErrorBanner(message: _errorMessage!, onRetry: _load),
               ],
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _hero(String firstName) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppTheme.radiusHero),
+      child: Container(
+        height: 212,
+        decoration: const BoxDecoration(color: AppTheme.forestGreen),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.asset(
+              'assets/images/recipes/parippu.jpg',
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => Container(color: AppTheme.forestGreen),
             ),
-            const Spacer(),
-            const Text(
-              'Six canonical categories: Brinjal, Chicken, Jackfruit, '
-              'Parippu, Potato, Pumpkin.',
-              style: TextStyle(fontSize: 11, color: AppTheme.muted),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [
+                    Color(0xE61F2A22),
+                    Color(0x801F2A22),
+                    Color(0x1A1F2A22),
+                  ],
+                ),
+              ),
             ),
-            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Eyebrow('Ayubowan', color: Color(0xFFF6C75A)),
+                  const SizedBox(height: 8),
+                  Text(
+                    firstName.isEmpty ? 'Welcome' : 'Welcome, $firstName',
+                    style: AppTheme.displayStyle(28, color: Colors.white),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Discover Sri Lankan recipes from the ingredients you have.',
+                    style: TextStyle(color: Colors.white, height: 1.45),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -100,54 +348,144 @@ class HomeScreen extends ConsumerWidget {
   }
 
   Widget _actionCard({
-    required BuildContext context,
+    required Color color,
     required IconData icon,
     required String title,
     required String subtitle,
-    required Color color,
     required VoidCallback onTap,
+    bool tinted = false,
   }) {
     return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-      ),
+      color: tinted ? AppTheme.sage.withValues(alpha: 0.55) : Colors.white,
       child: InkWell(
-        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
         onTap: onTap,
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                padding: const EdgeInsets.all(10),
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+                  color: color.withValues(alpha: tinted ? 0.16 : 0.12),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: color, size: 28),
+                child: Icon(icon, color: color, size: 24),
               ),
               const SizedBox(height: 12),
               Text(
                 title,
                 style: const TextStyle(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                   fontSize: 15,
-                  color: AppTheme.ink,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 6),
               Text(
                 subtitle,
-                style: const TextStyle(fontSize: 11, color: AppTheme.muted),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppTheme.muted,
+                  fontSize: 12,
+                  height: 1.4,
+                ),
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _shortcutTile({
+    required IconData icon,
+    required Color color,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return Card(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        child: SizedBox(
+          height: 64,
+          child: Row(
+            children: [
+              const SizedBox(width: 12),
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, color: color, size: 20),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _categoryTile(Category category) {
+    final asset = categoryImageAsset(category.slug);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: () => context.push('/recipes/browse?category=${category.slug}'),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (category.imageUrl != null && category.imageUrl!.isNotEmpty)
+              RecipeImage(
+                imageUrl: category.imageUrl,
+                name: category.name,
+                width: double.infinity,
+                height: double.infinity,
+              )
+            else if (asset != null)
+              Image.asset(asset, fit: BoxFit.cover)
+            else
+              Container(color: AppTheme.sage),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.transparent, Color(0xBF1F2A22)],
+                ),
+              ),
+            ),
+            Positioned(
+              left: 10,
+              right: 10,
+              bottom: 9,
+              child: Text(
+                category.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

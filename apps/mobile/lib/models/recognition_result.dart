@@ -1,3 +1,5 @@
+import 'json_value.dart';
+
 class RecognitionSuggestion {
   final String label;
   final String? modelLabel;
@@ -17,8 +19,8 @@ class RecognitionSuggestion {
     return RecognitionSuggestion(
       label: json['label']?.toString() ?? '',
       modelLabel: json['model_label']?.toString(),
-      confidence: (json['confidence'] as num?)?.toDouble(),
-      ingredientId: (json['ingredient_id'] as num?)?.toInt(),
+      confidence: toDoubleValue(json['confidence']),
+      ingredientId: toIntValue(json['ingredient_id']),
       uncertain: json['uncertain'] == true,
     );
   }

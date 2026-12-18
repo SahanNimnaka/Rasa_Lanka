@@ -10,11 +10,7 @@ void main() {
         name: 'Salt',
         originalQuantityText: 'to taste',
         originalUnitText: '',
-        quantity: {
-          'kind': 'text',
-          'value': null,
-          'unit': {},
-        },
+        quantity: {'kind': 'text', 'value': null, 'unit': {}},
       );
 
       expect(
@@ -46,17 +42,10 @@ void main() {
         name: 'Rice',
         originalQuantityText: '200',
         originalUnitText: 'g',
-        quantity: {
-          'kind': 'exact',
-          'value': 200,
-          'unit': {},
-        },
+        quantity: {'kind': 'exact', 'value': 200, 'unit': {}},
       );
 
-      expect(
-        ing.scaleQuantity(adultEquivalents: 2.0, baseServings: 0),
-        isNull,
-      );
+      expect(ing.scaleQuantity(adultEquivalents: 2.0, baseServings: 0), isNull);
       expect(
         ing.scaleQuantity(adultEquivalents: 2.0, baseServings: -1),
         isNull,
@@ -70,23 +59,24 @@ void main() {
         name: 'Rice',
         originalQuantityText: '200',
         originalUnitText: 'g',
-        quantity: {
-          'kind': 'exact',
-          'value': 200,
-          'unit': {},
-        },
+        quantity: {'kind': 'exact', 'value': 200, 'unit': {}},
       );
 
       // Double the servings: 200 * (4/2) = 400
-      final scaled = ing.scaleQuantity(adultEquivalents: 4.0, baseServings: 2.0);
+      final scaled = ing.scaleQuantity(
+        adultEquivalents: 4.0,
+        baseServings: 2.0,
+      );
       expect(scaled, isNotNull);
       expect(scaled!['scaled_value'], closeTo(400.0, 0.001));
       expect(scaled['scaling_ratio'], closeTo(2.0, 0.001));
       expect(scaled['is_scaled'], isTrue);
 
       // Half the servings: 200 * (1/2) = 100
-      final scaledHalf =
-          ing.scaleQuantity(adultEquivalents: 1.0, baseServings: 2.0);
+      final scaledHalf = ing.scaleQuantity(
+        adultEquivalents: 1.0,
+        baseServings: 2.0,
+      );
       expect(scaledHalf!['scaled_value'], closeTo(100.0, 0.001));
       expect(scaledHalf['scaling_ratio'], closeTo(0.5, 0.001));
     });
@@ -98,14 +88,13 @@ void main() {
         name: 'Onion',
         originalQuantityText: '1',
         originalUnitText: 'piece',
-        quantity: {
-          'kind': 'approx',
-          'value': 1,
-          'unit': {},
-        },
+        quantity: {'kind': 'approx', 'value': 1, 'unit': {}},
       );
 
-      final scaled = ing.scaleQuantity(adultEquivalents: 3.0, baseServings: 1.0);
+      final scaled = ing.scaleQuantity(
+        adultEquivalents: 3.0,
+        baseServings: 1.0,
+      );
       expect(scaled, isNotNull);
       expect(scaled!['scaled_value'], closeTo(3.0, 0.001));
     });
@@ -125,7 +114,10 @@ void main() {
         },
       );
 
-      final scaled = ing.scaleQuantity(adultEquivalents: 2.0, baseServings: 4.0);
+      final scaled = ing.scaleQuantity(
+        adultEquivalents: 2.0,
+        baseServings: 4.0,
+      );
       expect(scaled, isNotNull);
       expect(scaled!['scaled_value'], closeTo(250.0, 0.001));
       expect(scaled['scaled_upper_bound'], closeTo(375.0, 0.001));
@@ -138,11 +130,7 @@ void main() {
         name: 'Spice',
         originalQuantityText: 'to taste',
         originalUnitText: '',
-        quantity: {
-          'kind': 'taste',
-          'value': null,
-          'unit': {},
-        },
+        quantity: {'kind': 'taste', 'value': null, 'unit': {}},
       );
 
       expect(
@@ -158,14 +146,13 @@ void main() {
         name: 'Rice',
         originalQuantityText: '200',
         originalUnitText: 'g',
-        quantity: {
-          'kind': 'exact',
-          'value': 200,
-          'unit': {},
-        },
+        quantity: {'kind': 'exact', 'value': 200, 'unit': {}},
       );
 
-      final scaled = ing.scaleQuantity(adultEquivalents: 2.0, baseServings: 1.0);
+      final scaled = ing.scaleQuantity(
+        adultEquivalents: 2.0,
+        baseServings: 1.0,
+      );
       expect(scaled!['original_quantity_text'], '200');
       expect(scaled['original_unit_text'], 'g');
     });
@@ -174,7 +161,9 @@ void main() {
   group('RecipeIngredient.isScalable', () {
     test('exact kind is scalable', () {
       final ing = RecipeIngredient(
-        id: 1, order: 1, name: 'X',
+        id: 1,
+        order: 1,
+        name: 'X',
         quantity: {'kind': 'exact', 'value': 1, 'unit': {}},
       );
       expect(ing.isScalable, isTrue);
@@ -182,7 +171,9 @@ void main() {
 
     test('range kind is scalable', () {
       final ing = RecipeIngredient(
-        id: 1, order: 1, name: 'X',
+        id: 1,
+        order: 1,
+        name: 'X',
         quantity: {'kind': 'range', 'value': 1, 'unit': {}},
       );
       expect(ing.isScalable, isTrue);
@@ -190,7 +181,9 @@ void main() {
 
     test('approx kind is scalable', () {
       final ing = RecipeIngredient(
-        id: 1, order: 1, name: 'X',
+        id: 1,
+        order: 1,
+        name: 'X',
         quantity: {'kind': 'approx', 'value': 1, 'unit': {}},
       );
       expect(ing.isScalable, isTrue);
@@ -198,17 +191,16 @@ void main() {
 
     test('text kind is not scalable', () {
       final ing = RecipeIngredient(
-        id: 1, order: 1, name: 'X',
+        id: 1,
+        order: 1,
+        name: 'X',
         quantity: {'kind': 'text', 'value': null, 'unit': {}},
       );
       expect(ing.isScalable, isFalse);
     });
 
     test('null quantity is not scalable', () {
-      final ing = RecipeIngredient(
-        id: 1, order: 1, name: 'X',
-        quantity: null,
-      );
+      final ing = RecipeIngredient(id: 1, order: 1, name: 'X', quantity: null);
       expect(ing.isScalable, isFalse);
     });
   });

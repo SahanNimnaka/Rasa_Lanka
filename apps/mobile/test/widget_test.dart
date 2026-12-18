@@ -1,10 +1,13 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rasa_lanka/main.dart';
 
 void main() {
-  testWidgets('app builds', (tester) async {
-    await tester.pumpWidget(const RasaLankaApp());
+  testWidgets('splash shows RasaLanka branding', (tester) async {
+    await tester.pumpWidget(const ProviderScope(child: RasaLankaApp()));
     await tester.pump();
-    expect(find.text('Splash'), findsOneWidget);
+    expect(find.text('RasaLanka'), findsOneWidget);
+    expect(find.text('Splash'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 1600));
   });
 }

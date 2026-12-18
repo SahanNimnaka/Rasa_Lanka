@@ -8,10 +8,11 @@ import '../core/errors.dart';
 /// Persists selected ingredients so the recommendation endpoint can match
 /// recipes against what the customer already has.
 class PantryService {
-  /// Lists the customer's current pantry entries via GET /api/v1/me/ingredients.
-  Future<List<PantryEntry>> list() async {
+  /// Lists the customer's pantry entries via GET /api/v1/me/ingredients.
+  Future<List<PantryEntry>> list({int page = 1}) async {
     final response = await dio.get(
       '/api/v1/me/ingredients',
+      queryParameters: {'page': page},
       options: Options(headers: await authHeaders()),
     );
     final data = unwrapApiData(response.data);
@@ -35,11 +36,7 @@ class PantryService {
   }) async {
     final response = await dio.post(
       '/api/v1/me/ingredients',
-      data: {
-        'ingredient_id': ingredientId,
-        'quantity': quantity,
-        'unit': unit,
-      },
+      data: {'ingredient_id': ingredientId, 'quantity': quantity, 'unit': unit},
       options: Options(headers: await authHeaders()),
     );
     final data = unwrapApiData(response.data);
@@ -102,12 +99,29 @@ class PantryEntry {
     required this.unit,
   });
 
+  /// Quantity without server decimal padding, e.g. "500" not "500.0000".
+  String get quantityLabel {
+    final value = double.tryParse(quantity);
+    if (value == null) return quantity;
+    if (value == value.roundToDouble()) return value.toInt().toString();
+    var text = value.toStringAsFixed(4);
+    while (text.endsWith('0')) {
+      text = text.substring(0, text.length - 1);
+    }
+    if (text.endsWith('.')) text = text.substring(0, text.length - 1);
+    return text;
+  }
+
   factory PantryEntry.fromJson(Map json) {
     final ingredient = json['ingredient'];
+    final fallbackId = (json['ingredient_id'] as num?)?.toInt();
     return PantryEntry(
       id: (json['id'] as num?)?.toInt() ?? 0,
-      ingredientId: (ingredient?['id'] as num?)?.toInt() ?? 0,
-      ingredientName: ingredient?['name']?.toString() ?? '',
+      ingredientId: (ingredient?['id'] as num?)?.toInt() ?? fallbackId ?? 0,
+      ingredientName:
+          ingredient?['canonical_name']?.toString() ??
+          ingredient?['name']?.toString() ??
+          '',
       quantity: json['quantity']?.toString() ?? '',
       unit: json['unit']?.toString() ?? '',
     );
