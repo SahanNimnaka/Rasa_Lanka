@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Customer;
 
+use App\Http\Resources\Catalog\RecipeIngredientLineResource;
 use App\Http\Resources\Catalog\RecipeSummaryResource;
 use App\Models\PantryEntry;
 use App\Models\Recipe;
@@ -41,7 +42,7 @@ class RecipeRecommendationResource extends JsonResource
                 'name' => $line->source_ingredient_name,
                 'ingredient_id' => $ingredientId,
                 'ingredient_name' => $line->ingredient === null ? null : $line->ingredient->canonical_name,
-                'quantity' => $line->quantity(),
+                'quantity' => (new RecipeIngredientLineResource($line))->toArray($request)['quantity'],
                 'required_label' => $line->source_required_label,
             ];
 
