@@ -6,7 +6,7 @@ void main() {
   testWidgets('splash shows RasaLanka branding', (tester) async {
     await tester.pumpWidget(const ProviderScope(child: RasaLankaApp()));
     await tester.pump();
-    expect(find.text('RasaLanka'), findsOneWidget);
+    expect(find.text('RasaLanka', findRichText: true), findsOneWidget);
     expect(find.text('Splash'), findsNothing);
     await tester.pump(const Duration(milliseconds: 1600));
   });

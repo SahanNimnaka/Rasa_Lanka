@@ -1,56 +1,88 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rasa_lanka/core/theme/app_theme.dart';
 import 'package:rasa_lanka/features/home_screen.dart';
+import 'package:rasa_lanka/models/category.dart';
+import 'package:rasa_lanka/models/recipe.dart';
+import 'package:rasa_lanka/services/catalog_service.dart';
+
+class _FakeCatalog extends CatalogService {
+  @override
+  Future<List<Category>> fetchCategories() async => const [];
+
+  @override
+  Future<List<RecipeSummary>> fetchRecipes({
+    int? page,
+    int? perPage,
+    String? category,
+    String? search,
+  }) async => const [
+    RecipeSummary(id: 1, name: 'Parippu Curry', summary: 'Dhal.'),
+    RecipeSummary(id: 2, name: 'Brinjal Moju', summary: ''),
+  ];
+}
+
+Future<void> _pumpHome(WidgetTester tester, {double textScale = 1}) async {
+  final router = GoRouter(
+    initialLocation: '/home',
+    routes: [
+      GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
+      for (final path in ['/recipes/browse', '/login'])
+        GoRoute(
+          path: path,
+          builder: (_, state) => Scaffold(body: Text('at ${state.uri}')),
+        ),
+    ],
+  );
+  addTearDown(router.dispose);
+  // Tall, so the whole scrolling page is laid out and checked for overflow.
+  tester.view.physicalSize = const Size(360, 2400);
+  tester.view.devicePixelRatio = 1;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [catalogServiceProvider.overrideWithValue(_FakeCatalog())],
+      child: MaterialApp.router(theme: AppTheme.light(), routerConfig: router),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
 
 void main() {
-  testWidgets('HomeScreen renders dashboard cards', (tester) async {
-    final router = GoRouter(
-      initialLocation: '/home',
-      routes: [
-        GoRoute(path: '/home', builder: (context, state) => const HomeScreen()),
-        GoRoute(
-          path: '/pantry',
-          builder: (context, state) => const Scaffold(body: Text('pantry')),
-        ),
-        GoRoute(
-          path: '/profile',
-          builder: (context, state) => const Scaffold(body: Text('profile')),
-        ),
-        GoRoute(
-          path: '/login',
-          builder: (context, state) => const Scaffold(body: Text('login')),
-        ),
-        GoRoute(
-          path: '/ingredients/camera',
-          builder: (context, state) => const Scaffold(body: Text('camera')),
-        ),
-        GoRoute(
-          path: '/recipes/recommendations',
-          builder: (context, state) => const Scaffold(body: Text('rec')),
-        ),
-        GoRoute(
-          path: '/recipes/browse',
-          builder: (context, state) => const Scaffold(body: Text('browse')),
-        ),
-      ],
-    );
+  for (final scale in [1.0, 1.5]) {
+    testWidgets('shows recipes and shortcuts at text x$scale', (tester) async {
+      await _pumpHome(tester, textScale: scale);
 
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+      expect(find.text('Parippu Curry'), findsOneWidget);
+      expect(find.text('My Pantry'), findsOneWidget);
+      expect(find.text('Recently Viewed'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
-    await tester.pumpWidget(
-      ProviderScope(child: MaterialApp.router(routerConfig: router)),
-    );
+  testWidgets('search entry opens the search screen ready to type', (
+    tester,
+  ) async {
+    await _pumpHome(tester);
+    await tester.tap(find.text('What would you like to cook?'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Welcome back'), findsOneWidget);
-    expect(find.text('Identify Ingredients'), findsOneWidget);
-    expect(find.text('Recipe Recommendations'), findsOneWidget);
-    expect(find.text('Browse Recipes'), findsOneWidget);
-    expect(find.text('Categories'), findsOneWidget);
+    expect(find.text('at /recipes/browse?focus=search'), findsOneWidget);
+  });
+
+  testWidgets('guests saving a recipe are offered a login link', (
+    tester,
+  ) async {
+    await _pumpHome(tester);
+    await tester.tap(find.byTooltip('Save Parippu Curry'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Log in to save recipes.'), findsOneWidget);
   });
 }
