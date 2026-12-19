@@ -2,12 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/errors.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/relative_date.dart';
+import '../../core/widgets.dart';
 import '../../models/recipe.dart';
 import '../../services/user_recipes_service.dart';
-import '../../utils/api_images.dart';
-import '../../utils/recipe_image_widget.dart';
-import '../main_navigation.dart';
+import 'recipe_row.dart';
 
 class HistoryScreen extends ConsumerStatefulWidget {
   const HistoryScreen({super.key});
@@ -17,11 +16,10 @@ class HistoryScreen extends ConsumerStatefulWidget {
 }
 
 class _HistoryScreenState extends ConsumerState<HistoryScreen> {
-  List<RecipeSummary> _entries = [];
-  int _page = 1;
-  int _lastPage = 1;
-  bool _loading = true;
-  bool _loadingMore = false;
+  List<RecipeSummary> _entries = const [];
+  int _page = 0;
+  bool _hasMore = false;
+  bool _loading = false;
   bool _clearing = false;
   String? _error;
 
@@ -32,30 +30,22 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   }
 
   Future<void> _load({bool reset = false}) async {
-    if (reset) {
-      _page = 1;
-      _entries = [];
-      _lastPage = 1;
-    }
-    if (_loading || _loadingMore || (!reset && _page > _lastPage)) return;
+    if (_loading) return;
     setState(() {
-      _loading = reset;
-      _loadingMore = !reset;
+      _loading = true;
       _error = null;
     });
     try {
-      final result = await ref.read(userRecipesServiceProvider).history(page: _page);
+      final page = reset ? 1 : _page + 1;
+      final result = await ref
+          .read(userRecipesServiceProvider)
+          .history(page: page);
       if (!mounted) return;
       setState(() {
-        if (reset) {
-          _entries = result.recipes;
-        } else {
-          _entries = [..._entries, ...result.recipes];
-        }
-        _lastPage = result.lastPage;
-        _page++;
+        _entries = reset ? result.recipes : [..._entries, ...result.recipes];
+        _page = page;
+        _hasMore = result.hasMore;
         _loading = false;
-        _loadingMore = false;
       });
     } catch (error) {
       if (!mounted) return;
@@ -64,172 +54,106 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
             ? error.displayMessage
             : 'Could not load recipe history.';
         _loading = false;
-        _loadingMore = false;
       });
     }
   }
 
   Future<void> _clear() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Clear history?'),
-        content: const Text('This removes all recently viewed recipes.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Clear'),
-          ),
-        ],
-      ),
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Clear history?',
+      message:
+          'This removes all recently viewed recipes. '
+          'Saved recipes are not affected.',
+      confirmLabel: 'Clear',
+      destructive: true,
     );
-    if (!mounted || confirmed != true) return;
+    if (!mounted || !confirmed) return;
     setState(() => _clearing = true);
+    String message;
     try {
       await ref.read(userRecipesServiceProvider).clearHistory();
-      if (!mounted) return;
-      await _load(reset: true);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('History cleared.')),
-      );
+      message = 'History cleared.';
+      if (mounted) {
+        setState(() {
+          _entries = const [];
+          _hasMore = false;
+        });
+      }
     } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not clear history.')),
-      );
-    } finally {
-      if (mounted) setState(() => _clearing = false);
+      message = 'Could not clear history.';
     }
+    if (!mounted) return;
+    setState(() => _clearing = false);
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Recently Viewed'),
-        backgroundColor: AppTheme.forestGreen,
-        foregroundColor: Colors.white,
+      appBar: BackAppBar(
+        'Recently Viewed',
         actions: [
-          IconButton(
-            icon: const Icon(Icons.delete_sweep_outlined),
-            tooltip: 'Clear history',
-            onPressed: _clearing ? null : _clear,
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      _error!,
-                      style: const TextStyle(color: AppTheme.chilliRed),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () => _load(reset: true),
-                    child: const Text('Retry'),
-                  ),
-                ],
-              ),
+          if (_entries.isNotEmpty)
+            IconButton(
+              icon: const Icon(Icons.delete_sweep_outlined),
+              tooltip: 'Clear history',
+              onPressed: _clearing ? null : _clear,
             ),
-          Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : _entries.isEmpty
-                    ? const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(24),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.history, size: 56, color: AppTheme.muted),
-                              SizedBox(height: 12),
-                              Text(
-                                'No recently viewed recipes yet.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: AppTheme.muted),
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                    : NotificationListener<ScrollNotification>(
-                        onNotification: (notification) {
-                          if (notification.metrics.pixels >=
-                                  notification.metrics.maxScrollExtent - 120 &&
-                              !_loadingMore &&
-                              _page <= _lastPage) {
-                            _load();
-                          }
-                          return false;
-                        },
-                        child: ListView.builder(
-                          padding: const EdgeInsets.all(12),
-                          itemCount: _entries.length + (_loadingMore ? 1 : 0),
-                          itemBuilder: (context, index) {
-                            if (index == _entries.length) {
-                              return const Center(
-                                child: Padding(
-                                  padding: EdgeInsets.all(16),
-                                  child: CircularProgressIndicator(),
-                                ),
-                              );
-                            }
-                            return _card(_entries[index]);
-                          },
-                        ),
-                      ),
-          ),
         ],
       ),
-      bottomNavigationBar: const MainNavigation(currentIndex: 3),
-    );
-  }
-
-  Widget _card(RecipeSummary recipe) {
-    final image = resolveRecipeImageSource(
-      imageUrl: recipe.imageUrl,
-      name: recipe.name,
-    );
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-      ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.all(12),
-        leading: RecipeImage(
-          source: image,
-          width: 72,
-          height: 72,
-          borderRadius: BorderRadius.circular(AppTheme.radiusControl),
-        ),
-        title: Text(
-          recipe.name,
-          style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.ink),
-        ),
-        subtitle: Text(_viewedLabel(recipe.activityAt)),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => context.push('/recipes/${recipe.id}'),
+      body: SafeArea(
+        child: _entries.isNotEmpty
+            ? RefreshIndicator(
+                onRefresh: () => _load(reset: true),
+                child: ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+                  itemCount: _entries.length + 1,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  itemBuilder: (context, index) => index == _entries.length
+                      ? _footer()
+                      : _row(_entries[index]),
+                ),
+              )
+            : _loading
+            ? const LoadingView(message: 'Loading history…')
+            : _error != null
+            ? FullErrorState(
+                message: _error!,
+                onRetry: () => _load(reset: true),
+              )
+            : EmptyState(
+                icon: Icons.history,
+                title: 'Nothing viewed yet',
+                message: 'Recipes you open will appear here.',
+                actionLabel: 'Find recipes',
+                onAction: () => context.push('/recipes/browse'),
+              ),
       ),
     );
   }
 
-  String _viewedLabel(String? iso) {
-    final parsed = iso == null ? null : DateTime.tryParse(iso);
-    if (parsed == null) return 'Viewed recently';
-    final local = parsed.toLocal();
-    return 'Viewed ${local.day}/${local.month}/${local.year}';
+  Widget _row(RecipeSummary recipe) {
+    final day = relativeDay(recipe.activityAt);
+    return RecipeRow(
+      recipe: recipe,
+      caption: day == null ? null : 'Viewed $day',
+      onTap: () => context.push('/recipes/${recipe.id}'),
+    );
+  }
+
+  Widget _footer() {
+    if (_error != null) {
+      return ErrorBanner(message: _error!, onRetry: _load);
+    }
+    if (!_hasMore) return const SizedBox.shrink();
+    return RLButton(
+      'Load more',
+      filled: false,
+      loading: _loading,
+      onPressed: _load,
+    );
   }
 }
