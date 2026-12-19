@@ -162,7 +162,7 @@ export function UploadImageScreen() {
 
   return (
     <MobileScreen width="narrow" aria-labelledby="upload-title">
-      <ScreenHeader className="pt-[54px]" onBack={goBack} />
+      <ScreenHeader onBack={goBack} />
 
       <section className="lg:mx-auto lg:max-w-6xl">
         <h1

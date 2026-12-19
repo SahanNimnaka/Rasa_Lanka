@@ -69,7 +69,7 @@ export function IngredientQuantitiesScreen() {
 
   return (
     <MobileScreen width="narrow" aria-labelledby="quantities-title">
-      <ScreenHeader className="pt-[54px]" onBack={goBack} />
+      <ScreenHeader onBack={goBack} />
 
       <section>
         <h1

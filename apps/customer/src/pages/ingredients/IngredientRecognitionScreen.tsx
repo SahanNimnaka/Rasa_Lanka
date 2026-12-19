@@ -116,7 +116,7 @@ export function IngredientRecognitionScreen() {
 
   return (
     <MobileScreen aria-labelledby="recognition-title">
-      <ScreenHeader className="pt-[54px]" onBack={goBack} />
+      <ScreenHeader onBack={goBack} />
 
       <section className="lg:mx-auto lg:max-w-5xl">
         <h1

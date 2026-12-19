@@ -9,7 +9,7 @@ export function AboutScreen() {
 
   return (
     <MobileScreen width="narrow" aria-labelledby="about-title" className="pb-12">
-      <ScreenHeader className="pt-[52px]" onBack={goBack} showBackLabel />
+      <ScreenHeader onBack={goBack} showBackLabel />
 
       <h1 className="sr-only" id="about-title">
         About

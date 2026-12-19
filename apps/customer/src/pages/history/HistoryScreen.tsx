@@ -45,7 +45,7 @@ export function HistoryScreen() {
       <ScreenHeader onBack={goBack} />
 
       <h1
-        className="mt-10 font-display text-[1.9rem] leading-tight font-semibold md:mt-2 md:text-4xl"
+        className="mt-4 font-display text-[1.9rem] leading-tight font-semibold md:mt-2 md:text-4xl"
         id="history-title"
       >
         History
@@ -131,7 +131,7 @@ export function HistoryScreen() {
                     )}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2 block font-display text-[15px] leading-snug font-semibold text-dark-text">
+                    <span className="line-clamp-2 font-display text-[15px] leading-snug font-semibold text-dark-text">
                       {item.recipe.name}
                     </span>
                     {item.recipe.category && (
@@ -166,7 +166,7 @@ export function HistoryScreen() {
         )}
       </section>
 
-      <div className="mt-[106px]">
+      <div className="mt-10">
         {items.length === 0 ? null : !showConfirmation ? (
           <Button
             className="h-[46px] w-full text-sm"

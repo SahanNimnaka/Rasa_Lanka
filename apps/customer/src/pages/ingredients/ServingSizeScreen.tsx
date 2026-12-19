@@ -49,7 +49,7 @@ export function ServingSizeScreen() {
 
   return (
     <MobileScreen width="narrow" aria-labelledby="serving-size-title">
-      <ScreenHeader className="pt-[53px]" onBack={goBack} />
+      <ScreenHeader onBack={goBack} />
 
       <section className="text-center lg:mx-auto lg:max-w-3xl">
         <h1

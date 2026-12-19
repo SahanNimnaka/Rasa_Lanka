@@ -46,7 +46,7 @@ function SavedRecipeRow({ isPending, item, onRemove, onSelect }: SavedRecipeRowP
           <WireframeImagePlaceholder className="h-[92px] w-[92px] shrink-0" decorative />
         )}
         <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 block font-display text-sm leading-snug font-semibold text-ink">
+          <span className="line-clamp-2 font-display text-sm leading-snug font-semibold text-ink">
             {item.recipe.name}
           </span>
           <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
@@ -104,7 +104,7 @@ export function SavedRecipesScreen() {
       <ScreenHeader className="md:hidden" onBack={goBack} />
 
       <h1
-        className="mt-10 font-display text-[1.9rem] leading-tight font-semibold md:mt-2 md:text-4xl"
+        className="mt-4 font-display text-[1.9rem] leading-tight font-semibold md:mt-2 md:text-4xl"
         id="saved-title"
       >
         Saved Recipes
