@@ -22,7 +22,7 @@ export function ToggleSwitch({
       aria-label={label}
       className={cn(
         'relative h-8 w-14 shrink-0 rounded-full transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50',
-        checked ? 'bg-terracotta' : 'bg-progress-track',
+        checked ? 'bg-terracotta' : 'bg-muted/40',
       )}
       disabled={disabled}
       onClick={() => onChange(!checked)}
@@ -32,7 +32,7 @@ export function ToggleSwitch({
       <span
         aria-hidden="true"
         className={cn(
-          'toggle-knob absolute top-1 h-6 w-6 rounded-full bg-white shadow-card transition-transform',
+          'toggle-knob absolute top-1 left-0 h-6 w-6 rounded-full bg-white shadow-card transition-transform',
           checked ? 'translate-x-7' : 'translate-x-1',
         )}
       />
