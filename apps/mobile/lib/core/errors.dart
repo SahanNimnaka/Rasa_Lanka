@@ -28,6 +28,39 @@ class ApiException implements Exception {
     );
   }
 
+  /// Builds an exception from a failed request, using the API's error envelope
+  /// when there is one and a readable connection message otherwise.
+  factory ApiException.fromDio(DioException error) {
+    final data = error.response?.data;
+    final statusCode = error.response?.statusCode;
+    if (data is Map) {
+      final parsed = ApiException.fromJson(data);
+      return ApiException(
+        code: parsed.code,
+        message: parsed.message,
+        statusCode: statusCode,
+        details: parsed.details,
+      );
+    }
+    return ApiException(
+      code: statusCode == null ? 'network_error' : 'http_$statusCode',
+      message: friendlyError(error),
+      statusCode: statusCode,
+    );
+  }
+
+  /// The message followed by one line per invalid field.
+  String get displayMessage {
+    final fields = details;
+    if (fields is! Map) return message;
+    return [
+      message,
+      for (final entry in fields.entries)
+        if (firstDetail(entry.value) case final String text)
+          '${entry.key}: $text',
+    ].join('\n');
+  }
+
   String? get firstDetailMessage {
     final value = firstDetail(details);
     return value;

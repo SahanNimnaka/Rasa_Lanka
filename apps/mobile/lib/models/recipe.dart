@@ -137,6 +137,10 @@ class RecipeSummary {
   final String? categorySlug;
   final String? originLabel;
 
+  /// When the customer saved or last viewed this recipe (ISO 8601). Only the
+  /// saved-recipes and history endpoints send it.
+  final String? activityAt;
+
   const RecipeSummary({
     required this.id,
     required this.name,
@@ -151,6 +155,7 @@ class RecipeSummary {
     this.categoryName,
     this.categorySlug,
     this.originLabel,
+    this.activityAt,
   });
 
   factory RecipeSummary.fromJson(Map json) {
@@ -169,6 +174,7 @@ class RecipeSummary {
       categoryName: category is Map ? category['name']?.toString() : null,
       categorySlug: category is Map ? category['slug']?.toString() : null,
       originLabel: json['origin_label']?.toString(),
+      activityAt: (json['saved_at'] ?? json['viewed_at'])?.toString(),
     );
   }
 
