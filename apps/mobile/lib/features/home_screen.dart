@@ -110,8 +110,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             children: [
               Row(
                 children: [
-                  const BrandLogo(size: 38),
-                  const Spacer(),
+                  const Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: BrandLogo(size: 38),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
                   if (auth.isLoggedIn)
                     IconButton(
                       tooltip: 'Profile',
@@ -335,26 +341,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppTheme.radiusHero),
       child: Container(
-        height: 212,
+        // A minimum, not a fixed height: large system text needs more room.
+        constraints: const BoxConstraints(minHeight: 190),
         decoration: const BoxDecoration(color: AppTheme.forestGreen),
         child: Stack(
-          fit: StackFit.expand,
+          alignment: Alignment.centerLeft,
           children: [
-            Image.asset(
-              'assets/images/recipes/parippu.jpg',
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Container(color: AppTheme.forestGreen),
+            Positioned.fill(
+              child: Image.asset(
+                'assets/images/recipes/parippu.jpg',
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) =>
+                    Container(color: AppTheme.forestGreen),
+              ),
             ),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                  colors: [
-                    Color(0xE61F2A22),
-                    Color(0x801F2A22),
-                    Color(0x1A1F2A22),
-                  ],
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [
+                      Color(0xE61F2A22),
+                      Color(0x801F2A22),
+                      Color(0x1A1F2A22),
+                    ],
+                  ),
                 ),
               ),
             ),
