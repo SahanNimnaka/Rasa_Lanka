@@ -50,7 +50,7 @@ describe('Screens 16–23 routes', () => {
   it.each([
     ['/cooking/11/guidance', 'Cooking Guidance'],
     ['/saved', 'Saved Recipes'],
-    ['/search', 'Search and Filters'],
+    ['/search', 'Find Recipes'],
     ['/history', 'History'],
     ['/profile', 'Profile'],
     ['/preferences', 'Cooking Preferences'],
@@ -101,7 +101,7 @@ describe('Screens 16–23 routes', () => {
 
     await user.click(screen.getByRole('link', { name: 'Search' }))
     expect(
-      await screen.findByRole('heading', { name: 'Search and Filters' }),
+      await screen.findByRole('heading', { name: 'Find Recipes' }),
     ).toBeInTheDocument()
   })
 })

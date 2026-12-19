@@ -92,6 +92,20 @@ describe('SearchScreen', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/search?q=parippu')
   })
 
+  it('clears the search text with one button', async () => {
+    const calls = serve()
+    const user = userEvent.setup()
+    renderScreen('/search?q=curry')
+
+    await user.click(screen.getByRole('button', { name: 'Clear search' }))
+
+    const input = screen.getByRole('searchbox', { name: 'Search recipes by name' })
+    expect(input).toHaveValue('')
+    expect(input).toHaveFocus()
+    expect(screen.getByTestId('location')).toHaveTextContent(/\/search$/)
+    await waitFor(() => expect(calls.at(-1)?.params).not.toHaveProperty('search'))
+  })
+
   it('shows the six canonical categories and filters by slug', async () => {
     const calls = serve()
     const user = userEvent.setup()

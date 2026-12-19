@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { MobileScreen } from '../../components/layout/MobileScreen'
 import { ScreenHeader } from '../../components/layout/ScreenHeader'
@@ -16,6 +16,7 @@ import {
   useRecipes,
   useToggleSavedRecipe,
 } from '../../hooks/queries'
+import { cn } from '../../utils/cn'
 import type { RecipeListParams } from '../../types/apiRecipes'
 import {
   recipeDurationLabel,
@@ -117,6 +118,8 @@ export function SearchScreen() {
 
   // Apply typed text once the user pauses. Only a change of the debounced
   // value triggers this, so browser back/forward is never overridden.
+  const searchInputRef = useRef<HTMLInputElement>(null)
+  const resultsRef = useRef<HTMLElement>(null)
   const lastDebounced = useRef(debouncedQuery)
   useEffect(() => {
     if (lastDebounced.current === debouncedQuery) {
@@ -148,6 +151,11 @@ export function SearchScreen() {
   const pagination = recipesQuery.data?.pagination
   const hasFilters = Boolean(appliedQuery || category || cookingTime !== 'all')
 
+  function goToPage(nextPage: number) {
+    updateParams({ page: String(nextPage) })
+    resultsRef.current?.scrollIntoView?.({ block: 'start' })
+  }
+
   function resetFilters() {
     setDraftQuery('')
     setSearchParams(new URLSearchParams(), { replace: true })
@@ -158,13 +166,13 @@ export function SearchScreen() {
       <ScreenHeader className="md:hidden" onBack={goBack} />
 
       <h1
-        className="mt-10 font-display text-[1.9rem] leading-tight font-semibold md:mt-2 md:text-4xl"
+        className="mt-4 font-display text-[1.9rem] leading-tight font-semibold md:mt-2 md:text-4xl"
         id="search-title"
       >
-        Search and Filters
+        Find Recipes
       </h1>
 
-      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(260px,300px)_minmax(0,1fr)] lg:items-start">
+      <div className="mt-4 grid grid-cols-1 gap-6 md:mt-8 md:gap-8 lg:grid-cols-[minmax(260px,300px)_minmax(0,1fr)] lg:items-start">
         <div className="lg:sticky lg:top-24">
           <form
             onSubmit={(event) => {
@@ -174,20 +182,41 @@ export function SearchScreen() {
             role="search"
           >
             <Input
-              className="rounded-lg border-progress-track/70 text-ink placeholder:text-muted"
+              className="rounded-2xl text-base text-ink placeholder:text-muted"
               endAdornment={
-                <Search aria-hidden="true" className="text-muted" size={18} />
+                draftQuery ? (
+                  <button
+                    aria-label="Clear search"
+                    className="flex h-10 w-10 items-center justify-center rounded-full text-muted hover:bg-sage hover:text-dark-text"
+                    onClick={() => {
+                      setDraftQuery('')
+                      updateParams({ q: null })
+                      searchInputRef.current?.focus()
+                    }}
+                    type="button"
+                  >
+                    <X aria-hidden="true" size={18} />
+                  </button>
+                ) : (
+                  <Search
+                    aria-hidden="true"
+                    className="mr-2 text-muted"
+                    size={18}
+                  />
+                )
               }
+              enterKeyHint="search"
               hideLabel
               label="Search recipes by name"
               onChange={(event) => setDraftQuery(event.target.value)}
               placeholder="Search recipes by name"
+              ref={searchInputRef}
               type="search"
               value={draftQuery}
             />
           </form>
 
-          <div className="mt-7 flex items-center justify-between">
+          <div className="mt-4 flex items-center justify-between md:mt-7">
             <h2 className="font-display text-base font-semibold">Filters</h2>
             <Button
               disabled={!hasFilters}
@@ -201,7 +230,7 @@ export function SearchScreen() {
 
           <section
             aria-labelledby="category-title"
-            className="glass-panel mt-5 rounded-2xl p-4"
+            className="mt-2 lg:mt-5 lg:rounded-2xl lg:border lg:border-light-border lg:bg-white lg:p-4 lg:shadow-card"
           >
             <h3
               className="font-display text-sm font-semibold text-ink"
@@ -211,7 +240,7 @@ export function SearchScreen() {
             </h3>
             <div
               aria-label="Recipe category"
-              className="chip-row chip-row-wrap mt-3"
+              className="chip-row chip-row-wrap mt-1.5 lg:mt-3"
               role="group"
             >
               <ChoiceChip
@@ -240,7 +269,7 @@ export function SearchScreen() {
 
           <section
             aria-labelledby="cooking-time-title"
-            className="glass-panel mt-5 rounded-2xl p-4"
+            className="mt-4 lg:mt-5 lg:rounded-2xl lg:border lg:border-light-border lg:bg-white lg:p-4 lg:shadow-card"
           >
             <h3
               className="font-display text-sm font-semibold text-ink"
@@ -250,7 +279,7 @@ export function SearchScreen() {
             </h3>
             <div
               aria-label="Cooking time"
-              className="chip-row chip-row-wrap mt-3"
+              className="chip-row chip-row-wrap mt-1.5 lg:mt-3"
               role="group"
             >
               {TIME_OPTIONS.map((option) => (
@@ -266,14 +295,20 @@ export function SearchScreen() {
                 />
               ))}
             </div>
-            <p className="mt-2 text-[11px] leading-4 text-muted">
-              Time is filtered within the current page of results. Recipes
-              without a total time are hidden by this filter.
-            </p>
+            {cookingTime !== 'all' && (
+              <p className="mt-2 text-xs leading-5 text-muted">
+                Time is filtered within the current page of results. Recipes
+                without a total time are hidden by this filter.
+              </p>
+            )}
           </section>
         </div>
 
-        <section aria-labelledby="search-results-title" className="lg:mt-0">
+        <section
+          aria-labelledby="search-results-title"
+          className="scroll-mt-4 md:scroll-mt-24"
+          ref={resultsRef}
+        >
           <h2 className="text-lg font-bold" id="search-results-title">
             {activeCategory ? `${activeCategory.name} recipes` : 'Recipes'}
           </h2>
@@ -281,7 +316,7 @@ export function SearchScreen() {
           {recipesQuery.isPending ? (
             <div className="mt-6">
               <RecipeGridSkeleton
-                className="grid-cols-2 gap-4 xl:grid-cols-3"
+                className="grid-cols-2 md:gap-4 xl:grid-cols-3"
                 count={6}
                 label="Searching recipes..."
               />
@@ -334,10 +369,15 @@ export function SearchScreen() {
 
           <div
             aria-busy={recipesQuery.isFetching}
-            className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+            className={cn(
+              'mt-4 grid grid-cols-2 gap-3 transition-opacity md:gap-4 xl:grid-cols-3',
+              // Old results stay visible while new ones load; dim them so it shows.
+              recipesQuery.isPlaceholderData && 'opacity-50',
+            )}
           >
             {recipes.map((recipe) => (
               <RecipeCard
+                compact
                 duration={recipeDurationLabel(recipe.durationMinutes)}
                 image={recipeImage(recipe)}
                 isSavePending={saved.isPending(recipe.id)}
@@ -358,7 +398,7 @@ export function SearchScreen() {
             >
               <Button
                 disabled={page <= 1 || recipesQuery.isFetching}
-                onClick={() => updateParams({ page: String(page - 1) })}
+                onClick={() => goToPage(page - 1)}
                 size="sm"
                 variant="secondary"
               >
@@ -372,7 +412,7 @@ export function SearchScreen() {
                 disabled={
                   page >= pagination.last_page || recipesQuery.isFetching
                 }
-                onClick={() => updateParams({ page: String(page + 1) })}
+                onClick={() => goToPage(page + 1)}
                 size="sm"
                 variant="secondary"
               >
