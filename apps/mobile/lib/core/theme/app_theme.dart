@@ -180,7 +180,12 @@ abstract class AppTheme {
         backgroundColor: Colors.white,
         selectedColor: sage,
         side: const BorderSide(color: lightBorder),
-        labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        // Without a colour, chips fall back to white text on their white fill.
+        labelStyle: const TextStyle(
+          color: ink,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
