@@ -18,7 +18,7 @@ import { BottomNavigation } from '../../components/navigation/BottomNavigation'
 import { RecipeCard } from '../../components/recipes/RecipeCard'
 import { BrandLogo } from '../../components/BrandLogo'
 import { Button } from '../../components/ui/Button'
-import { LoadingIndicator } from '../../components/ui/LoadingIndicator'
+import { RecipeGridSkeleton, Skeleton } from '../../components/ui/Skeleton'
 import {
   categoryImageFor,
   recipeDurationLabel,
@@ -192,8 +192,17 @@ export function HomeScreen() {
               Browse by Category
             </h2>
             {categoriesQuery.isPending ? (
-              <div className="mt-4">
-                <LoadingIndicator label="Loading categories..." />
+              <div
+                className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-6 lg:grid-cols-3"
+                role="status"
+              >
+                <span className="sr-only">Loading categories...</span>
+                {Array.from({ length: 6 }, (_, index) => (
+                  <Skeleton
+                    className="h-[84px] rounded-2xl md:h-[96px]"
+                    key={index}
+                  />
+                ))}
               </div>
             ) : categoriesQuery.isError ? (
               <p className="mt-3 text-xs text-secondary-text">
@@ -266,8 +275,12 @@ export function HomeScreen() {
             </div>
 
             {recipesQuery.isPending ? (
-              <div className="mt-5">
-                <LoadingIndicator label="Loading recipes..." />
+              <div className="mt-4">
+                <RecipeGridSkeleton
+                  className="grid-cols-2"
+                  count={HOME_RECIPE_COUNT}
+                  label="Loading recipes..."
+                />
               </div>
             ) : recipesQuery.isError ? (
               <div

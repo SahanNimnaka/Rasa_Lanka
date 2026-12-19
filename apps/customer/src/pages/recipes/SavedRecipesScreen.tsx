@@ -6,7 +6,7 @@ import { ScreenHeader } from '../../components/layout/ScreenHeader'
 import { BottomNavigation } from '../../components/navigation/BottomNavigation'
 import { Button } from '../../components/ui/Button'
 import { ChoiceChip } from '../../components/ui/ChoiceChip'
-import { LoadingIndicator } from '../../components/ui/LoadingIndicator'
+import { RecipeRowsSkeleton } from '../../components/ui/Skeleton'
 import { WireframeImagePlaceholder } from '../../components/ui/WireframeImagePlaceholder'
 import { useNavigateBack } from '../../hooks/useNavigateBack'
 import {
@@ -134,7 +134,11 @@ export function SavedRecipesScreen() {
 
       {savedQuery.isPending ? (
         <div className="mt-8">
-          <LoadingIndicator label="Loading saved recipes..." />
+          <RecipeRowsSkeleton
+            className="md:grid-cols-2 md:gap-4 lg:grid-cols-3"
+            count={6}
+            label="Loading saved recipes..."
+          />
         </div>
       ) : savedQuery.isError && items.length === 0 ? (
         <div className="glass-panel mt-8 rounded-card p-6 text-center" role="alert">

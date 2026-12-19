@@ -8,7 +8,7 @@ import { RecipeCard } from '../../components/recipes/RecipeCard'
 import { Button } from '../../components/ui/Button'
 import { ChoiceChip } from '../../components/ui/ChoiceChip'
 import { Input } from '../../components/ui/Input'
-import { LoadingIndicator } from '../../components/ui/LoadingIndicator'
+import { RecipeGridSkeleton } from '../../components/ui/Skeleton'
 import { useNavigateBack } from '../../hooks/useNavigateBack'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import {
@@ -280,7 +280,11 @@ export function SearchScreen() {
 
           {recipesQuery.isPending ? (
             <div className="mt-6">
-              <LoadingIndicator label="Searching recipes..." />
+              <RecipeGridSkeleton
+                className="grid-cols-2 gap-4 xl:grid-cols-3"
+                count={6}
+                label="Searching recipes..."
+              />
             </div>
           ) : recipesQuery.isError ? (
             <div

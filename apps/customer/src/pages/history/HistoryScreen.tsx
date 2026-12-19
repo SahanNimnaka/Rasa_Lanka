@@ -5,7 +5,7 @@ import { MobileScreen } from '../../components/layout/MobileScreen'
 import { ScreenHeader } from '../../components/layout/ScreenHeader'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
-import { LoadingIndicator } from '../../components/ui/LoadingIndicator'
+import { RecipeRowsSkeleton } from '../../components/ui/Skeleton'
 import { WireframeImagePlaceholder } from '../../components/ui/WireframeImagePlaceholder'
 import { useToast } from '../../context/toastStore'
 import { useNavigateBack } from '../../hooks/useNavigateBack'
@@ -64,7 +64,11 @@ export function HistoryScreen() {
 
         {historyQuery.isPending && items.length === 0 ? (
           <div className="mt-8">
-            <LoadingIndicator label="Loading recipe history..." />
+            <RecipeRowsSkeleton
+              className="md:grid-cols-2 md:gap-5"
+              count={4}
+              label="Loading recipe history..."
+            />
           </div>
         ) : historyQuery.isError && items.length === 0 ? (
           <div className="paper-panel mt-8 rounded-card p-6 text-center">
