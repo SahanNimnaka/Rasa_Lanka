@@ -28,7 +28,7 @@ export function SaveRecipeButton({
       aria-pressed={isSaved}
       className={cn(
         // The ::before keeps the small button's touch area at 44px or more.
-        "flex items-center justify-center rounded-full border border-light-border bg-white/95 text-chilli-red shadow-card transition-transform before:absolute before:-inset-1 before:content-[''] hover:scale-105 disabled:cursor-wait disabled:opacity-60 disabled:hover:scale-100",
+        "relative flex items-center justify-center rounded-full border border-light-border bg-white/95 text-chilli-red shadow-card transition-transform before:absolute before:-inset-1 before:content-[''] hover:scale-105 disabled:cursor-wait disabled:opacity-60 disabled:hover:scale-100",
         size === 'sm' ? 'h-9 w-9' : 'h-11 w-11',
         className,
       )}

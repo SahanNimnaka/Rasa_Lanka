@@ -14,6 +14,7 @@ import { AuthProvider } from './context/AuthProvider'
 import { CookingFlowProvider } from './context/CookingFlowContext'
 import { ToastProvider } from './context/ToastProvider'
 import { ApiWakeBanner } from './components/ApiWakeBanner'
+import { ScrollToTop } from './components/layout/ScrollToTop'
 import { GuestRoute } from './components/auth/GuestRoute'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import { CookingGuidanceScreen } from './pages/cooking/CookingGuidanceScreen'
@@ -167,6 +168,7 @@ export function AppRoutes({
         <AuthProvider>
           <CookingFlowProvider>
             <AppStateProvider>
+              <ScrollToTop />
               <AppRouteViews />
               <ApiWakeBanner />
             </AppStateProvider>
