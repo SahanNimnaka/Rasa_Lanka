@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/errors.dart';
+import '../../services/auth_provider.dart';
 import '../../services/user_recipes_service.dart';
 
 class SavedRecipesState {
@@ -18,10 +19,15 @@ class SavedRecipesState {
 
 /// Tracks saved recipe ids so hearts stay in sync across screens.
 ///
+/// Rebuilt on login and logout, so one customer never sees another's hearts.
 /// Failures are non-fatal: guests and expired sessions simply see empty hearts.
 class SavedRecipesNotifier extends Notifier<SavedRecipesState> {
   @override
   SavedRecipesState build() {
+    final loggedIn = ref.watch(authProvider.select((auth) => auth.isLoggedIn));
+    if (!loggedIn) {
+      return const SavedRecipesState(ids: <int>{}, loading: false);
+    }
     Future<void>.microtask(load);
     return const SavedRecipesState(ids: <int>{}, loading: true);
   }
@@ -40,23 +46,22 @@ class SavedRecipesNotifier extends Notifier<SavedRecipesState> {
     }
   }
 
-  Future<void> toggle(int recipeId, {required bool isSaved}) async {
+  Future<void> setSaved(int recipeId, {required bool saved}) async {
     final wasSaved = state.ids.contains(recipeId);
-    if (wasSaved == isSaved) return;
-    _setSaved(recipeId, isSaved);
+    _mark(recipeId, saved);
     try {
-      if (isSaved) {
+      if (saved) {
         await ref.read(userRecipesServiceProvider).save(recipeId);
       } else {
         await ref.read(userRecipesServiceProvider).removeSaved(recipeId);
       }
     } catch (error) {
-      _setSaved(recipeId, !isSaved);
+      _mark(recipeId, wasSaved);
       rethrow;
     }
   }
 
-  void _setSaved(int recipeId, bool saved) {
+  void _mark(int recipeId, bool saved) {
     final ids = Set<int>.from(state.ids);
     if (saved) {
       ids.add(recipeId);
@@ -73,5 +78,5 @@ class SavedRecipesNotifier extends Notifier<SavedRecipesState> {
 
 final savedRecipesProvider =
     NotifierProvider<SavedRecipesNotifier, SavedRecipesState>(
-  SavedRecipesNotifier.new,
-);
+      SavedRecipesNotifier.new,
+    );

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../core/auth_session.dart';
 import '../../core/theme/app_theme.dart';
+import '../../services/auth_provider.dart';
 import 'saved_recipes_provider.dart';
 
 /// Filled/outline heart backed by the real saved-recipes endpoint.
@@ -10,43 +10,67 @@ class SaveRecipeButton extends ConsumerWidget {
   const SaveRecipeButton({
     super.key,
     required this.recipeId,
+    required this.recipeName,
     this.onImage = false,
-    this.size = 24,
   });
 
   final int recipeId;
+  final String recipeName;
+
+  /// Adds a white disc so the heart stays visible over a photo.
   final bool onImage;
-  final double size;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final savedState = ref.watch(savedRecipesProvider);
-    final saved = savedState.isSaved(recipeId);
-    final foreground = onImage ? Colors.white : AppTheme.chilliRed;
+    final saved = ref.watch(
+      savedRecipesProvider.select((state) => state.isSaved(recipeId)),
+    );
 
     return IconButton(
-      icon: Icon(
-        saved ? Icons.favorite : Icons.favorite_border,
-        color: saved ? (onImage ? Colors.white : AppTheme.chilliRed) : foreground,
-        size: size,
-      ),
-      tooltip: saved ? 'Remove from saved' : 'Save recipe',
-      onPressed: () async {
-        if (!(await isAuthenticated())) {
-          if (context.mounted) context.go('/login');
-          return;
-        }
-        try {
-          await ref
-              .read(savedRecipesProvider.notifier)
-              .toggle(recipeId, isSaved: !saved);
-        } catch (_) {
-          if (!context.mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Could not update saved recipes.')),
-          );
-        }
-      },
+      style: onImage
+          ? IconButton.styleFrom(
+              backgroundColor: Colors.white.withValues(alpha: 0.94),
+            )
+          : null,
+      isSelected: saved,
+      icon: const Icon(Icons.favorite_border),
+      selectedIcon: const Icon(Icons.favorite),
+      color: AppTheme.chilliRed,
+      iconSize: 22,
+      tooltip: saved
+          ? 'Remove $recipeName from saved recipes'
+          : 'Save $recipeName',
+      onPressed: () => _toggle(context, ref, saved),
     );
+  }
+
+  Future<void> _toggle(BuildContext context, WidgetRef ref, bool saved) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (!ref.read(authProvider).isLoggedIn) {
+      final router = GoRouter.of(context);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: const Text('Log in to save recipes.'),
+            action: SnackBarAction(
+              label: 'Log in',
+              onPressed: () => router.push('/login'),
+            ),
+          ),
+        );
+      return;
+    }
+    try {
+      await ref
+          .read(savedRecipesProvider.notifier)
+          .setSaved(recipeId, saved: !saved);
+    } catch (_) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Could not update saved recipes.')),
+        );
+    }
   }
 }
