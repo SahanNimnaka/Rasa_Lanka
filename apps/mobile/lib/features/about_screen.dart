@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/image_assets.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets.dart';
 
@@ -12,7 +13,7 @@ class AboutScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
-          Image.asset('assets/brand/rasalanka-logo.png', height: 96),
+          Image.asset(kLogoAsset, height: 96),
           const SizedBox(height: 20),
           const Text(
             'RasaLanka',
