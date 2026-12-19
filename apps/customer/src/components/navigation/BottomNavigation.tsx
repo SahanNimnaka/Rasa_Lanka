@@ -13,7 +13,7 @@ export function BottomNavigation() {
   return (
     <nav
       aria-label="Primary navigation"
-      className="bottom-nav fixed inset-x-0 bottom-[calc(1.875rem+env(safe-area-inset-bottom))] z-10 mx-auto w-full max-w-[430px] px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden"
+      className="bottom-nav fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-[430px] px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden"
     >
       <ul className="grid grid-cols-4">
         {items.map(({ icon: Icon, label, to }) => (
