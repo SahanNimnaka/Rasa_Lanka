@@ -15,11 +15,24 @@ class MainNavigation extends StatelessWidget {
     '/profile',
   ];
 
+  /// Keeps Home underneath the other tabs, so Android's back button returns
+  /// there instead of closing the app.
+  void _open(BuildContext context, int index) {
+    if (index == currentIndex) return;
+    if (index == 0) {
+      context.go(_paths[0]);
+    } else if (currentIndex == 0) {
+      context.push(_paths[index]);
+    } else {
+      context.pushReplacement(_paths[index]);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return NavigationBar(
       selectedIndex: currentIndex,
-      onDestinationSelected: (index) => context.go(_paths[index]),
+      onDestinationSelected: (index) => _open(context, index),
       backgroundColor: Colors.white,
       indicatorColor: AppTheme.sage,
       destinations: const [

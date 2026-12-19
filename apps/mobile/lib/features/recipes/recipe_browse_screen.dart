@@ -9,11 +9,19 @@ import '../../core/widgets.dart';
 import '../../models/category.dart';
 import '../../models/recipe.dart';
 import '../../services/catalog_service.dart';
+import '../main_navigation.dart';
 
 class RecipeBrowseScreen extends ConsumerStatefulWidget {
   final String? initialCategorySlug;
 
-  const RecipeBrowseScreen({super.key, this.initialCategorySlug});
+  /// Opens with the keyboard ready, for links that look like a search field.
+  final bool focusSearch;
+
+  const RecipeBrowseScreen({
+    super.key,
+    this.initialCategorySlug,
+    this.focusSearch = false,
+  });
 
   @override
   ConsumerState<RecipeBrowseScreen> createState() => _RecipeBrowseScreenState();
@@ -164,6 +172,7 @@ class _RecipeBrowseScreenState extends ConsumerState<RecipeBrowseScreen> {
                   const SizedBox(height: 14),
                   TextField(
                     controller: _searchController,
+                    autofocus: widget.focusSearch,
                     onChanged: _onSearchChanged,
                     textInputAction: TextInputAction.search,
                     onSubmitted: (_) => _loadRecipes(reset: true),
@@ -288,6 +297,7 @@ class _RecipeBrowseScreenState extends ConsumerState<RecipeBrowseScreen> {
           ],
         ),
       ),
+      bottomNavigationBar: const MainNavigation(currentIndex: 1),
     );
   }
 

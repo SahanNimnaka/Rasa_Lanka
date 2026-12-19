@@ -5,6 +5,7 @@ import '../core/errors.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets.dart';
 import '../features/ingredients/ingredient_flow_provider.dart';
+import '../features/main_navigation.dart';
 import '../models/user.dart';
 import '../services/auth_provider.dart';
 import '../services/auth_service.dart';
@@ -205,25 +206,45 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       label: const Text('Edit profile'),
                     ),
                     const SizedBox(height: 24),
-                    Text('Pantry', style: AppTheme.displayStyle(20)),
+                    Text('My kitchen', style: AppTheme.displayStyle(20)),
                     const SizedBox(height: 12),
-                    Card(
-                      child: ListTile(
-                        leading: const Icon(
-                          Icons.kitchen_outlined,
-                          color: AppTheme.forestGreen,
-                        ),
-                        title: const Text('My pantry'),
-                        subtitle: const Text(
-                          'Ingredients you usually have at home',
-                        ),
-                        trailing: const Icon(
-                          Icons.chevron_right,
-                          color: AppTheme.muted,
-                        ),
-                        onTap: _isBusy ? null : () => context.push('/pantry'),
+                    _linkCard(const [
+                      (
+                        Icons.kitchen_outlined,
+                        'My pantry',
+                        'Ingredients you usually have at home',
+                        '/pantry',
                       ),
-                    ),
+                      (
+                        Icons.history,
+                        'Recently viewed',
+                        'Recipes you opened',
+                        '/history',
+                      ),
+                      (
+                        Icons.tune,
+                        'Cooking preferences',
+                        'Diet and spice level',
+                        '/preferences',
+                      ),
+                    ]),
+                    const SizedBox(height: 24),
+                    Text('App', style: AppTheme.displayStyle(20)),
+                    const SizedBox(height: 12),
+                    _linkCard(const [
+                      (
+                        Icons.settings_outlined,
+                        'Settings',
+                        'Password and history',
+                        '/settings',
+                      ),
+                      (
+                        Icons.info_outline,
+                        'About',
+                        'RasaLanka and photo credits',
+                        '/about',
+                      ),
+                    ]),
                     const SizedBox(height: 24),
                     Text('Security', style: AppTheme.displayStyle(20)),
                     const SizedBox(height: 12),
@@ -264,6 +285,25 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ],
                 ),
               ),
+      ),
+      bottomNavigationBar: const MainNavigation(currentIndex: 3),
+    );
+  }
+
+  Widget _linkCard(List<(IconData, String, String, String)> links) {
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (final (icon, title, subtitle, path) in links)
+            ListTile(
+              leading: Icon(icon, color: AppTheme.forestGreen),
+              title: Text(title),
+              subtitle: Text(subtitle),
+              trailing: const Icon(Icons.chevron_right, color: AppTheme.muted),
+              onTap: _isBusy ? null : () => context.push(path),
+            ),
+        ],
       ),
     );
   }

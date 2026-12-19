@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../core/theme/app_theme.dart';
+import '../core/widgets.dart';
 
 /// Local-only cooking preferences (mirrors the customer web preferences page).
 class PreferencesScreen extends StatefulWidget {
@@ -25,12 +26,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     'Gluten-free',
     'Dairy-free',
   ];
-  static const _cuisineOptions = [
-    'Sri Lankan',
-    'Indian',
-    'Chinese',
-    'Western',
-  ];
+  static const _cuisineOptions = ['Sri Lankan', 'Indian', 'Chinese', 'Western'];
   static const _spiceLevels = ['Mild', 'Medium', 'Hot'];
 
   bool _loading = true;
@@ -82,11 +78,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Cooking Preferences'),
-        backgroundColor: AppTheme.forestGreen,
-        foregroundColor: Colors.white,
-      ),
+      appBar: const BackAppBar('Cooking Preferences'),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -94,7 +86,10 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
               children: [
                 const Text(
                   'Dietary needs',
-                  style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.ink),
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.ink,
+                  ),
                 ),
                 ..._dietaryOptions.map(
                   (option) => CheckboxListTile(
@@ -113,7 +108,10 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                 const SizedBox(height: 12),
                 const Text(
                   'Preferred spice level',
-                  style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.ink),
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.ink,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Wrap(
@@ -132,7 +130,10 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                 const SizedBox(height: 20),
                 const Text(
                   'Favourite cuisines',
-                  style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.ink),
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.ink,
+                  ),
                 ),
                 ..._cuisineOptions.map(
                   (option) => CheckboxListTile(

@@ -11,6 +11,7 @@ import '../models/recipe.dart';
 import '../services/auth_provider.dart';
 import '../services/catalog_service.dart';
 import 'ingredients/ingredient_flow_provider.dart';
+import 'main_navigation.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -291,6 +292,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ),
       ),
+      bottomNavigationBar: const MainNavigation(currentIndex: 0),
     );
   }
 

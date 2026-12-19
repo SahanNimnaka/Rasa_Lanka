@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'core/widgets.dart';
+import 'features/about_screen.dart';
 import 'features/forgot_password_screen.dart';
 import 'features/home_screen.dart';
 import 'features/ingredients/ingredient_camera_screen.dart';
@@ -11,19 +12,23 @@ import 'features/ingredients/serving_size_screen.dart';
 import 'features/login_screen.dart';
 import 'features/onboarding_screen.dart';
 import 'features/pantry_screen.dart';
+import 'features/preferences_screen.dart';
 import 'features/profile_edit_screen.dart';
 import 'features/profile_screen.dart';
 import 'features/recipes/cooking_instructions_screen.dart';
+import 'features/recipes/history_screen.dart';
 import 'features/recipes/recipe_browse_screen.dart';
 import 'features/recipes/recipe_detail_screen.dart';
 import 'features/recipes/recipe_recommendations_screen.dart';
+import 'features/recipes/saved_recipes_screen.dart';
 import 'features/register_screen.dart';
 import 'features/reset_password_screen.dart';
+import 'features/settings_screen.dart';
 import 'features/splash_screen.dart';
 import 'services/auth_provider.dart';
 
 bool _isPublicGuestRoute(String location) {
-  if (location == '/home' || location == '/recipes/browse') return true;
+  if (location == '/home' || location == '/about') return true;
   if (location.startsWith('/recipes/')) return true;
   return false;
 }
@@ -107,6 +112,23 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const ProfileEditScreen(),
       ),
       GoRoute(
+        path: '/saved',
+        builder: (context, state) => const SavedRecipesScreen(),
+      ),
+      GoRoute(
+        path: '/history',
+        builder: (context, state) => const HistoryScreen(),
+      ),
+      GoRoute(
+        path: '/preferences',
+        builder: (context, state) => const PreferencesScreen(),
+      ),
+      GoRoute(
+        path: '/settings',
+        builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(path: '/about', builder: (context, state) => const AboutScreen()),
+      GoRoute(
         path: '/ingredients/camera',
         builder: (context, state) => IngredientCameraScreen(
           autopick: state.uri.queryParameters['autopick'],
@@ -134,6 +156,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/recipes/browse',
         builder: (context, state) => RecipeBrowseScreen(
           initialCategorySlug: state.uri.queryParameters['category'],
+          focusSearch: state.uri.queryParameters['focus'] == 'search',
         ),
       ),
       GoRoute(

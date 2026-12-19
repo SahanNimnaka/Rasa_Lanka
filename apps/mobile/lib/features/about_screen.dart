@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
+import '../core/widgets.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -7,11 +8,7 @@ class AboutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('About RasaLanka'),
-        backgroundColor: AppTheme.forestGreen,
-        foregroundColor: Colors.white,
-      ),
+      appBar: const BackAppBar('About RasaLanka'),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
