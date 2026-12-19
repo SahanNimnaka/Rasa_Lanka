@@ -1,5 +1,14 @@
-import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
+import axios, {
+  type AxiosError,
+  type AxiosInstance,
+  type InternalAxiosRequestConfig,
+} from 'axios'
 import type { ValidationDetails } from '../types/auth'
+import {
+  clearApiSleeping,
+  isApiSleepingError,
+  reportApiSleeping,
+} from './apiWake'
 
 const configuredBackendUrl = import.meta.env.VITE_API_URL?.trim()
 const backendUrl = (configuredBackendUrl || 'http://localhost:8000').replace(
@@ -80,6 +89,29 @@ function shouldIgnoreUnauthorized(url: string): boolean {
   )
 }
 
+/**
+ * Offers the failed request for replay when the host answered with its wake
+ * page. Nothing is sent again until the person chooses Retry in the banner.
+ */
+function watchForSleepingApi(client: AxiosInstance): void {
+  client.interceptors.response.use(
+    (response) => {
+      clearApiSleeping()
+      return response
+    },
+    (error: AxiosError) => {
+      if (isApiSleepingError(error)) {
+        const config = error.config
+        reportApiSleeping(config ? () => client.request(config) : null)
+      }
+      return Promise.reject(error)
+    },
+  )
+}
+
+watchForSleepingApi(apiClient)
+watchForSleepingApi(csrfClient)
+
 apiClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError<ApiErrorPayload>) => {
@@ -119,6 +151,14 @@ export function toApiError(error: unknown): ApiError {
         'Unable to reach the RasaLanka server. Check your connection and try again.',
         0,
         'NETWORK_ERROR',
+      )
+    }
+
+    if (isApiSleepingError(error)) {
+      return new ApiError(
+        'The RasaLanka server is waking up. Wait a moment, then try again.',
+        error.response.status,
+        'API_SLEEPING',
       )
     }
 
