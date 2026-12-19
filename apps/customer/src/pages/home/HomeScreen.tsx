@@ -4,8 +4,10 @@ import {
   Camera,
   Clock,
   ImageUp,
+  Search,
   UtensilsCrossed,
 } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   useRecipeCategories,
@@ -18,6 +20,7 @@ import { BottomNavigation } from '../../components/navigation/BottomNavigation'
 import { RecipeCard } from '../../components/recipes/RecipeCard'
 import { BrandLogo } from '../../components/BrandLogo'
 import { Button } from '../../components/ui/Button'
+import { Input } from '../../components/ui/Input'
 import { RecipeGridSkeleton, Skeleton } from '../../components/ui/Skeleton'
 import {
   categoryImageFor,
@@ -33,7 +36,7 @@ const shortcuts = [
     icon: UtensilsCrossed,
     label: 'Find Recipes',
     to: '/search',
-    tile: 'bg-terracotta text-white',
+    tile: 'bg-white text-terracotta',
   },
   {
     icon: Bookmark,
@@ -66,10 +69,17 @@ export function HomeScreen() {
   const recipes = recipesQuery.data?.data ?? []
   const categories = categoriesQuery.data ?? []
   const greetingName = firstName(user?.name)
+  const [searchText, setSearchText] = useState('')
+
+  function handleSearch(event: FormEvent) {
+    event.preventDefault()
+    const query = searchText.trim()
+    navigate(query ? `/search?q=${encodeURIComponent(query)}` : '/search')
+  }
 
   return (
     <MobileScreen aria-labelledby="home-title" className="pb-28">
-      <header className="flex min-h-14 items-center justify-between pt-[50px] md:hidden">
+      <header className="flex min-h-14 items-center justify-between pt-4 md:hidden">
         <BrandLogo
           imageAlt="RasaLanka logo"
           size="sm"
@@ -89,7 +99,7 @@ export function HomeScreen() {
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-8 lg:items-start">
         <div>
-          <section className="relative mt-6 overflow-hidden rounded-[28px] shadow-elevated md:mt-2">
+          <section className="relative mt-4 overflow-hidden rounded-[28px] shadow-elevated md:mt-2">
             <img
               alt=""
               className="absolute inset-0 h-full w-full object-cover"
@@ -114,6 +124,28 @@ export function HomeScreen() {
               </p>
             </div>
           </section>
+
+          <form className="mt-4" onSubmit={handleSearch} role="search">
+            <Input
+              className="rounded-2xl text-base"
+              endAdornment={
+                <button
+                  aria-label="Search"
+                  className="flex h-10 w-10 items-center justify-center rounded-xl bg-terracotta text-white transition-colors hover:bg-terracotta-dark"
+                  type="submit"
+                >
+                  <Search aria-hidden="true" size={18} />
+                </button>
+              }
+              enterKeyHint="search"
+              hideLabel
+              label="Search recipes by name"
+              onChange={(event) => setSearchText(event.target.value)}
+              placeholder="What would you like to cook?"
+              type="search"
+              value={searchText}
+            />
+          </form>
 
           <div className="mt-4 grid grid-cols-2 gap-3">
             <button
@@ -199,7 +231,7 @@ export function HomeScreen() {
                 <span className="sr-only">Loading categories...</span>
                 {Array.from({ length: 6 }, (_, index) => (
                   <Skeleton
-                    className="h-[84px] rounded-2xl md:h-[96px]"
+                    className="h-[84px] rounded-2xl md:h-[96px] lg:h-[200px]"
                     key={index}
                   />
                 ))}
@@ -221,13 +253,16 @@ export function HomeScreen() {
                 className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-6 lg:grid-cols-3"
               >
                 {categories.map((category) => {
-                  const photo = category.imageUrl || categoryImageFor(category.slug)
+                  const photo =
+                    category.imageUrl || categoryImageFor(category.slug)
                   return (
                     <li key={category.id}>
                       <button
-                        className="group relative flex h-[84px] w-full items-end overflow-hidden rounded-2xl bg-sage text-left shadow-card md:h-[96px]"
+                        className="group relative flex h-[84px] w-full items-end overflow-hidden rounded-2xl bg-sage text-left shadow-card md:h-[96px] lg:h-[200px]"
                         onClick={() =>
-                          navigate(`/search?category=${encodeURIComponent(category.slug)}`)
+                          navigate(
+                            `/search?category=${encodeURIComponent(category.slug)}`,
+                          )
                         }
                         type="button"
                       >
@@ -253,85 +288,81 @@ export function HomeScreen() {
               </ul>
             )}
           </section>
-
-          <section aria-labelledby="recipes-title" className="mt-8">
-            <div className="flex items-center justify-between gap-3">
-              <h2
-                className="font-display text-lg font-semibold"
-                id="recipes-title"
-              >
-                Sri Lankan Recipes
-              </h2>
-              {recipes.length > 0 && (
-                <Button
-                  className="min-h-8 px-2 text-xs"
-                  onClick={() => navigate('/search')}
-                  size="sm"
-                  variant="ghost"
-                >
-                  See all
-                </Button>
-              )}
-            </div>
-
-            {recipesQuery.isPending ? (
-              <div className="mt-4">
-                <RecipeGridSkeleton
-                  className="grid-cols-2"
-                  count={HOME_RECIPE_COUNT}
-                  label="Loading recipes..."
-                />
-              </div>
-            ) : recipesQuery.isError ? (
-              <div
-                className="mt-4 rounded-card border border-light-border bg-white p-5 text-center"
-                role="alert"
-              >
-                <h3 className="text-sm font-bold text-dark-text">
-                  Recipes could not be loaded.
-                </h3>
-                <p className="mt-1 text-xs leading-5 text-secondary-text">
-                  {recipesQuery.error.message}
-                </p>
-                <Button
-                  className="mt-3"
-                  onClick={() => void recipesQuery.refetch()}
-                  size="sm"
-                >
-                  Try again
-                </Button>
-              </div>
-            ) : recipes.length === 0 ? (
-              <div className="mt-4 rounded-card border border-light-border p-6 text-center">
-                <h3 className="text-sm font-bold text-dark-text">
-                  No recipes are available yet.
-                </h3>
-                <p className="mt-1 text-xs leading-5 text-secondary-text">
-                  Recipes appear here once they have been reviewed and
-                  published.
-                </p>
-              </div>
-            ) : (
-              <div className="mt-4 grid grid-cols-2 gap-3">
-                {recipes.map((recipe) => (
-                  <RecipeCard
-                    compact
-                    duration={recipeDurationLabel(recipe.durationMinutes)}
-                    image={recipeImage(recipe)}
-                    isSavePending={saved.isPending(recipe.id)}
-                    isSaved={saved.isSaved(recipe.id)}
-                    key={recipe.id}
-                    meta={recipeMetaLabel(recipe)}
-                    name={recipe.name}
-                    onSelect={() => navigate(`/recipes/${recipe.id}`)}
-                    onToggleSaved={() => void saved.toggle(recipe.id, recipe.name)}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
         </div>
       </div>
+
+      <section aria-labelledby="recipes-title" className="mt-8 lg:mt-12">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-display text-lg font-semibold" id="recipes-title">
+            Sri Lankan Recipes
+          </h2>
+          {recipes.length > 0 && (
+            <Button
+              className="min-h-11 px-2 text-sm font-semibold text-terracotta"
+              onClick={() => navigate('/search')}
+              size="sm"
+              variant="ghost"
+            >
+              See all
+            </Button>
+          )}
+        </div>
+
+        {recipesQuery.isPending ? (
+          <div className="mt-4">
+            <RecipeGridSkeleton
+              className="grid-cols-2 md:grid-cols-3 md:gap-5"
+              count={HOME_RECIPE_COUNT}
+              label="Loading recipes..."
+            />
+          </div>
+        ) : recipesQuery.isError ? (
+          <div
+            className="mt-4 rounded-card border border-light-border bg-white p-5 text-center"
+            role="alert"
+          >
+            <h3 className="text-sm font-bold text-dark-text">
+              Recipes could not be loaded.
+            </h3>
+            <p className="mt-1 text-xs leading-5 text-secondary-text">
+              {recipesQuery.error.message}
+            </p>
+            <Button
+              className="mt-3"
+              onClick={() => void recipesQuery.refetch()}
+              size="sm"
+            >
+              Try again
+            </Button>
+          </div>
+        ) : recipes.length === 0 ? (
+          <div className="mt-4 rounded-card border border-light-border p-6 text-center">
+            <h3 className="text-sm font-bold text-dark-text">
+              No recipes are available yet.
+            </h3>
+            <p className="mt-1 text-xs leading-5 text-secondary-text">
+              Recipes appear here once they have been reviewed and published.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
+            {recipes.map((recipe) => (
+              <RecipeCard
+                compact
+                duration={recipeDurationLabel(recipe.durationMinutes)}
+                image={recipeImage(recipe)}
+                isSavePending={saved.isPending(recipe.id)}
+                isSaved={saved.isSaved(recipe.id)}
+                key={recipe.id}
+                meta={recipeMetaLabel(recipe)}
+                name={recipe.name}
+                onSelect={() => navigate(`/recipes/${recipe.id}`)}
+                onToggleSaved={() => void saved.toggle(recipe.id, recipe.name)}
+              />
+            ))}
+          </div>
+        )}
+      </section>
 
       <BottomNavigation />
     </MobileScreen>

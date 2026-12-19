@@ -76,6 +76,20 @@ describe('HomeScreen', () => {
     expect(screen.queryByText(/popular|rating/i)).not.toBeInTheDocument()
   })
 
+  it('searches recipes from the home screen', async () => {
+    serve()
+    const user = userEvent.setup()
+    renderHome()
+
+    await user.type(
+      screen.getByRole('searchbox', { name: 'Search recipes by name' }),
+      ' dhal curry {Enter}',
+    )
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      '/search?q=dhal%20curry',
+    )
+  })
+
   it('browses the six canonical categories', async () => {
     serve()
     const user = userEvent.setup()
