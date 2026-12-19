@@ -174,7 +174,7 @@ export function IngredientDetailSheet({
                         ) : (
                           <WireframeImagePlaceholder className="h-24 w-full rounded-xl" decorative />
                         )}
-                        <span className="mt-1.5 line-clamp-2 block text-xs leading-snug font-semibold text-ink">
+                        <span className="mt-1.5 line-clamp-2 text-xs leading-snug font-semibold text-ink">
                           {recipe.name}
                         </span>
                         {duration && <span className="text-[11px] text-muted">{duration}</span>}
