@@ -21,6 +21,9 @@ class RecipeCard extends StatelessWidget {
   final String? footerText;
   final bool compact;
 
+  /// Overlaid on the photo's top-right corner, e.g. a save button.
+  final Widget? imageAction;
+
   const RecipeCard({
     super.key,
     required this.recipe,
@@ -29,6 +32,7 @@ class RecipeCard extends StatelessWidget {
     this.bannerColor,
     this.footerText,
     this.compact = false,
+    this.imageAction,
   });
 
   static const double _listImageHeight = 150;
@@ -129,12 +133,22 @@ class RecipeCard extends StatelessWidget {
     ];
     final accent = bannerColor ?? AppTheme.forestGreen;
 
-    final image = RecipeImage(
+    final photo = RecipeImage(
       imageUrl: recipe.imageUrl,
       name: recipe.name,
       height: compact ? double.infinity : _listImageHeight,
       width: double.infinity,
     );
+
+    final image = imageAction == null
+        ? photo
+        : Stack(
+            fit: compact ? StackFit.expand : StackFit.loose,
+            children: [
+              photo,
+              Positioned(top: 2, right: 2, child: imageAction!),
+            ],
+          );
 
     final banner = bannerText == null
         ? null

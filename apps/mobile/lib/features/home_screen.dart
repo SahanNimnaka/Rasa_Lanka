@@ -12,6 +12,7 @@ import '../services/auth_provider.dart';
 import '../services/catalog_service.dart';
 import 'ingredients/ingredient_flow_provider.dart';
 import 'main_navigation.dart';
+import 'recipes/save_recipe_button.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -277,6 +278,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         return RecipeCard(
                           recipe: recipe,
                           compact: true,
+                          imageAction: SaveRecipeButton(
+                            recipeId: recipe.id,
+                            recipeName: recipe.name,
+                            onImage: true,
+                          ),
                           onTap: () => context.push('/recipes/${recipe.id}'),
                         );
                       },

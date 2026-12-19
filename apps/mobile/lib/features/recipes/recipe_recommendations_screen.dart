@@ -9,6 +9,7 @@ import '../../core/widgets.dart';
 import '../../services/pantry_service.dart';
 import '../../services/recommendation_service.dart';
 import '../ingredients/ingredient_flow_provider.dart';
+import 'save_recipe_button.dart';
 
 class RecipeRecommendationsScreen extends ConsumerStatefulWidget {
   final bool fromPantry;
@@ -151,6 +152,11 @@ class _RecipeRecommendationsScreenState
                               : AppTheme.chilliRed;
                           return RecipeCard(
                             recipe: recipe,
+                            imageAction: SaveRecipeButton(
+                              recipeId: recipe.id,
+                              recipeName: recipe.name,
+                              onImage: true,
+                            ),
                             bannerText:
                                 '${recipe.matchPercent}% match (${recipe.matchedCount}/${recipe.ingredientCount})',
                             bannerColor: matchColor,

@@ -10,6 +10,7 @@ import '../../models/category.dart';
 import '../../models/recipe.dart';
 import '../../services/catalog_service.dart';
 import '../main_navigation.dart';
+import 'save_recipe_button.dart';
 
 class RecipeBrowseScreen extends ConsumerStatefulWidget {
   final String? initialCategorySlug;
@@ -288,6 +289,11 @@ class _RecipeBrowseScreenState extends ConsumerState<RecipeBrowseScreen> {
                           final recipe = _recipes[index];
                           return RecipeCard(
                             recipe: recipe,
+                            imageAction: SaveRecipeButton(
+                              recipeId: recipe.id,
+                              recipeName: recipe.name,
+                              onImage: true,
+                            ),
                             onTap: () => context.push('/recipes/${recipe.id}'),
                           );
                         },

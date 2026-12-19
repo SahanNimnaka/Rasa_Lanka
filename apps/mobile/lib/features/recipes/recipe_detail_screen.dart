@@ -10,6 +10,7 @@ import '../../core/widgets.dart';
 import '../../models/recipe.dart';
 import '../../services/catalog_service.dart';
 import '../ingredients/ingredient_flow_provider.dart';
+import 'save_recipe_button.dart';
 
 enum _Tab { ingredients, instructions, video }
 
@@ -100,6 +101,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       appBar: BackAppBar(
         recipe.name,
         actions: [
+          SaveRecipeButton(recipeId: recipe.id, recipeName: recipe.name),
           TextButton(
             onPressed: () => context.push('/recipes/${recipe.id}/cooking'),
             child: const Text('Cook'),
