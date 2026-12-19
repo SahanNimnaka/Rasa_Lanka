@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,7 +9,9 @@ import '../../core/recipe_media_panel.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets.dart';
 import '../../models/recipe.dart';
+import '../../services/auth_provider.dart';
 import '../../services/catalog_service.dart';
+import '../../services/user_recipes_service.dart';
 import '../ingredients/ingredient_flow_provider.dart';
 import 'save_recipe_button.dart';
 
@@ -50,6 +53,12 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         _recipe = recipe;
         _isLoading = false;
       });
+      if (ref.read(authProvider).isLoggedIn) {
+        // Best-effort: failures are swallowed by the service.
+        unawaited(
+          ref.read(userRecipesServiceProvider).recordViewThrottled(recipe.id),
+        );
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() {
