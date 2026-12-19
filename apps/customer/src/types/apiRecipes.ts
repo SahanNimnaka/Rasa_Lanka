@@ -105,6 +105,7 @@ export interface RecipeMediaDto {
   id: number
   media_type: string
   storage_key: string | null
+  url?: string | null
   external_url: string | null
   provider_reference: string | null
   mime_type: string | null

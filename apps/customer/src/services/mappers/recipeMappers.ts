@@ -90,6 +90,8 @@ export interface RecipeMediaViewModel {
   id: string
   mediaType: string
   storageKey: string | null
+  /** Address the API serves the file from; null when it has none. */
+  url: string | null
   externalUrl: string | null
   title: string | null
   description: string | null
@@ -232,6 +234,7 @@ export function mapRecipeMedia(dto: RecipeMediaDto): RecipeMediaViewModel {
     id: String(dto.id),
     mediaType: dto.media_type,
     storageKey: dto.storage_key,
+    url: dto.url || dto.external_url || null,
     externalUrl: dto.external_url,
     title: toNullableString(dto.title),
     description: toNullableString(dto.description),
