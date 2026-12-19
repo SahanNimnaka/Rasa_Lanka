@@ -33,7 +33,7 @@ export function RecipeCard({
   onToggleSaved,
 }: RecipeCardProps) {
   const mediaHeight = compact
-    ? 'h-[88px] md:h-[150px]'
+    ? 'h-[112px] md:h-[160px]'
     : 'h-[130px] md:h-[160px] xl:h-[190px]'
 
   return (
@@ -60,13 +60,14 @@ export function RecipeCard({
           )}
         </div>
         <div className={cn('p-3', compact && 'min-h-[82px]')}>
-          <h3 className="line-clamp-2 font-display text-[0.95rem] leading-snug font-semibold text-dark-text">
+          <h3 className="font-display text-[0.95rem] leading-snug font-semibold text-dark-text">
             <button
               className="text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
               onClick={onSelect}
               type="button"
             >
-              {name}
+              {/* Clamped here: a clamp on the heading ignores its button child. */}
+              <span className="line-clamp-2">{name}</span>
             </button>
           </h3>
           {(duration || meta) && (
@@ -86,7 +87,7 @@ export function RecipeCard({
 
       {onToggleSaved && (
         <SaveRecipeButton
-          className="absolute right-3 top-3 z-10"
+          className="absolute right-2 top-2 z-10"
           isPending={isSavePending}
           isSaved={isSaved}
           onToggle={onToggleSaved}
