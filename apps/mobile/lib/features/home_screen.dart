@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../core/errors.dart';
 import '../core/image_assets.dart';
 import '../core/recipe_card.dart';
+import '../core/skeletons.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets.dart';
 import '../models/category.dart';
@@ -141,7 +142,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               const SizedBox(height: 18),
               _hero(firstName),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
+              _searchField(),
+              const SizedBox(height: 14),
               Row(
                 children: [
                   Expanded(
@@ -171,40 +174,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: _shortcutTile(
-                      icon: Icons.search,
-                      color: AppTheme.terracotta,
-                      label: 'Find Recipes',
-                      onTap: () => context.push('/recipes/browse'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _shortcutTile(
-                      icon: Icons.kitchen_outlined,
-                      color: AppTheme.forestGreen,
-                      label: 'My Pantry',
-                      onTap: () => auth.isLoggedIn
-                          ? context.push('/pantry')
-                          : _requireLoginOr('/pantry'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _shortcutTile(
-                      icon: Icons.person_outline,
-                      color: AppTheme.forestGreen,
-                      label: 'Profile',
-                      onTap: () => auth.isLoggedIn
-                          ? context.push('/profile')
-                          : _requireLoginOr('/profile'),
-                    ),
-                  ),
-                ],
+              const SizedBox(height: 12),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (index, (icon, label, path)) in const [
+                      (Icons.kitchen_outlined, 'My Pantry', '/pantry'),
+                      (
+                        Icons.restaurant_menu,
+                        'Cook from Pantry',
+                        '/recipes/recommendations?source=pantry',
+                      ),
+                      (Icons.history, 'Recently Viewed', '/history'),
+                    ].indexed) ...[
+                      if (index > 0) const SizedBox(width: 10),
+                      Expanded(
+                        child: _shortcutTile(
+                          icon: icon,
+                          label: label,
+                          onTap: () => _requireLoginOr(path),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
               const SizedBox(height: 24),
               const SectionHeading('Browse by Category'),
@@ -231,19 +225,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 onAction: () => context.push('/recipes/browse'),
               ),
               const SizedBox(height: 12),
-              if (_isLoading && _recipes.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 32),
-                  child: LoadingView(message: 'Loading recipes…'),
-                )
-              else if (_errorMessage != null && _recipes.isEmpty) ...[
+              if (_errorMessage != null && _recipes.isEmpty) ...[
                 ErrorBanner(message: _errorMessage!, onRetry: _load),
                 const SizedBox(height: 12),
                 const EmptyState(
                   icon: Icons.restaurant,
                   title: 'Recipes could not be loaded.',
                 ),
-              ] else if (_recipes.isEmpty)
+              ] else if (_recipes.isEmpty && !_isLoading)
                 const EmptyState(
                   icon: Icons.restaurant,
                   title: 'No recipes yet',
@@ -272,8 +261,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           tileWidth,
                         ),
                       ),
-                      itemCount: _recipes.length,
+                      itemCount: _recipes.isEmpty ? 4 : _recipes.length,
                       itemBuilder: (context, index) {
+                        if (_recipes.isEmpty) {
+                          return const RecipeCardSkeleton();
+                        }
                         final recipe = _recipes[index];
                         return RecipeCard(
                           recipe: recipe,
@@ -299,6 +291,43 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
       ),
       bottomNavigationBar: const MainNavigation(currentIndex: 0),
+    );
+  }
+
+  /// Looks like a field, but opens the search screen with the keyboard ready.
+  Widget _searchField() {
+    return Semantics(
+      button: true,
+      label: 'Search recipes',
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+          side: const BorderSide(color: AppTheme.lightBorder),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => context.push('/recipes/browse?focus=search'),
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              children: [
+                Icon(Icons.search, color: AppTheme.terracotta, size: 22),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'What would you like to cook?',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: AppTheme.muted, fontSize: 15),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -408,7 +437,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Widget _shortcutTile({
     required IconData icon,
-    required Color color,
     required String label,
     required VoidCallback onTap,
   }) {
@@ -416,31 +444,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-        child: SizedBox(
-          height: 64,
-          child: Row(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const SizedBox(width: 12),
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
+              Icon(icon, color: AppTheme.forestGreen, size: 22),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12,
                 ),
-                child: Icon(icon, color: color, size: 20),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  label,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
