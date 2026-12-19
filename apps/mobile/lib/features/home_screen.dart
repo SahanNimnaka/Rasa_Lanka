@@ -151,34 +151,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               const SizedBox(height: 14),
               _searchField(),
               const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: _actionCard(
-                      color: AppTheme.terracotta,
-                      icon: Icons.photo_camera_outlined,
-                      title: 'Scan Ingredients',
-                      subtitle:
-                          'Photograph your ingredients, then confirm them',
-                      onTap: () => auth.isLoggedIn
-                          ? _startScan('camera')
-                          : _requireLoginOr('/ingredients/camera'),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: _actionCard(
+                        color: AppTheme.terracotta,
+                        icon: Icons.photo_camera_outlined,
+                        title: 'Scan Ingredients',
+                        subtitle:
+                            'Photograph your ingredients, then confirm them',
+                        onTap: () => auth.isLoggedIn
+                            ? _startScan('camera')
+                            : _requireLoginOr('/ingredients/camera'),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _actionCard(
-                      color: AppTheme.forestGreen,
-                      icon: Icons.image_outlined,
-                      title: 'Upload Image',
-                      subtitle: 'Choose an image from your gallery',
-                      onTap: () => auth.isLoggedIn
-                          ? _startScan('gallery')
-                          : _requireLoginOr('/ingredients/camera'),
-                      tinted: true,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _actionCard(
+                        color: AppTheme.forestGreen,
+                        icon: Icons.image_outlined,
+                        title: 'Upload Image',
+                        subtitle: 'Choose an image from your gallery',
+                        onTap: () => auth.isLoggedIn
+                            ? _startScan('gallery')
+                            : _requireLoginOr('/ingredients/camera'),
+                        tinted: true,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 12),
               IntrinsicHeight(
