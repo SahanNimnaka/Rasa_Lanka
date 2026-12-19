@@ -89,14 +89,15 @@ class _RecipeBrowseScreenState extends ConsumerState<RecipeBrowseScreen> {
   }
 
   Future<void> _loadRecipes({bool reset = false}) async {
+    if (!reset && (!_hasMore || _isLoadingMore)) return;
     final seq = ++_requestSeq;
     final targetPage = reset ? 1 : _page + 1;
-    if (!reset && (!_hasMore || _isLoadingMore)) return;
     setState(() {
       if (reset) {
         _page = 1;
         _hasMore = true;
         _isLoading = true;
+        _isLoadingMore = false;
       } else {
         _isLoadingMore = true;
       }
@@ -115,6 +116,7 @@ class _RecipeBrowseScreenState extends ConsumerState<RecipeBrowseScreen> {
         if (reset) {
           _recipes = results;
           _page = 1;
+          if (_scrollController.hasClients) _scrollController.jumpTo(0);
         } else {
           _recipes = [..._recipes, ...results];
           _page = targetPage;
@@ -148,6 +150,13 @@ class _RecipeBrowseScreenState extends ConsumerState<RecipeBrowseScreen> {
     _loadRecipes(reset: true);
   }
 
+  /// The list loads page by page, so "15+" until the last page is in.
+  String get _countLabel {
+    final count = _recipes.length;
+    if (_hasMore && count > 0) return '$count+ recipes';
+    return count == 1 ? '1 recipe' : '$count recipes';
+  }
+
   String get _heading {
     if (_selectedSlug == null) return 'All recipes';
     for (final category in _categories) {
@@ -160,7 +169,7 @@ class _RecipeBrowseScreenState extends ConsumerState<RecipeBrowseScreen> {
   Widget build(BuildContext context) {
     final hasFilters = _selectedSlug != null || _search.isNotEmpty;
     return Scaffold(
-      appBar: const BackAppBar('Recipes'),
+      appBar: const BackAppBar('Find Recipes'),
       body: SafeArea(
         child: Column(
           children: [
@@ -169,8 +178,6 @@ class _RecipeBrowseScreenState extends ConsumerState<RecipeBrowseScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Search and Filters', style: AppTheme.displayStyle(24)),
-                  const SizedBox(height: 14),
                   TextField(
                     controller: _searchController,
                     autofocus: widget.focusSearch,
@@ -230,7 +237,7 @@ class _RecipeBrowseScreenState extends ConsumerState<RecipeBrowseScreen> {
                         ),
                       ),
                       Text(
-                        '${_recipes.length} found',
+                        _countLabel,
                         style: const TextStyle(
                           color: AppTheme.muted,
                           fontSize: 13,
@@ -254,6 +261,15 @@ class _RecipeBrowseScreenState extends ConsumerState<RecipeBrowseScreen> {
                   onRetry: () => _loadRecipes(reset: true),
                 ),
               ),
+            // Earlier results stay on screen while a new search runs.
+            SizedBox(
+              height: 3,
+              child: _isLoading && _recipes.isNotEmpty
+                  ? const LinearProgressIndicator(
+                      semanticsLabel: 'Updating recipes',
+                    )
+                  : null,
+            ),
             Expanded(
               child: _isLoading && _recipes.isEmpty
                   ? const LoadingView(message: 'Loading recipes…')
@@ -276,6 +292,8 @@ class _RecipeBrowseScreenState extends ConsumerState<RecipeBrowseScreen> {
                       onRefresh: () => _loadRecipes(reset: true),
                       child: ListView.separated(
                         controller: _scrollController,
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
                         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
                         itemCount: _recipes.length + (_isLoadingMore ? 1 : 0),
                         separatorBuilder: (_, _) => const SizedBox(height: 16),
