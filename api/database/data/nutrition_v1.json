@@ -1,0 +1,2593 @@
+{
+ "workbook": "data/recipes/RasaLanka_Curry_Nutrition_Research_v1.xlsx",
+ "note": "Nutrition values come from the research workbook (IFCT 2017 and USDA SR28). They are calculated estimates, not laboratory results, and have not been reviewed by a nutritionist. Ingredient values are per 100 g, recipe values are per serving. The ingredient descriptions are not from the workbook.",
+ "recipe_source": "Calculated from the recipe ingredients (IFCT 2017, USDA SR28)",
+ "foods": {
+  "brinjal": {
+   "name": "Brinjal, raw",
+   "source": "IFCT 2017 (D031)",
+   "notes": "Brinjal, all varieties (raw).",
+   "energy_kcal": 30.76,
+   "protein_g": 1.48,
+   "fat_g": 0.32,
+   "saturated_fat_g": 0.07,
+   "carbohydrate_g": 3.52,
+   "fibre_g": 3.98,
+   "sodium_mg": 3.55,
+   "potassium_mg": 247,
+   "calcium_mg": 16.59,
+   "iron_mg": 0.37,
+   "vitamin_c_mg": 2.09,
+   "vitamin_a_ug": 12.17
+  },
+  "jackfruit_unripe": {
+   "name": "Unripe jackfruit, raw",
+   "source": "IFCT 2017 (D051)",
+   "notes": "IFCT \"Jack fruit, raw\" is the unripe (vegetable) stage, matching polos/kos. USDA 09144 is ripe fruit and was not used.",
+   "energy_kcal": 39.98,
+   "protein_g": 1.98,
+   "fat_g": 0.35,
+   "saturated_fat_g": 0.05,
+   "carbohydrate_g": 3.48,
+   "fibre_g": 7.69,
+   "sodium_mg": 3.53,
+   "potassium_mg": 327,
+   "calcium_mg": 45.74,
+   "iron_mg": 0.31,
+   "vitamin_c_mg": 17.51,
+   "vitamin_a_ug": 0
+  },
+  "lentil_red": {
+   "name": "Red lentils (dhal), dry",
+   "source": "IFCT 2017 (B013)",
+   "notes": "IFCT \"Lentil, dal\" (dehusked split lentil, masoor), dry weight.",
+   "energy_kcal": 338.95,
+   "protein_g": 24.35,
+   "fat_g": 0.75,
+   "saturated_fat_g": 0.09,
+   "carbohydrate_g": 52.53,
+   "fibre_g": 10.43,
+   "sodium_mg": 10.27,
+   "potassium_mg": 786,
+   "calcium_mg": 44.32,
+   "iron_mg": 7.06,
+   "vitamin_c_mg": 0,
+   "vitamin_a_ug": 0.53
+  },
+  "pumpkin": {
+   "name": "Pumpkin, raw",
+   "source": "IFCT 2017 (D066)",
+   "notes": "Pumpkin, orange, round (raw).",
+   "energy_kcal": 25.98,
+   "protein_g": 0.84,
+   "fat_g": 0.16,
+   "saturated_fat_g": 0.04,
+   "carbohydrate_g": 4,
+   "fibre_g": 2.56,
+   "sodium_mg": 8.81,
+   "potassium_mg": 253,
+   "calcium_mg": 23.06,
+   "iron_mg": 0.36,
+   "vitamin_c_mg": 8.04,
+   "vitamin_a_ug": 12.42
+  },
+  "potato": {
+   "name": "Potato, raw",
+   "source": "IFCT 2017 (F006)",
+   "notes": "Potato, brown skin, big (raw).",
+   "energy_kcal": 72.06,
+   "protein_g": 1.54,
+   "fat_g": 0.23,
+   "saturated_fat_g": 0.04,
+   "carbohydrate_g": 14.89,
+   "fibre_g": 1.71,
+   "sodium_mg": 4.11,
+   "potassium_mg": 541,
+   "calcium_mg": 9.52,
+   "iron_mg": 0.57,
+   "vitamin_c_mg": 23.15,
+   "vitamin_a_ug": 0
+  },
+  "chicken_whole": {
+   "name": "Chicken with skin, raw",
+   "source": "USDA SR28 (05006)",
+   "notes": "Meat and skin, raw. Applied to edible (bone-free) weight.",
+   "energy_kcal": 215,
+   "protein_g": 18.6,
+   "fat_g": 15.06,
+   "saturated_fat_g": 4.31,
+   "carbohydrate_g": 0,
+   "fibre_g": 0,
+   "sodium_mg": 70,
+   "potassium_mg": 189,
+   "calcium_mg": 11,
+   "iron_mg": 0.9,
+   "vitamin_c_mg": 1.6,
+   "vitamin_a_ug": 41
+  },
+  "chicken_leg": {
+   "name": "Chicken leg with skin, raw",
+   "source": "USDA SR28 (05075)",
+   "notes": "Leg (drumstick+thigh) meat and skin, raw. USDA refuse 27% bone.",
+   "energy_kcal": 214,
+   "protein_g": 16.37,
+   "fat_g": 15.95,
+   "saturated_fat_g": 4.37,
+   "carbohydrate_g": 0.17,
+   "fibre_g": 0,
+   "sodium_mg": 84,
+   "potassium_mg": 203,
+   "calcium_mg": 9,
+   "iron_mg": 0.69,
+   "vitamin_c_mg": 0.2,
+   "vitamin_a_ug": 28
+  },
+  "chicken_thigh_meat": {
+   "name": "Chicken thigh without skin, raw",
+   "source": "USDA SR28 (05096)",
+   "notes": "Thigh meat only (skinless), raw.",
+   "energy_kcal": 121,
+   "protein_g": 19.66,
+   "fat_g": 4.12,
+   "saturated_fat_g": 1.1,
+   "carbohydrate_g": 0,
+   "fibre_g": 0,
+   "sodium_mg": 95,
+   "potassium_mg": 242,
+   "calcium_mg": 7,
+   "iron_mg": 0.81,
+   "vitamin_c_mg": 0,
+   "vitamin_a_ug": 7
+  },
+  "onion": {
+   "name": "Big onion, raw",
+   "source": "IFCT 2017 (G017)",
+   "notes": "Onion, big (raw).",
+   "energy_kcal": 51.74,
+   "protein_g": 1.5,
+   "fat_g": 0.24,
+   "saturated_fat_g": 0.06,
+   "carbohydrate_g": 9.56,
+   "fibre_g": 2.45,
+   "sodium_mg": 5.5,
+   "potassium_mg": 171,
+   "calcium_mg": 21.03,
+   "iron_mg": 0.43,
+   "vitamin_c_mg": 6.69,
+   "vitamin_a_ug": 0.09
+  },
+  "shallot": {
+   "name": "Small red onion, raw",
+   "source": "IFCT 2017 (G018)",
+   "notes": "Onion, small (Sri Lankan red onion / shallot), raw.",
+   "energy_kcal": 58.08,
+   "protein_g": 1.82,
+   "fat_g": 0.16,
+   "saturated_fat_g": 0.04,
+   "carbohydrate_g": 11.58,
+   "fibre_g": 1.16,
+   "sodium_mg": 4.06,
+   "potassium_mg": 160,
+   "calcium_mg": 19.92,
+   "iron_mg": 0.53,
+   "vitamin_c_mg": 10.96,
+   "vitamin_a_ug": 0.09
+  },
+  "garlic": {
+   "name": "Garlic, raw",
+   "source": "IFCT 2017 (G011)",
+   "notes": "Garlic, big cloves (raw).",
+   "energy_kcal": 128.62,
+   "protein_g": 6.92,
+   "fat_g": 0.16,
+   "saturated_fat_g": 0.03,
+   "carbohydrate_g": 21.93,
+   "fibre_g": 5.22,
+   "sodium_mg": 9.42,
+   "potassium_mg": 430,
+   "calcium_mg": 20.08,
+   "iron_mg": 1.05,
+   "vitamin_c_mg": 12.62,
+   "vitamin_a_ug": 0
+  },
+  "ginger": {
+   "name": "Ginger, fresh",
+   "source": "IFCT 2017 (G014)",
+   "notes": "Ginger, fresh.",
+   "energy_kcal": 63.23,
+   "protein_g": 2.22,
+   "fat_g": 0.85,
+   "saturated_fat_g": 0.23,
+   "carbohydrate_g": 8.97,
+   "fibre_g": 5.36,
+   "sodium_mg": 10.03,
+   "potassium_mg": 407,
+   "calcium_mg": 18.88,
+   "iron_mg": 1.9,
+   "vitamin_c_mg": 5.43,
+   "vitamin_a_ug": 7.4
+  },
+  "tomato": {
+   "name": "Tomato, raw",
+   "source": "IFCT 2017 (D076)",
+   "notes": "Tomato, ripe, local (raw).",
+   "energy_kcal": 22.21,
+   "protein_g": 0.9,
+   "fat_g": 0.47,
+   "saturated_fat_g": 0.08,
+   "carbohydrate_g": 2.71,
+   "fibre_g": 1.77,
+   "sodium_mg": 9.73,
+   "potassium_mg": 204,
+   "calcium_mg": 10.17,
+   "iron_mg": 0.3,
+   "vitamin_c_mg": 27.47,
+   "vitamin_a_ug": 75.42
+  },
+  "green_chilli": {
+   "name": "Green chilli, raw",
+   "source": "IFCT 2017 (G008)",
+   "notes": "Chillies, green, all varieties.",
+   "energy_kcal": 48.89,
+   "protein_g": 2.36,
+   "fat_g": 0.72,
+   "saturated_fat_g": 0.13,
+   "carbohydrate_g": 5.86,
+   "fibre_g": 4.77,
+   "sodium_mg": 2.5,
+   "potassium_mg": 341,
+   "calcium_mg": 18.45,
+   "iron_mg": 1.2,
+   "vitamin_c_mg": 94.07,
+   "vitamin_a_ug": 10.42
+  },
+  "dried_chilli": {
+   "name": "Dried red chilli",
+   "source": "IFCT 2017 (G022)",
+   "notes": "Chillies, red (dry).",
+   "energy_kcal": 287.42,
+   "protein_g": 12.69,
+   "fat_g": 6.4,
+   "saturated_fat_g": 1.14,
+   "carbohydrate_g": 29.46,
+   "fibre_g": 31.15,
+   "sodium_mg": 19.45,
+   "potassium_mg": 2245,
+   "calcium_mg": 99.83,
+   "iron_mg": 6.23,
+   "vitamin_c_mg": 0,
+   "vitamin_a_ug": 128.5
+  },
+  "curry_leaves": {
+   "name": "Curry leaves, fresh",
+   "source": "IFCT 2017 (G010)",
+   "notes": "Curry leaves (Murraya koenigii).",
+   "energy_kcal": 89.99,
+   "protein_g": 7.41,
+   "fat_g": 1.06,
+   "saturated_fat_g": 0.27,
+   "carbohydrate_g": 4.51,
+   "fibre_g": 16.83,
+   "sodium_mg": 18.66,
+   "potassium_mg": 584,
+   "calcium_mg": 659,
+   "iron_mg": 8.67,
+   "vitamin_c_mg": 6.04,
+   "vitamin_a_ug": 638.58
+  },
+  "banana_pepper": {
+   "name": "Banana pepper, raw",
+   "source": "USDA SR28 (11976)",
+   "notes": "Pepper, banana, raw.",
+   "energy_kcal": 27,
+   "protein_g": 1.66,
+   "fat_g": 0.45,
+   "saturated_fat_g": 0.05,
+   "carbohydrate_g": 1.95,
+   "fibre_g": 3.4,
+   "sodium_mg": 13,
+   "potassium_mg": 256,
+   "calcium_mg": 14,
+   "iron_mg": 0.46,
+   "vitamin_c_mg": 82.7,
+   "vitamin_a_ug": 17
+  },
+  "cucumber": {
+   "name": "Cucumber with peel, raw",
+   "source": "USDA SR28 (11205)",
+   "notes": "Cucumber with peel, raw.",
+   "energy_kcal": 15,
+   "protein_g": 0.65,
+   "fat_g": 0.11,
+   "saturated_fat_g": 0.04,
+   "carbohydrate_g": 3.13,
+   "fibre_g": 0.5,
+   "sodium_mg": 2,
+   "potassium_mg": 147,
+   "calcium_mg": 16,
+   "iron_mg": 0.28,
+   "vitamin_c_mg": 2.8,
+   "vitamin_a_ug": 5
+  },
+  "red_chilli_fresh": {
+   "name": "Red chilli, raw",
+   "source": "USDA SR28 (11819)",
+   "notes": "Peppers, hot chili, red, raw.",
+   "energy_kcal": 40,
+   "protein_g": 1.87,
+   "fat_g": 0.44,
+   "saturated_fat_g": 0.04,
+   "carbohydrate_g": 7.31,
+   "fibre_g": 1.5,
+   "sodium_mg": 9,
+   "potassium_mg": 322,
+   "calcium_mg": 14,
+   "iron_mg": 1.03,
+   "vitamin_c_mg": 143.7,
+   "vitamin_a_ug": 48
+  },
+  "coconut_fresh": {
+   "name": "Coconut kernel, fresh",
+   "source": "IFCT 2017 (H007)",
+   "notes": "Coconut kernel, fresh (scraped/grated coconut).",
+   "energy_kcal": 427.06,
+   "protein_g": 3.84,
+   "fat_g": 41.38,
+   "saturated_fat_g": 28.05,
+   "carbohydrate_g": 6.3,
+   "fibre_g": 10.42,
+   "sodium_mg": 8.12,
+   "potassium_mg": 246,
+   "calcium_mg": 8,
+   "iron_mg": 1.3,
+   "vitamin_c_mg": 0.8,
+   "vitamin_a_ug": 0.22
+  },
+  "coconut_desiccated": {
+   "name": "Desiccated coconut, unsweetened",
+   "source": "USDA SR28 (12108)",
+   "notes": "Coconut meat, dried (desiccated), not sweetened.",
+   "energy_kcal": 660,
+   "protein_g": 6.88,
+   "fat_g": 64.53,
+   "saturated_fat_g": 57.22,
+   "carbohydrate_g": 7.35,
+   "fibre_g": 16.3,
+   "sodium_mg": 37,
+   "potassium_mg": 543,
+   "calcium_mg": 26,
+   "iron_mg": 3.32,
+   "vitamin_c_mg": 1.5,
+   "vitamin_a_ug": 0
+  },
+  "coconut_milk_raw": {
+   "name": "Thick coconut milk",
+   "source": "USDA SR28 (12117)",
+   "notes": "Coconut milk, raw (liquid expressed from grated meat and water). Used for \"thick\"/first-extract milk.",
+   "energy_kcal": 230,
+   "protein_g": 2.29,
+   "fat_g": 23.84,
+   "saturated_fat_g": 21.14,
+   "carbohydrate_g": 3.34,
+   "fibre_g": 2.2,
+   "sodium_mg": 15,
+   "potassium_mg": 263,
+   "calcium_mg": 16,
+   "iron_mg": 1.64,
+   "vitamin_c_mg": 2.8,
+   "vitamin_a_ug": 0
+  },
+  "coconut_milk_canned": {
+   "name": "Coconut milk, canned",
+   "source": "USDA SR28 (12118)",
+   "notes": "Coconut milk, canned. Used for canned, full-fat and unspecified \"coconut milk\".",
+   "energy_kcal": 197,
+   "protein_g": 2.02,
+   "fat_g": 21.33,
+   "saturated_fat_g": 18.92,
+   "carbohydrate_g": 2.81,
+   "fibre_g": 0,
+   "sodium_mg": 13,
+   "potassium_mg": 220,
+   "calcium_mg": 18,
+   "iron_mg": 3.3,
+   "vitamin_c_mg": 1,
+   "vitamin_a_ug": 0
+  },
+  "coconut_cream": {
+   "name": "Coconut cream",
+   "source": "USDA SR28 (12115)",
+   "notes": "Coconut cream, raw (liquid expressed from grated meat).",
+   "energy_kcal": 330,
+   "protein_g": 3.63,
+   "fat_g": 34.68,
+   "saturated_fat_g": 30.75,
+   "carbohydrate_g": 4.45,
+   "fibre_g": 2.2,
+   "sodium_mg": 4,
+   "potassium_mg": 325,
+   "calcium_mg": 11,
+   "iron_mg": 2.28,
+   "vitamin_c_mg": 2.8,
+   "vitamin_a_ug": 0
+  },
+  "coconut_milk_thin": {
+   "name": "Thin coconut milk",
+   "source": "Estimate: USDA 12117 ÷ 3",
+   "notes": "Modelled as one third of USDA 12117 (raw coconut milk). Nadeeshani et al. (2015) found lipid and protein of the second extract equal a ~3-fold dilution of the first extract.",
+   "energy_kcal": 76.67,
+   "protein_g": 0.76,
+   "fat_g": 7.95,
+   "saturated_fat_g": 7.05,
+   "carbohydrate_g": 1.11,
+   "fibre_g": 0.73,
+   "sodium_mg": 5,
+   "potassium_mg": 87.67,
+   "calcium_mg": 5.33,
+   "iron_mg": 0.55,
+   "vitamin_c_mg": 0.93,
+   "vitamin_a_ug": 0
+  },
+  "oil_coconut": {
+   "name": "Coconut oil",
+   "source": "USDA SR28 (04047)",
+   "notes": "Coconut oil. (IFCT T001 energy field is blank in the open data, so USDA used.)",
+   "energy_kcal": 892,
+   "protein_g": 0,
+   "fat_g": 99.06,
+   "saturated_fat_g": 82.48,
+   "carbohydrate_g": 0,
+   "fibre_g": 0,
+   "sodium_mg": 0,
+   "potassium_mg": 0,
+   "calcium_mg": 1,
+   "iron_mg": 0.05,
+   "vitamin_c_mg": 0,
+   "vitamin_a_ug": 0
+  },
+  "oil_veg": {
+   "name": "Soybean (vegetable) oil",
+   "source": "USDA SR28 (04044)",
+   "notes": "Soybean oil, used for unspecified \"oil\"/\"vegetable oil\"/\"cooking oil\".",
+   "energy_kcal": 884,
+   "protein_g": 0,
+   "fat_g": 100,
+   "saturated_fat_g": 15.65,
+   "carbohydrate_g": 0,
+   "fibre_g": 0,
+   "sodium_mg": 0,
+   "potassium_mg": 0,
+   "calcium_mg": 0,
+   "iron_mg": 0.05,
+   "vitamin_c_mg": 0,
+   "vitamin_a_ug": 0
+  },
+  "oil_olive": {
+   "name": "Olive oil",
+   "source": "USDA SR28 (04053)",
+   "notes": "Olive oil.",
+   "energy_kcal": 884,
+   "protein_g": 0,
+   "fat_g": 100,
+   "saturated_fat_g": 13.81,
+   "carbohydrate_g": 0,
+   "fibre_g": 0,
+   "sodium_mg": 2,
+   "potassium_mg": 1,
+   "calcium_mg": 1,
+   "iron_mg": 0.56,
+   "vitamin_c_mg": 0,
+   "vitamin_a_ug": 0
+  },
+  "oil_canola": {
+   "name": "Rapeseed (canola) oil",
+   "source": "USDA SR28 (04582)",
+   "notes": "Canola (rapeseed) oil.",
+   "energy_kcal": 884,
+   "protein_g": 0,
+   "fat_g": 100,
+   "saturated_fat_g": 7.37,
+   "carbohydrate_g": 0,
+   "fibre_g": 0,
+   "sodium_mg": 0,
+   "potassium_mg": 0,
+   "calcium_mg": 0,
+   "iron_mg": 0,
+   "vitamin_c_mg": 0,
+   "vitamin_a_ug": 0
+  },
+  "curry_powder": {
+   "name": "Curry powder",
+   "source": "USDA SR28 (02015)",
+   "notes": "Curry powder. Proxy for all Sri Lankan curry powders (roasted and unroasted); no Sri Lankan curry-powder composition is published.",
+   "energy_kcal": 325,
+   "protein_g": 14.29,
+   "fat_g": 14.01,
+   "saturated_fat_g": 1.65,
+   "carbohydrate_g": 2.63,
+   "fibre_g": 53.2,
+   "sodium_mg": 52,
+   "potassium_mg": 1170,
+   "calcium_mg": 525,
+   "iron_mg": 19.1,
+   "vitamin_c_mg": 0.7,
+   "vitamin_a_ug": 1
+  },
+  "chilli_powder": {
+   "name": "Ground red chilli",
+   "source": "USDA SR28 (02031)",
+   "notes": "Pepper, red or cayenne (pure ground chilli). USDA 02009 \"chili powder\" is a US blend with salt and was deliberately not used.",
+   "energy_kcal": 318,
+   "protein_g": 12.01,
+   "fat_g": 17.27,
+   "saturated_fat_g": 3.26,
+   "carbohydrate_g": 29.43,
+   "fibre_g": 27.2,
+   "sodium_mg": 30,
+   "potassium_mg": 2014,
+   "calcium_mg": 148,
+   "iron_mg": 7.8,
+   "vitamin_c_mg": 76.4,
+   "vitamin_a_ug": 2081
+  },
+  "paprika": {
+   "name": "Paprika",
+   "source": "USDA SR28 (02028)",
+   "notes": "Paprika.",
+   "energy_kcal": 282,
+   "protein_g": 14.14,
+   "fat_g": 12.89,
+   "saturated_fat_g": 2.14,
+   "carbohydrate_g": 19.09,
+   "fibre_g": 34.9,
+   "sodium_mg": 68,
+   "potassium_mg": 2280,
+   "calcium_mg": 229,
+   "iron_mg": 21.14,
+   "vitamin_c_mg": 0.9,
+   "vitamin_a_ug": 2463
+  },
+  "cinnamon": {
+   "name": "Cinnamon, ground",
+   "source": "USDA SR28 (02010)",
+   "notes": "Cinnamon, ground. Used for quills/sticks.",
+   "energy_kcal": 247,
+   "protein_g": 3.99,
+   "fat_g": 1.24,
+   "saturated_fat_g": 0.35,
+   "carbohydrate_g": 27.49,
+   "fibre_g": 53.1,
+   "sodium_mg": 10,
+   "potassium_mg": 431,
+   "calcium_mg": 1002,
+   "iron_mg": 8.32,
+   "vitamin_c_mg": 3.8,
+   "vitamin_a_ug": 15
+  },
+  "fennel": {
+   "name": "Fennel seed",
+   "source": "USDA SR28 (02018)",
+   "notes": "Fennel seed.",
+   "energy_kcal": 345,
+   "protein_g": 15.8,
+   "fat_g": 14.87,
+   "saturated_fat_g": 0.48,
+   "carbohydrate_g": 12.49,
+   "fibre_g": 39.8,
+   "sodium_mg": 88,
+   "potassium_mg": 1694,
+   "calcium_mg": 1196,
+   "iron_mg": 18.54,
+   "vitamin_c_mg": 21,
+   "vitamin_a_ug": 7
+  },
+  "mustard_powder": {
+   "name": "Mustard seed, ground",
+   "source": "USDA SR28 (02024)",
+   "notes": "Mustard seed, ground.",
+   "energy_kcal": 508,
+   "protein_g": 26.08,
+   "fat_g": 36.24,
+   "saturated_fat_g": 1.99,
+   "carbohydrate_g": 15.89,
+   "fibre_g": 12.2,
+   "sodium_mg": 13,
+   "potassium_mg": 738,
+   "calcium_mg": 266,
+   "iron_mg": 9.21,
+   "vitamin_c_mg": 7.1,
+   "vitamin_a_ug": 2
+  },
+  "mustard_prepared": {
+   "name": "Prepared mustard",
+   "source": "USDA SR28 (02046)",
+   "notes": "Mustard, prepared (used for \"seeded mustard\").",
+   "energy_kcal": 60,
+   "protein_g": 3.74,
+   "fat_g": 3.34,
+   "saturated_fat_g": 0.21,
+   "carbohydrate_g": 1.83,
+   "fibre_g": 4,
+   "sodium_mg": 1104,
+   "potassium_mg": 152,
+   "calcium_mg": 63,
+   "iron_mg": 1.61,
+   "vitamin_c_mg": 0.3,
+   "vitamin_a_ug": 5
+  },
+  "mustard_seed": {
+   "name": "Mustard seeds",
+   "source": "IFCT 2017 (H013)",
+   "notes": "Mustard seeds.",
+   "energy_kcal": 529.9,
+   "protein_g": 19.51,
+   "fat_g": 40.19,
+   "saturated_fat_g": 2.11,
+   "carbohydrate_g": 16.8,
+   "fibre_g": 14.1,
+   "sodium_mg": 3.97,
+   "potassium_mg": 694,
+   "calcium_mg": 402,
+   "iron_mg": 13.49,
+   "vitamin_c_mg": 0,
+   "vitamin_a_ug": 3.06
+  },
+  "coriander_seed": {
+   "name": "Coriander seeds",
+   "source": "IFCT 2017 (G024)",
+   "notes": "Coriander seeds.",
+   "energy_kcal": 336.22,
+   "protein_g": 10.66,
+   "fat_g": 17.47,
+   "saturated_fat_g": 0.95,
+   "carbohydrate_g": 12.98,
+   "fibre_g": 44.81,
+   "sodium_mg": 34.41,
+   "potassium_mg": 1473,
+   "calcium_mg": 718,
+   "iron_mg": 17.64,
+   "vitamin_c_mg": 0,
+   "vitamin_a_ug": 10.17
+  },
+  "cumin": {
+   "name": "Cumin seeds",
+   "source": "IFCT 2017 (G025)",
+   "notes": "Cumin seeds.",
+   "energy_kcal": 353.61,
+   "protein_g": 13.91,
+   "fat_g": 16.64,
+   "saturated_fat_g": 0.62,
+   "carbohydrate_g": 22.62,
+   "fibre_g": 30.35,
+   "sodium_mg": 125,
+   "potassium_mg": 1886,
+   "calcium_mg": 878,
+   "iron_mg": 20.58,
+   "vitamin_c_mg": 0,
+   "vitamin_a_ug": 7.43
+  },
+  "fenugreek": {
+   "name": "Fenugreek seeds",
+   "source": "IFCT 2017 (G026)",
+   "notes": "Fenugreek seeds.",
+   "energy_kcal": 287.69,
+   "protein_g": 25.41,
+   "fat_g": 5.72,
+   "saturated_fat_g": 0.77,
+   "carbohydrate_g": 10.57,
+   "fibre_g": 47.55,
+   "sodium_mg": 40.2,
+   "potassium_mg": 891,
+   "calcium_mg": 135,
+   "iron_mg": 8.47,
+   "vitamin_c_mg": 0,
+   "vitamin_a_ug": 11.83
+  },
+  "cardamom": {
+   "name": "Green cardamom",
+   "source": "IFCT 2017 (G020)",
+   "notes": "Cardamom, green.",
+   "energy_kcal": 294.13,
+   "protein_g": 8.1,
+   "fat_g": 2.6,
+   "saturated_fat_g": 0.62,
+   "carbohydrate_g": 47.76,
+   "fibre_g": 23.1,
+   "sodium_mg": 15.51,
+   "potassium_mg": 1262,
+   "calcium_mg": 378,
+   "iron_mg": 8.33,
+   "vitamin_c_mg": 0,
+   "vitamin_a_ug": 1.83
+  },
+  "cloves": {
+   "name": "Cloves",
+   "source": "IFCT 2017 (G023)",
+   "notes": "Cloves.",
+   "energy_kcal": 240.29,
+   "protein_g": 5.86,
+   "fat_g": 8.41,
+   "saturated_fat_g": 2.68,
+   "carbohydrate_g": 18.73,
+   "fibre_g": 34.52,
+   "sodium_mg": 183,
+   "potassium_mg": 1434,
+   "calcium_mg": 567,
+   "iron_mg": 9.41,
+   "vitamin_c_mg": 0,
+   "vitamin_a_ug": 6.13
+  },
+  "black_pepper": {
+   "name": "Black pepper",
+   "source": "IFCT 2017 (G031)",
+   "notes": "Pepper, black.",
+   "energy_kcal": 275.92,
+   "protein_g": 10.12,
+   "fat_g": 2.74,
+   "saturated_fat_g": 0.65,
+   "carbohydrate_g": 36.22,
+   "fibre_g": 33.16,
+   "sodium_mg": 24.08,
+   "potassium_mg": 1487,
+   "calcium_mg": 405,
+   "iron_mg": 11.91,
+   "vitamin_c_mg": 0,
+   "vitamin_a_ug": 63.92
+  },
+  "turmeric": {
+   "name": "Turmeric powder",
+   "source": "IFCT 2017 (G033)",
+   "notes": "Turmeric powder.",
+   "energy_kcal": 316.47,
+   "protein_g": 7.66,
+   "fat_g": 5.03,
+   "saturated_fat_g": 1.63,
+   "carbohydrate_g": 49.22,
+   "fibre_g": 21.38,
+   "sodium_mg": 24.41,
+   "potassium_mg": 2374,
+   "calcium_mg": 122,
+   "iron_mg": 46.08,
+   "vitamin_c_mg": 0,
+   "vitamin_a_ug": 4.6
+  },
+  "tamarind": {
+   "name": "Tamarind pulp",
+   "source": "IFCT 2017 (E064)",
+   "notes": "Tamarind pulp (used for tamarind and tamarind paste).",
+   "energy_kcal": 296.99,
+   "protein_g": 2.92,
+   "fat_g": 0.15,
+   "saturated_fat_g": 0.03,
+   "carbohydrate_g": 67.35,
+   "fibre_g": 5.31,
+   "sodium_mg": 24.92,
+   "potassium_mg": 836,
+   "calcium_mg": 149,
+   "iron_mg": 9.16,
+   "vitamin_c_mg": 3.62,
+   "vitamin_a_ug": 0.13
+  },
+  "tamarind_juice": {
+   "name": "Tamarind juice (pulp soaked in water)",
+   "source": "Estimate: IFCT E064 × 0.25",
+   "notes": "Assumed 1 part pulp to 3 parts water (25% pulp). Estimate.",
+   "energy_kcal": 74.25,
+   "protein_g": 0.73,
+   "fat_g": 0.04,
+   "saturated_fat_g": 0.01,
+   "carbohydrate_g": 16.84,
+   "fibre_g": 1.33,
+   "sodium_mg": 6.23,
+   "potassium_mg": 209,
+   "calcium_mg": 37.25,
+   "iron_mg": 2.29,
+   "vitamin_c_mg": 0.91,
+   "vitamin_a_ug": 0.03
+  },
+  "lemon_juice": {
+   "name": "Lemon juice",
+   "source": "USDA SR28 (09152)",
+   "notes": "Lemon juice, raw. (IFCT E033 lists 0 g carbohydrate, so USDA used.)",
+   "energy_kcal": 22,
+   "protein_g": 0.35,
+   "fat_g": 0.24,
+   "saturated_fat_g": 0.04,
+   "carbohydrate_g": 6.6,
+   "fibre_g": 0.3,
+   "sodium_mg": 1,
+   "potassium_mg": 103,
+   "calcium_mg": 6,
+   "iron_mg": 0.08,
+   "vitamin_c_mg": 38.7,
+   "vitamin_a_ug": 0
+  },
+  "lime_juice": {
+   "name": "Lime juice",
+   "source": "USDA SR28 (09160)",
+   "notes": "Lime juice, raw.",
+   "energy_kcal": 25,
+   "protein_g": 0.42,
+   "fat_g": 0.07,
+   "saturated_fat_g": 0.01,
+   "carbohydrate_g": 8.02,
+   "fibre_g": 0.4,
+   "sodium_mg": 2,
+   "potassium_mg": 117,
+   "calcium_mg": 14,
+   "iron_mg": 0.09,
+   "vitamin_c_mg": 30,
+   "vitamin_a_ug": 2
+  },
+  "vinegar": {
+   "name": "Vinegar",
+   "source": "USDA SR28 (02053)",
+   "notes": "Vinegar, distilled. Proxy for coconut, white and rice-wine vinegar.",
+   "energy_kcal": 18,
+   "protein_g": 0,
+   "fat_g": 0,
+   "saturated_fat_g": 0,
+   "carbohydrate_g": 0.04,
+   "fibre_g": 0,
+   "sodium_mg": 2,
+   "potassium_mg": 2,
+   "calcium_mg": 6,
+   "iron_mg": 0.03,
+   "vitamin_c_mg": 0,
+   "vitamin_a_ug": 0
+  },
+  "sugar": {
+   "name": "Sugar, white",
+   "source": "USDA SR28 (19335)",
+   "notes": "Sugar, granulated.",
+   "energy_kcal": 387,
+   "protein_g": 0,
+   "fat_g": 0,
+   "saturated_fat_g": 0,
+   "carbohydrate_g": 99.98,
+   "fibre_g": 0,
+   "sodium_mg": 1,
+   "potassium_mg": 2,
+   "calcium_mg": 1,
+   "iron_mg": 0.05,
+   "vitamin_c_mg": 0,
+   "vitamin_a_ug": 0
+  },
+  "sugar_brown": {
+   "name": "Brown sugar",
+   "source": "USDA SR28 (19334)",
+   "notes": "Sugar, brown. Proxy for unrefined sugar.",
+   "energy_kcal": 380,
+   "protein_g": 0.12,
+   "fat_g": 0,
+   "saturated_fat_g": 0,
+   "carbohydrate_g": 98.09,
+   "fibre_g": 0,
+   "sodium_mg": 28,
+   "potassium_mg": 133,
+   "calcium_mg": 83,
+   "iron_mg": 0.71,
+   "vitamin_c_mg": 0,
+   "vitamin_a_ug": 0
+  },
+  "salt": {
+   "name": "Table salt",
+   "source": "USDA SR28 (02047)",
+   "notes": "Salt, table (38,758 mg sodium/100 g). Used for sea salt too.",
+   "energy_kcal": 0,
+   "protein_g": 0,
+   "fat_g": 0,
+   "saturated_fat_g": 0,
+   "carbohydrate_g": 0,
+   "fibre_g": 0,
+   "sodium_mg": 38758,
+   "potassium_mg": 8,
+   "calcium_mg": 24,
+   "iron_mg": 0.33,
+   "vitamin_c_mg": 0,
+   "vitamin_a_ug": 0
+  },
+  "soy_sauce": {
+   "name": "Soy sauce",
+   "source": "USDA SR28 (16123)",
+   "notes": "Soy sauce (shoyu).",
+   "energy_kcal": 53,
+   "protein_g": 8.14,
+   "fat_g": 0.57,
+   "saturated_fat_g": 0.07,
+   "carbohydrate_g": 4.13,
+   "fibre_g": 0.8,
+   "sodium_mg": 5493,
+   "potassium_mg": 435,
+   "calcium_mg": 33,
+   "iron_mg": 1.45,
+   "vitamin_c_mg": 0,
+   "vitamin_a_ug": 0
+  },
+  "oyster_sauce": {
+   "name": "Oyster sauce",
+   "source": "USDA SR28 (06176)",
+   "notes": "Oyster sauce, ready-to-serve.",
+   "energy_kcal": 51,
+   "protein_g": 1.35,
+   "fat_g": 0.25,
+   "saturated_fat_g": 0.04,
+   "carbohydrate_g": 10.62,
+   "fibre_g": 0.3,
+   "sodium_mg": 2733,
+   "potassium_mg": 54,
+   "calcium_mg": 32,
+   "iron_mg": 0.18,
+   "vitamin_c_mg": 0.1,
+   "vitamin_a_ug": 0
+  },
+  "ketchup": {
+   "name": "Tomato ketchup",
+   "source": "USDA SR28 (11935)",
+   "notes": "Catsup (tomato ketchup). Used for \"ketchup or chilli sauce\".",
+   "energy_kcal": 101,
+   "protein_g": 1.04,
+   "fat_g": 0.1,
+   "saturated_fat_g": 0.01,
+   "carbohydrate_g": 27.1,
+   "fibre_g": 0.3,
+   "sodium_mg": 907,
+   "potassium_mg": 281,
+   "calcium_mg": 15,
+   "iron_mg": 0.35,
+   "vitamin_c_mg": 4.1,
+   "vitamin_a_ug": 26
+  },
+  "tomato_paste": {
+   "name": "Tomato paste, no added salt",
+   "source": "USDA SR28 (11546)",
+   "notes": "Tomato paste, canned, no salt added.",
+   "energy_kcal": 82,
+   "protein_g": 4.32,
+   "fat_g": 0.47,
+   "saturated_fat_g": 0.1,
+   "carbohydrate_g": 14.81,
+   "fibre_g": 4.1,
+   "sodium_mg": 59,
+   "potassium_mg": 1014,
+   "calcium_mg": 36,
+   "iron_mg": 2.98,
+   "vitamin_c_mg": 21.9,
+   "vitamin_a_ug": 76
+  },
+  "chilli_sauce": {
+   "name": "Hot chilli sauce",
+   "source": "USDA SR28 (06961)",
+   "notes": "Sauce, hot chili, mature red, canned. Used for chilli paste.",
+   "energy_kcal": 21,
+   "protein_g": 0.9,
+   "fat_g": 0.6,
+   "saturated_fat_g": 0.08,
+   "carbohydrate_g": 3.2,
+   "fibre_g": 0.7,
+   "sodium_mg": 25,
+   "potassium_mg": 564,
+   "calcium_mg": 9,
+   "iron_mg": 0.5,
+   "vitamin_c_mg": 30,
+   "vitamin_a_ug": 23
+  },
+  "cornstarch": {
+   "name": "Cornflour",
+   "source": "USDA SR28 (20027)",
+   "notes": "Cornstarch.",
+   "energy_kcal": 381,
+   "protein_g": 0.26,
+   "fat_g": 0.05,
+   "saturated_fat_g": 0.01,
+   "carbohydrate_g": 90.37,
+   "fibre_g": 0.9,
+   "sodium_mg": 9,
+   "potassium_mg": 3,
+   "calcium_mg": 2,
+   "iron_mg": 0.47,
+   "vitamin_c_mg": 0,
+   "vitamin_a_ug": 0
+  },
+  "rice": {
+   "name": "White rice, raw",
+   "source": "USDA SR28 (20444)",
+   "notes": "Rice, white, long-grain, raw (unenriched). Used for basmati/raw rice/toasted rice powder.",
+   "energy_kcal": 365,
+   "protein_g": 7.13,
+   "fat_g": 0.66,
+   "saturated_fat_g": 0.18,
+   "carbohydrate_g": 78.65,
+   "fibre_g": 1.3,
+   "sodium_mg": 5,
+   "potassium_mg": 115,
+   "calcium_mg": 28,
+   "iron_mg": 0.8,
+   "vitamin_c_mg": 0,
+   "vitamin_a_ug": 0
+  },
+  "rice_short": {
+   "name": "Short-grain rice, raw",
+   "source": "USDA SR28 (20452)",
+   "notes": "Rice, white, short-grain, raw.",
+   "energy_kcal": 358,
+   "protein_g": 6.5,
+   "fat_g": 0.52,
+   "saturated_fat_g": 0.14,
+   "carbohydrate_g": 79.15,
+   "fibre_g": 0,
+   "sodium_mg": 1,
+   "potassium_mg": 76,
+   "calcium_mg": 3,
+   "iron_mg": 0.8,
+   "vitamin_c_mg": 0,
+   "vitamin_a_ug": 0
+  },
+  "chicken_stock": {
+   "name": "Chicken stock, home-made",
+   "source": "USDA SR28 (06172)",
+   "notes": "Chicken stock, home-prepared.",
+   "energy_kcal": 36,
+   "protein_g": 2.52,
+   "fat_g": 1.2,
+   "saturated_fat_g": 0.32,
+   "carbohydrate_g": 3.53,
+   "fibre_g": 0,
+   "sodium_mg": 143,
+   "potassium_mg": 105,
+   "calcium_mg": 3,
+   "iron_mg": 0.21,
+   "vitamin_c_mg": 0.2,
+   "vitamin_a_ug": 1
+  },
+  "fried_onion": {
+   "name": "Crispy fried onions",
+   "source": "Estimate: 0.6×USDA 11284 + 0.4×USDA 04044",
+   "notes": "Modelled as 60% dehydrated onion + 40% absorbed oil. Estimate; optional topping only.",
+   "energy_kcal": 563,
+   "protein_g": 5.37,
+   "fat_g": 40.28,
+   "saturated_fat_g": 6.31,
+   "carbohydrate_g": 44.45,
+   "fibre_g": 5.52,
+   "sodium_mg": 12.6,
+   "potassium_mg": 973.2,
+   "calcium_mg": 154.2,
+   "iron_mg": 0.95,
+   "vitamin_c_mg": 45,
+   "vitamin_a_ug": 0.6
+  },
+  "maldive_fish": {
+   "name": "Maldive fish",
+   "source": "Estimate: IFCT P085 × 3.73",
+   "notes": "IFCT \"Tuna, striped\" (Katsuwonus pelamis = skipjack, fresh) concentrated to 17% moisture. Masmin (the same product) measured 14.8–20.7% moisture and 58.8–78.8 g protein/100 g (Ihzan et al., 2025). Any added salt is not captured.",
+   "energy_kcal": 359.64,
+   "protein_g": 79.42,
+   "fat_g": 4.18,
+   "saturated_fat_g": 1.58,
+   "carbohydrate_g": 0,
+   "fibre_g": 0,
+   "sodium_mg": 84.34,
+   "potassium_mg": 1018.84,
+   "calcium_mg": 24.07,
+   "iron_mg": 5.34,
+   "vitamin_c_mg": 0,
+   "vitamin_a_ug": 78.41
+  },
+  "ginger_garlic_paste": {
+   "name": "Ginger and garlic, equal parts",
+   "source": "Estimate: 0.5×IFCT G011 + 0.5×IFCT G014",
+   "notes": "Assumed equal parts garlic and ginger.",
+   "energy_kcal": 95.92,
+   "protein_g": 4.57,
+   "fat_g": 0.51,
+   "saturated_fat_g": 0.13,
+   "carbohydrate_g": 15.45,
+   "fibre_g": 5.29,
+   "sodium_mg": 9.73,
+   "potassium_mg": 418.5,
+   "calcium_mg": 19.48,
+   "iron_mg": 1.48,
+   "vitamin_c_mg": 9.03,
+   "vitamin_a_ug": 3.7
+  }
+ },
+ "ingredients": {
+  "asian shallots": {
+   "food": "shallot",
+   "description": "Small red onions with a sweeter, stronger flavour than big onions. They are used a lot in Sri Lankan tempering."
+  },
+  "asian shallots (tempering)": {
+   "food": "shallot",
+   "description": "Small red onions with a sweeter, stronger flavour than big onions. They are used a lot in Sri Lankan tempering."
+  },
+  "banana peppers": {
+   "food": "banana_pepper",
+   "description": "A long, pale and mild pepper, called malu miris in Sri Lanka. It adds crunch more than heat."
+  },
+  "basmati rice (for curry powder)": {
+   "food": "rice",
+   "description": "Raw rice that is toasted and ground here to thicken and darken the curry."
+  },
+  "black mustard seeds": {
+   "food": "mustard_seed",
+   "description": "Tiny seeds that pop in hot oil and turn nutty. A common start to tempering."
+  },
+  "black pepper": {
+   "food": "black_pepper",
+   "description": "Sharp, warming peppercorns, grown in Sri Lanka and used in spicy dark curries."
+  },
+  "black pepper (finish)": {
+   "food": "black_pepper",
+   "description": "Sharp, warming peppercorns, grown in Sri Lanka and used in spicy dark curries."
+  },
+  "black pepper powder": {
+   "food": "black_pepper",
+   "description": "Sharp, warming peppercorns, grown in Sri Lanka and used in spicy dark curries."
+  },
+  "black peppercorns": {
+   "food": "black_pepper",
+   "description": "Sharp, warming peppercorns, grown in Sri Lanka and used in spicy dark curries."
+  },
+  "brinjal": {
+   "food": "brinjal",
+   "description": "A soft, glossy purple vegetable, also called eggplant or wambatu. It soaks up spices well and is often fried before it goes into a curry or moju."
+  },
+  "brown onion": {
+   "food": "onion",
+   "description": "The base of most curries. Cooked slowly it turns soft and sweet and helps thicken the gravy."
+  },
+  "canned coconut milk": {
+   "food": "coconut_milk_canned",
+   "description": "Creamy liquid pressed from coconut flesh. It softens the heat of the spices and gives curries their body."
+  },
+  "canned coconut milk (for thin milk)": {
+   "food": "coconut_milk_canned",
+   "description": "Creamy liquid pressed from coconut flesh. It softens the heat of the spices and gives curries their body."
+  },
+  "canned coconut milk (thick)": {
+   "food": "coconut_milk_canned",
+   "description": "Creamy liquid pressed from coconut flesh. It softens the heat of the spices and gives curries their body."
+  },
+  "cardamom": {
+   "food": "cardamom",
+   "description": "Green pods with a sweet, strong perfume. Lightly crush them so the seeds release their flavour."
+  },
+  "cayenne pepper": {
+   "food": "chilli_powder",
+   "description": "Ground or crushed dried red chillies. It gives curries their heat and colour, so adjust it to taste."
+  },
+  "cayenne pepper or paprika": {
+   "food": "chilli_powder",
+   "description": "Ground or crushed dried red chillies. It gives curries their heat and colour, so adjust it to taste."
+  },
+  "ceylon cinnamon": {
+   "food": "cinnamon",
+   "description": "The sweet, fragrant bark of the cinnamon tree. True cinnamon comes from Sri Lanka and is used as whole sticks in curries."
+  },
+  "chicken": {
+   "food": "chicken_whole",
+   "description": "Chicken pieces take on spices well, and cooking them on the bone gives the gravy a deeper flavour."
+  },
+  "chicken stock or water": {
+   "food": "chicken_stock",
+   "description": "Liquid for the gravy. Stock gives more flavour; water keeps it lighter."
+  },
+  "chilli flakes": {
+   "food": "chilli_powder",
+   "description": "Ground or crushed dried red chillies. It gives curries their heat and colour, so adjust it to taste."
+  },
+  "chilli paste": {
+   "food": "chilli_sauce",
+   "description": "Ground or blended chillies in a wet paste, used to add heat and colour."
+  },
+  "chilli powder": {
+   "food": "chilli_powder",
+   "description": "Ground or crushed dried red chillies. It gives curries their heat and colour, so adjust it to taste."
+  },
+  "cinnamon": {
+   "food": "cinnamon",
+   "description": "The sweet, fragrant bark of the cinnamon tree. True cinnamon comes from Sri Lanka and is used as whole sticks in curries."
+  },
+  "cinnamon (temper)": {
+   "food": "cinnamon",
+   "description": "The sweet, fragrant bark of the cinnamon tree. True cinnamon comes from Sri Lanka and is used as whole sticks in curries."
+  },
+  "cloves": {
+   "food": "cloves",
+   "description": "Dried flower buds with a strong, warm taste. Only a few are needed."
+  },
+  "coconut cream": {
+   "food": "coconut_cream",
+   "description": "The thickest, richest part of coconut milk. A small amount makes a gravy smooth."
+  },
+  "coconut milk": {
+   "food": "coconut_milk_canned",
+   "description": "Creamy liquid pressed from coconut flesh. It softens the heat of the spices and gives curries their body."
+  },
+  "coconut milk (canned)": {
+   "food": "coconut_milk_canned",
+   "description": "Creamy liquid pressed from coconut flesh. It softens the heat of the spices and gives curries their body."
+  },
+  "coconut oil": {
+   "food": "oil_coconut",
+   "description": "The traditional Sri Lankan cooking oil, with a light coconut aroma that suits tempering."
+  },
+  "coconut oil or ghee": {
+   "food": "oil_coconut",
+   "description": "Fat used for frying the spices. Coconut oil is traditional; ghee gives a buttery taste."
+  },
+  "coconut vinegar": {
+   "food": "vinegar",
+   "description": "Adds sharpness and balances sweetness in mojus, pickles and devilled dishes."
+  },
+  "cooking oil": {
+   "food": "oil_veg",
+   "description": "A neutral-tasting oil used for frying and tempering spices."
+  },
+  "cooking oil (frying)": {
+   "food": "oil_veg",
+   "description": "A neutral-tasting oil used for frying and tempering spices."
+  },
+  "coriander powder": {
+   "food": "coriander_seed",
+   "description": "Mild, citrusy seeds that make up a large part of most curry powders."
+  },
+  "coriander seeds": {
+   "food": "coriander_seed",
+   "description": "Mild, citrusy seeds that make up a large part of most curry powders."
+  },
+  "corn starch": {
+   "food": "cornstarch",
+   "description": "A fine white starch. It makes fried coatings crisp and thickens sauces."
+  },
+  "crispy fried onions": {
+   "food": "fried_onion",
+   "description": "Thin onions fried until golden and crunchy, scattered over the finished dish."
+  },
+  "cucumber": {
+   "food": "cucumber",
+   "description": "A cool, crisp vegetable that balances spicy and fried dishes."
+  },
+  "cumin powder": {
+   "food": "cumin",
+   "description": "Earthy, warm seeds, called suduru in Sinhala. They are used whole in tempering or ground into curry powder."
+  },
+  "cumin seeds": {
+   "food": "cumin",
+   "description": "Earthy, warm seeds, called suduru in Sinhala. They are used whole in tempering or ground into curry powder."
+  },
+  "cumin seeds (curry powder)": {
+   "food": "cumin",
+   "description": "Earthy, warm seeds, called suduru in Sinhala. They are used whole in tempering or ground into curry powder."
+  },
+  "curry leaves": {
+   "food": "curry_leaves",
+   "description": "Fragrant green leaves, called karapincha in Sinhala. They release their aroma when they hit hot oil."
+  },
+  "curry leaves (temper)": {
+   "food": "curry_leaves",
+   "description": "Fragrant green leaves, called karapincha in Sinhala. They release their aroma when they hit hot oil."
+  },
+  "curry leaves (tempering)": {
+   "food": "curry_leaves",
+   "description": "Fragrant green leaves, called karapincha in Sinhala. They release their aroma when they hit hot oil."
+  },
+  "curry powder": {
+   "food": "curry_powder",
+   "description": "A ground mix of spices such as coriander, cumin and fennel. Roasted powder is darker and deeper; unroasted is lighter and suits vegetables."
+  },
+  "dark roasted curry powder": {
+   "food": "curry_powder",
+   "description": "A ground mix of spices such as coriander, cumin and fennel. Roasted powder is darker and deeper; unroasted is lighter and suits vegetables."
+  },
+  "desiccated coconut": {
+   "food": "coconut_desiccated",
+   "description": "Dried, finely grated coconut. Toasted and ground, it thickens and darkens a curry."
+  },
+  "dhal": {
+   "food": "lentil_red",
+   "description": "Small split red lentils, the base of parippu. They cook quickly and turn soft and creamy without soaking for long."
+  },
+  "dried chilli": {
+   "food": "dried_chilli",
+   "description": "Whole sun-dried chillies. Fried in hot oil, they give tempering a smoky heat."
+  },
+  "dried chilli flakes": {
+   "food": "chilli_powder",
+   "description": "Ground or crushed dried red chillies. It gives curries their heat and colour, so adjust it to taste."
+  },
+  "dried red chilli": {
+   "food": "dried_chilli",
+   "description": "Whole sun-dried chillies. Fried in hot oil, they give tempering a smoky heat."
+  },
+  "dried red chillies": {
+   "food": "dried_chilli",
+   "description": "Whole sun-dried chillies. Fried in hot oil, they give tempering a smoky heat."
+  },
+  "fennel powder": {
+   "food": "fennel",
+   "description": "Sweet seeds with a light aniseed taste, often part of Sri Lankan curry powder."
+  },
+  "fennel seeds": {
+   "food": "fennel",
+   "description": "Sweet seeds with a light aniseed taste, often part of Sri Lankan curry powder."
+  },
+  "fenugreek seeds": {
+   "food": "fenugreek",
+   "description": "Small, slightly bitter seeds, called uluhal in Sinhala. They add aroma and gently thicken coconut gravies."
+  },
+  "fine sea salt": {
+   "food": "salt",
+   "description": "Brings out the flavour of everything else in the pot. Add a little at a time and taste."
+  },
+  "fresh coconut slices": {
+   "food": "coconut_fresh",
+   "description": "The white flesh of a mature coconut, freshly scraped. It adds richness and texture, and is roasted for dark curries."
+  },
+  "fried onions, garlic, curry leaves, chillies": {
+   "food": null,
+   "description": "A crisp fried topping, spooned over the curry just before serving."
+  },
+  "full-fat coconut milk": {
+   "food": "coconut_milk_canned",
+   "description": "Creamy liquid pressed from coconut flesh. It softens the heat of the spices and gives curries their body."
+  },
+  "garlic": {
+   "food": "garlic",
+   "description": "Strong-smelling cloves that turn mellow and sweet when cooked. Used in almost every Sri Lankan curry."
+  },
+  "garlic (curry)": {
+   "food": "garlic",
+   "description": "Strong-smelling cloves that turn mellow and sweet when cooked. Used in almost every Sri Lankan curry."
+  },
+  "garlic (temper)": {
+   "food": "garlic",
+   "description": "Strong-smelling cloves that turn mellow and sweet when cooked. Used in almost every Sri Lankan curry."
+  },
+  "garlic (tempering)": {
+   "food": "garlic",
+   "description": "Strong-smelling cloves that turn mellow and sweet when cooked. Used in almost every Sri Lankan curry."
+  },
+  "ginger": {
+   "food": "ginger",
+   "description": "A fresh, warming root with a gentle heat. It is usually crushed with garlic at the start of a curry."
+  },
+  "ginger-garlic paste": {
+   "food": "ginger_garlic_paste",
+   "description": "Ginger and garlic ground together. It saves time and gives a curry its savoury base."
+  },
+  "goraka": {
+   "food": null,
+   "description": "A dried, very sour fruit rind used in Sri Lankan cooking. A small piece adds tang and darkens the curry."
+  },
+  "goraka paste": {
+   "food": null,
+   "description": "A dried, very sour fruit rind used in Sri Lankan cooking. A small piece adds tang and darkens the curry."
+  },
+  "grated coconut": {
+   "food": "coconut_fresh",
+   "description": "The white flesh of a mature coconut, freshly scraped. It adds richness and texture, and is roasted for dark curries."
+  },
+  "grated fresh coconut": {
+   "food": "coconut_fresh",
+   "description": "The white flesh of a mature coconut, freshly scraped. It adds richness and texture, and is roasted for dark curries."
+  },
+  "green cardamom": {
+   "food": "cardamom",
+   "description": "Green pods with a sweet, strong perfume. Lightly crush them so the seeds release their flavour."
+  },
+  "green chilli": {
+   "food": "green_chilli",
+   "description": "Fresh chillies with a sharp, grassy heat. Use fewer, or remove the seeds, for a milder curry."
+  },
+  "green chillies": {
+   "food": "green_chilli",
+   "description": "Fresh chillies with a sharp, grassy heat. Use fewer, or remove the seeds, for a milder curry."
+  },
+  "hot chilli powder": {
+   "food": "chilli_powder",
+   "description": "Ground or crushed dried red chillies. It gives curries their heat and colour, so adjust it to taste."
+  },
+  "hot water": {
+   "food": null,
+   "description": "Used to cook the ingredients and loosen the gravy."
+  },
+  "jackfruit": {
+   "food": "jackfruit_unripe",
+   "description": "Young green jackfruit, known as polos or kos. It is cooked as a vegetable and turns tender and almost meaty in a slow curry."
+  },
+  "kashmiri chilli powder": {
+   "food": "chilli_powder",
+   "description": "Ground or crushed dried red chillies. It gives curries their heat and colour, so adjust it to taste."
+  },
+  "ketchup or chilli sauce": {
+   "food": "ketchup",
+   "description": "A sweet, tangy tomato sauce or a hotter chilli sauce. Either one coats the dish and gives it a glossy finish."
+  },
+  "lemon juice": {
+   "food": "lemon_juice",
+   "description": "Fresh citrus juice that brightens a dish, usually added at the end."
+  },
+  "lemon or lime juice": {
+   "food": "lemon_juice",
+   "description": "Sharp citrus juice that brightens the dish. Either lemon or lime works."
+  },
+  "lemongrass": {
+   "food": null,
+   "description": "A tall grass with a fresh lemon scent, called sera in Sinhala. It flavours the pot and is removed before eating."
+  },
+  "lime juice": {
+   "food": "lime_juice",
+   "description": "Sharp, fresh juice, usually squeezed in after cooking to lift the flavour."
+  },
+  "long green chilli": {
+   "food": "green_chilli",
+   "description": "Fresh chillies with a sharp, grassy heat. Use fewer, or remove the seeds, for a milder curry."
+  },
+  "maldive fish": {
+   "food": "maldive_fish",
+   "description": "Tuna that has been boiled, smoked and dried until hard. Small flakes add a deep savoury taste."
+  },
+  "mild chilli powder": {
+   "food": "chilli_powder",
+   "description": "Ground or crushed dried red chillies. It gives curries their heat and colour, so adjust it to taste."
+  },
+  "mild curry powder": {
+   "food": "curry_powder",
+   "description": "A ground mix of spices such as coriander, cumin and fennel. Roasted powder is darker and deeper; unroasted is lighter and suits vegetables."
+  },
+  "mustard": {
+   "food": "mustard_seed",
+   "description": "Tiny seeds that pop in hot oil and turn nutty. A common start to tempering."
+  },
+  "mustard powder": {
+   "food": "mustard_powder",
+   "description": "Ground mustard seed. It gives a sharp, warm bite and helps thicken a sauce."
+  },
+  "mustard seeds": {
+   "food": "mustard_seed",
+   "description": "Tiny seeds that pop in hot oil and turn nutty. A common start to tempering."
+  },
+  "mustard seeds (curry powder)": {
+   "food": "mustard_seed",
+   "description": "Tiny seeds that pop in hot oil and turn nutty. A common start to tempering."
+  },
+  "mustard seeds (tempering)": {
+   "food": "mustard_seed",
+   "description": "Tiny seeds that pop in hot oil and turn nutty. A common start to tempering."
+  },
+  "oil": {
+   "food": "oil_veg",
+   "description": "A neutral-tasting oil used for frying and tempering spices."
+  },
+  "oil for deep frying": {
+   "food": "oil_veg",
+   "description": "A neutral-tasting oil used for frying and tempering spices."
+  },
+  "oil for frying": {
+   "food": "oil_veg",
+   "description": "A neutral-tasting oil used for frying and tempering spices."
+  },
+  "oil for tempering": {
+   "food": "oil_veg",
+   "description": "A neutral-tasting oil used for frying and tempering spices."
+  },
+  "olive oil": {
+   "food": "oil_olive",
+   "description": "Oil pressed from olives, used here in place of coconut oil."
+  },
+  "onion": {
+   "food": "onion",
+   "description": "The base of most curries. Cooked slowly it turns soft and sweet and helps thicken the gravy."
+  },
+  "onion (temper)": {
+   "food": "onion",
+   "description": "The base of most curries. Cooked slowly it turns soft and sweet and helps thicken the gravy."
+  },
+  "onion (tempering)": {
+   "food": "onion",
+   "description": "The base of most curries. Cooked slowly it turns soft and sweet and helps thicken the gravy."
+  },
+  "onion or shallots": {
+   "food": "onion",
+   "description": "The base of most curries. Cooked slowly it turns soft and sweet and helps thicken the gravy."
+  },
+  "onions or shallots": {
+   "food": "onion",
+   "description": "The base of most curries. Cooked slowly it turns soft and sweet and helps thicken the gravy."
+  },
+  "oyster sauce": {
+   "food": "oyster_sauce",
+   "description": "A thick, savoury-sweet sauce that gives stir-fried dishes a glossy coat."
+  },
+  "pandan": {
+   "food": null,
+   "description": "A long, fragrant leaf, called rampe in Sinhala. It flavours the curry while it cooks and is removed before eating."
+  },
+  "pandan (rampe)": {
+   "food": null,
+   "description": "A long, fragrant leaf, called rampe in Sinhala. It flavours the curry while it cooks and is removed before eating."
+  },
+  "pandan leaves": {
+   "food": null,
+   "description": "A long, fragrant leaf, called rampe in Sinhala. It flavours the curry while it cooks and is removed before eating."
+  },
+  "pepper": {
+   "food": "black_pepper",
+   "description": "Sharp, warming peppercorns, grown in Sri Lanka and used in spicy dark curries."
+  },
+  "potato": {
+   "food": "potato",
+   "description": "A starchy everyday vegetable, called ala in Sinhala. It makes mild, creamy curries or crisp, spicy tempered dishes."
+  },
+  "pumpkin": {
+   "food": "pumpkin",
+   "description": "A sweet orange vegetable, called wattakka in Sinhala. It softens quickly and pairs well with mustard and coconut milk."
+  },
+  "rapeseed oil": {
+   "food": "oil_canola",
+   "description": "A light, neutral oil that suits frying and tempering."
+  },
+  "raw curry powder": {
+   "food": "curry_powder",
+   "description": "A ground mix of spices such as coriander, cumin and fennel. Roasted powder is darker and deeper; unroasted is lighter and suits vegetables."
+  },
+  "raw rice": {
+   "food": "rice",
+   "description": "Raw rice that is toasted and ground here to thicken and darken the curry."
+  },
+  "red chilli": {
+   "food": "red_chilli_fresh",
+   "description": "Ripe fresh chillies, hot with a slightly fruity taste."
+  },
+  "red chilli flakes": {
+   "food": "chilli_powder",
+   "description": "Ground or crushed dried red chillies. It gives curries their heat and colour, so adjust it to taste."
+  },
+  "red chilli powder": {
+   "food": "chilli_powder",
+   "description": "Ground or crushed dried red chillies. It gives curries their heat and colour, so adjust it to taste."
+  },
+  "red onion": {
+   "food": "onion",
+   "description": "The base of most curries. Cooked slowly it turns soft and sweet and helps thicken the gravy."
+  },
+  "rice wine vinegar": {
+   "food": "vinegar",
+   "description": "Adds sharpness and balances sweetness in mojus, pickles and devilled dishes."
+  },
+  "roasted chilli powder": {
+   "food": "chilli_powder",
+   "description": "Ground or crushed dried red chillies. It gives curries their heat and colour, so adjust it to taste."
+  },
+  "roasted curry powder": {
+   "food": "curry_powder",
+   "description": "A ground mix of spices such as coriander, cumin and fennel. Roasted powder is darker and deeper; unroasted is lighter and suits vegetables."
+  },
+  "roasted sri lankan curry powder": {
+   "food": "curry_powder",
+   "description": "A ground mix of spices such as coriander, cumin and fennel. Roasted powder is darker and deeper; unroasted is lighter and suits vegetables."
+  },
+  "roma tomato": {
+   "food": "tomato",
+   "description": "Adds light sourness, colour and body to a gravy as it breaks down."
+  },
+  "salt": {
+   "food": "salt",
+   "description": "Brings out the flavour of everything else in the pot. Add a little at a time and taste."
+  },
+  "salt (dressing)": {
+   "food": "salt",
+   "description": "Brings out the flavour of everything else in the pot. Add a little at a time and taste."
+  },
+  "salt (sauce)": {
+   "food": "salt",
+   "description": "Brings out the flavour of everything else in the pot. Add a little at a time and taste."
+  },
+  "salt and black pepper": {
+   "food": "salt",
+   "description": "Salt and pepper added together to season the dish. Add a little at a time and taste."
+  },
+  "salt and pepper": {
+   "food": "salt",
+   "description": "Salt and pepper added together to season the dish. Add a little at a time and taste."
+  },
+  "scraped coconut": {
+   "food": "coconut_fresh",
+   "description": "The white flesh of a mature coconut, freshly scraped. It adds richness and texture, and is roasted for dark curries."
+  },
+  "sea salt": {
+   "food": "salt",
+   "description": "Brings out the flavour of everything else in the pot. Add a little at a time and taste."
+  },
+  "seeded mustard": {
+   "food": "mustard_prepared",
+   "description": "Ready-made mustard paste that adds tang and gentle heat."
+  },
+  "shallot": {
+   "food": "shallot",
+   "description": "Small red onions with a sweeter, stronger flavour than big onions. They are used a lot in Sri Lankan tempering."
+  },
+  "shallots": {
+   "food": "shallot",
+   "description": "Small red onions with a sweeter, stronger flavour than big onions. They are used a lot in Sri Lankan tempering."
+  },
+  "shallots or onion": {
+   "food": "shallot",
+   "description": "Small red onions with a sweeter, stronger flavour than big onions. They are used a lot in Sri Lankan tempering."
+  },
+  "short-grain rice": {
+   "food": "rice_short",
+   "description": "Raw short-grain rice that is toasted and ground here to thicken the curry."
+  },
+  "smoked paprika": {
+   "food": "paprika",
+   "description": "A mild, sweet red pepper powder that adds colour with little heat."
+  },
+  "soy sauce": {
+   "food": "soy_sauce",
+   "description": "A salty, savoury sauce made from soybeans, common in devilled dishes. Taste before adding more salt."
+  },
+  "sri lankan cinnamon": {
+   "food": "cinnamon",
+   "description": "The sweet, fragrant bark of the cinnamon tree. True cinnamon comes from Sri Lanka and is used as whole sticks in curries."
+  },
+  "sri lankan curry powder": {
+   "food": "curry_powder",
+   "description": "A ground mix of spices such as coriander, cumin and fennel. Roasted powder is darker and deeper; unroasted is lighter and suits vegetables."
+  },
+  "sri lankan raw curry powder": {
+   "food": "curry_powder",
+   "description": "A ground mix of spices such as coriander, cumin and fennel. Roasted powder is darker and deeper; unroasted is lighter and suits vegetables."
+  },
+  "sugar": {
+   "food": "sugar",
+   "description": "A small amount rounds off sour and spicy flavours."
+  },
+  "sweet paprika": {
+   "food": "paprika",
+   "description": "A mild, sweet red pepper powder that adds colour with little heat."
+  },
+  "tamarind": {
+   "food": "tamarind",
+   "description": "The sticky, sour pulp of tamarind pods. It balances rich and spicy gravies."
+  },
+  "tamarind juice": {
+   "food": "tamarind_juice",
+   "description": "Tamarind pulp soaked in water and strained. It adds a fruity sourness."
+  },
+  "tamarind paste": {
+   "food": "tamarind",
+   "description": "The sticky, sour pulp of tamarind pods. It balances rich and spicy gravies."
+  },
+  "thick coconut milk": {
+   "food": "coconut_milk_raw",
+   "description": "The rich first pressing of scraped coconut. It is usually added near the end so the gravy stays creamy."
+  },
+  "thick coconut milk (canned)": {
+   "food": "coconut_milk_canned",
+   "description": "Creamy liquid pressed from coconut flesh. It softens the heat of the spices and gives curries their body."
+  },
+  "thin coconut milk": {
+   "food": "coconut_milk_thin",
+   "description": "The lighter second pressing of coconut. Vegetables and meat are simmered in it before thick milk is added."
+  },
+  "toasted rice powder": {
+   "food": "rice",
+   "description": "Raw rice that is toasted and ground here to thicken and darken the curry."
+  },
+  "tomato": {
+   "food": "tomato",
+   "description": "Adds light sourness, colour and body to a gravy as it breaks down."
+  },
+  "tomato ketchup": {
+   "food": "ketchup",
+   "description": "Sweet and tangy tomato sauce, the base of many devilled dishes."
+  },
+  "tomato paste": {
+   "food": "tomato_paste",
+   "description": "Concentrated tomato that adds colour and deep flavour in a small amount."
+  },
+  "turmeric": {
+   "food": "turmeric",
+   "description": "A bright yellow ground root with an earthy taste. A small pinch colours the whole curry."
+  },
+  "turmeric powder": {
+   "food": "turmeric",
+   "description": "A bright yellow ground root with an earthy taste. A small pinch colours the whole curry."
+  },
+  "turmeric powder (curry)": {
+   "food": "turmeric",
+   "description": "A bright yellow ground root with an earthy taste. A small pinch colours the whole curry."
+  },
+  "turmeric powder (tempering)": {
+   "food": "turmeric",
+   "description": "A bright yellow ground root with an earthy taste. A small pinch colours the whole curry."
+  },
+  "unrefined sugar": {
+   "food": "sugar_brown",
+   "description": "Less refined sugar with a light caramel taste."
+  },
+  "unroasted chilli powder": {
+   "food": "chilli_powder",
+   "description": "Ground or crushed dried red chillies. It gives curries their heat and colour, so adjust it to taste."
+  },
+  "unroasted curry powder": {
+   "food": "curry_powder",
+   "description": "A ground mix of spices such as coriander, cumin and fennel. Roasted powder is darker and deeper; unroasted is lighter and suits vegetables."
+  },
+  "unroasted sri lankan curry powder": {
+   "food": "curry_powder",
+   "description": "A ground mix of spices such as coriander, cumin and fennel. Roasted powder is darker and deeper; unroasted is lighter and suits vegetables."
+  },
+  "vegetable oil": {
+   "food": "oil_veg",
+   "description": "A neutral-tasting oil used for frying and tempering spices."
+  },
+  "vinegar": {
+   "food": "vinegar",
+   "description": "Adds sharpness and balances sweetness in mojus, pickles and devilled dishes."
+  },
+  "water": {
+   "food": null,
+   "description": "Used to cook the ingredients and loosen the gravy."
+  },
+  "water or thin coconut milk": {
+   "food": null,
+   "description": "Liquid for simmering. Thin coconut milk makes a richer curry than water."
+  },
+  "white vinegar": {
+   "food": "vinegar",
+   "description": "Adds sharpness and balances sweetness in mojus, pickles and devilled dishes."
+  }
+ },
+ "recipes": {
+  "BRI-001": {
+   "servings": 2.5,
+   "confidence": "low",
+   "salt_not_counted": true,
+   "notes": "Yield: 2.5 (Midpoint of source range). Energy range 417–766 kcal per serving.",
+   "energy_kcal": 564.9,
+   "protein_g": 7.33,
+   "fat_g": 50.95,
+   "saturated_fat_g": 12.22,
+   "carbohydrate_g": 15.79,
+   "fibre_g": 12.21,
+   "sodium_mg": 17.94,
+   "potassium_mg": 797.87,
+   "calcium_mg": 71.68,
+   "iron_mg": 2.45,
+   "vitamin_c_mg": 17.46,
+   "vitamin_a_ug": 74.69
+  },
+  "BRI-002": {
+   "servings": 2,
+   "confidence": "low",
+   "salt_not_counted": true,
+   "notes": "Yield: 2 (Stated in source).",
+   "energy_kcal": 311.81,
+   "protein_g": 6.28,
+   "fat_g": 23.08,
+   "saturated_fat_g": 14.04,
+   "carbohydrate_g": 15.06,
+   "fibre_g": 13.23,
+   "sodium_mg": 21.48,
+   "potassium_mg": 789.51,
+   "calcium_mg": 85.21,
+   "iron_mg": 3.16,
+   "vitamin_c_mg": 9.98,
+   "vitamin_a_ug": 40.6
+  },
+  "BRI-003": {
+   "servings": 4,
+   "confidence": "low",
+   "salt_not_counted": false,
+   "notes": "Yield: 4 (Stated in source). Energy range 237–331 kcal per serving.",
+   "energy_kcal": 275.86,
+   "protein_g": 2.64,
+   "fat_g": 23.05,
+   "saturated_fat_g": 5.59,
+   "carbohydrate_g": 12.54,
+   "fibre_g": 5.79,
+   "sodium_mg": 47.12,
+   "potassium_mg": 357.63,
+   "calcium_mg": 43.15,
+   "iron_mg": 1.24,
+   "vitamin_c_mg": 12.37,
+   "vitamin_a_ug": 38.22
+  },
+  "BRI-004": {
+   "servings": 6,
+   "confidence": "low",
+   "salt_not_counted": false,
+   "notes": "Yield: 6 (Stated in source). Energy range 143–268 kcal per serving.",
+   "energy_kcal": 194.32,
+   "protein_g": 3.14,
+   "fat_g": 15.21,
+   "saturated_fat_g": 3.93,
+   "carbohydrate_g": 9.79,
+   "fibre_g": 4.13,
+   "sodium_mg": 348.03,
+   "potassium_mg": 308.29,
+   "calcium_mg": 25.82,
+   "iron_mg": 0.78,
+   "vitamin_c_mg": 7.39,
+   "vitamin_a_ug": 22.52
+  },
+  "BRI-005": {
+   "servings": 4,
+   "confidence": "low",
+   "salt_not_counted": true,
+   "notes": "Yield: 4 (Estimated (not stated; 4 assumed)). Energy range 160–436 kcal per serving.",
+   "energy_kcal": 262.51,
+   "protein_g": 2.75,
+   "fat_g": 19.64,
+   "saturated_fat_g": 3.1,
+   "carbohydrate_g": 15.94,
+   "fibre_g": 6.45,
+   "sodium_mg": 299.98,
+   "potassium_mg": 432.25,
+   "calcium_mg": 41.11,
+   "iron_mg": 1.17,
+   "vitamin_c_mg": 8.09,
+   "vitamin_a_ug": 44.42
+  },
+  "BRI-006": {
+   "servings": 3.5,
+   "confidence": "medium",
+   "salt_not_counted": true,
+   "notes": "Yield: 3.5 (Midpoint of source range). Energy range 158–159 kcal per serving.",
+   "energy_kcal": 158.4,
+   "protein_g": 2.57,
+   "fat_g": 11.87,
+   "saturated_fat_g": 9.56,
+   "carbohydrate_g": 7.89,
+   "fibre_g": 4.59,
+   "sodium_mg": 9.36,
+   "potassium_mg": 381.83,
+   "calcium_mg": 32.6,
+   "iron_mg": 1.86,
+   "vitamin_c_mg": 19.25,
+   "vitamin_a_ug": 43.61
+  },
+  "BRI-007": {
+   "servings": 4.5,
+   "confidence": "low",
+   "salt_not_counted": true,
+   "notes": "Yield: 4.5 (Midpoint of source range). Energy range 109–436 kcal per serving.",
+   "energy_kcal": 227.82,
+   "protein_g": 2.77,
+   "fat_g": 18.49,
+   "saturated_fat_g": 2.91,
+   "carbohydrate_g": 10.09,
+   "fibre_g": 6.02,
+   "sodium_mg": 6.33,
+   "potassium_mg": 408.24,
+   "calcium_mg": 33.97,
+   "iron_mg": 1.2,
+   "vitamin_c_mg": 14.24,
+   "vitamin_a_ug": 40.13
+  },
+  "BRI-008": {
+   "servings": 4,
+   "confidence": "low",
+   "salt_not_counted": true,
+   "notes": "Yield: 4 (Stated in source). Energy range 196–290 kcal per serving.",
+   "energy_kcal": 234.54,
+   "protein_g": 2.59,
+   "fat_g": 21.61,
+   "saturated_fat_g": 12.11,
+   "carbohydrate_g": 6.95,
+   "fibre_g": 4.52,
+   "sodium_mg": 11.49,
+   "potassium_mg": 356.43,
+   "calcium_mg": 26.95,
+   "iron_mg": 1.56,
+   "vitamin_c_mg": 5.74,
+   "vitamin_a_ug": 9.39
+  },
+  "BRI-009": {
+   "servings": 5,
+   "confidence": "low",
+   "salt_not_counted": true,
+   "notes": "Yield: 5 (Stated in source). Energy range 207–358 kcal per serving.",
+   "energy_kcal": 269.18,
+   "protein_g": 3.16,
+   "fat_g": 21.82,
+   "saturated_fat_g": 7.58,
+   "carbohydrate_g": 12.48,
+   "fibre_g": 6.8,
+   "sodium_mg": 11.27,
+   "potassium_mg": 454.59,
+   "calcium_mg": 52.34,
+   "iron_mg": 1.87,
+   "vitamin_c_mg": 8.34,
+   "vitamin_a_ug": 36.58
+  },
+  "BRI-010": {
+   "servings": 1,
+   "confidence": "low",
+   "salt_not_counted": false,
+   "notes": "Yield: 1 (Stated in source). Energy range 287–662 kcal per serving.",
+   "energy_kcal": 441.25,
+   "protein_g": 4.77,
+   "fat_g": 38.81,
+   "saturated_fat_g": 6.13,
+   "carbohydrate_g": 14.03,
+   "fibre_g": 11.62,
+   "sodium_mg": 1174.79,
+   "potassium_mg": 760.4,
+   "calcium_mg": 57.54,
+   "iron_mg": 1.67,
+   "vitamin_c_mg": 11.91,
+   "vitamin_a_ug": 50.37
+  },
+  "DHA-001": {
+   "servings": 4,
+   "confidence": "low",
+   "salt_not_counted": true,
+   "notes": "Yield: 4 (Stated in source).",
+   "energy_kcal": 149.97,
+   "protein_g": 6.92,
+   "fat_g": 6.33,
+   "saturated_fat_g": 5.39,
+   "carbohydrate_g": 15.53,
+   "fibre_g": 3.13,
+   "sodium_mg": 7.19,
+   "potassium_mg": 297.23,
+   "calcium_mg": 22.59,
+   "iron_mg": 2.91,
+   "vitamin_c_mg": 3.3,
+   "vitamin_a_ug": 6.57
+  },
+  "DHA-002": {
+   "servings": 4,
+   "confidence": "medium",
+   "salt_not_counted": false,
+   "notes": "Yield: 4 (Stated in source).",
+   "energy_kcal": 279.56,
+   "protein_g": 13.43,
+   "fat_g": 10.58,
+   "saturated_fat_g": 6.01,
+   "carbohydrate_g": 29.92,
+   "fibre_g": 7.04,
+   "sodium_mg": 595.11,
+   "potassium_mg": 596.64,
+   "calcium_mg": 52.14,
+   "iron_mg": 5.3,
+   "vitamin_c_mg": 9.75,
+   "vitamin_a_ug": 36.89
+  },
+  "DHA-003": {
+   "servings": 4,
+   "confidence": "low",
+   "salt_not_counted": true,
+   "notes": "Yield: 4 (Estimated (not stated; 4 assumed)). Energy range 320–321 kcal per serving.",
+   "energy_kcal": 320.26,
+   "protein_g": 13.44,
+   "fat_g": 16.05,
+   "saturated_fat_g": 13.55,
+   "carbohydrate_g": 29.09,
+   "fibre_g": 5.94,
+   "sodium_mg": 14.82,
+   "potassium_mg": 577.99,
+   "calcium_mg": 39.91,
+   "iron_mg": 5.48,
+   "vitamin_c_mg": 6.62,
+   "vitamin_a_ug": 14.03
+  },
+  "DHA-004": {
+   "servings": 4,
+   "confidence": "medium",
+   "salt_not_counted": false,
+   "notes": "Yield: 4 (Stated in source).",
+   "energy_kcal": 338.07,
+   "protein_g": 13.28,
+   "fat_g": 16.89,
+   "saturated_fat_g": 7.04,
+   "carbohydrate_g": 30.94,
+   "fibre_g": 6.55,
+   "sodium_mg": 592.74,
+   "potassium_mg": 553.92,
+   "calcium_mg": 40.29,
+   "iron_mg": 5,
+   "vitamin_c_mg": 5.29,
+   "vitamin_a_ug": 11.49
+  },
+  "DHA-005": {
+   "servings": 8,
+   "confidence": "low",
+   "salt_not_counted": true,
+   "notes": "Yield: 8 (Stated in source).",
+   "energy_kcal": 357.44,
+   "protein_g": 10.53,
+   "fat_g": 25.1,
+   "saturated_fat_g": 14.98,
+   "carbohydrate_g": 22.43,
+   "fibre_g": 4.9,
+   "sodium_mg": 14.44,
+   "potassium_mg": 495.06,
+   "calcium_mg": 41.23,
+   "iron_mg": 4.86,
+   "vitamin_c_mg": 4.41,
+   "vitamin_a_ug": 6.53
+  },
+  "DHA-006": {
+   "servings": 4,
+   "confidence": "medium",
+   "salt_not_counted": false,
+   "notes": "Yield: 4 (Stated in source).",
+   "energy_kcal": 206.09,
+   "protein_g": 10.07,
+   "fat_g": 8.07,
+   "saturated_fat_g": 5.89,
+   "carbohydrate_g": 21.68,
+   "fibre_g": 4.71,
+   "sodium_mg": 444.69,
+   "potassium_mg": 395.01,
+   "calcium_mg": 32.41,
+   "iron_mg": 3.96,
+   "vitamin_c_mg": 1.08,
+   "vitamin_a_ug": 6.07
+  },
+  "DHA-007": {
+   "servings": 4,
+   "confidence": "medium",
+   "salt_not_counted": false,
+   "notes": "Yield: 4 (Stated in source). Energy range 349–351 kcal per serving.",
+   "energy_kcal": 350.14,
+   "protein_g": 13.77,
+   "fat_g": 18.34,
+   "saturated_fat_g": 15.55,
+   "carbohydrate_g": 30,
+   "fibre_g": 7.49,
+   "sodium_mg": 306.56,
+   "potassium_mg": 619.08,
+   "calcium_mg": 43.78,
+   "iron_mg": 4.89,
+   "vitamin_c_mg": 4.99,
+   "vitamin_a_ug": 4.69
+  },
+  "CHI-001": {
+   "servings": 4,
+   "confidence": "low",
+   "salt_not_counted": false,
+   "notes": "Yield: 4 (Estimated (not stated; 4 assumed)).",
+   "energy_kcal": 219.86,
+   "protein_g": 25.54,
+   "fat_g": 9,
+   "saturated_fat_g": 4.24,
+   "carbohydrate_g": 6.41,
+   "fibre_g": 2.35,
+   "sodium_mg": 704.43,
+   "potassium_mg": 470.83,
+   "calcium_mg": 33.63,
+   "iron_mg": 2.1,
+   "vitamin_c_mg": 6.74,
+   "vitamin_a_ug": 50.29
+  },
+  "CHI-003": {
+   "servings": 4,
+   "confidence": "low",
+   "salt_not_counted": true,
+   "notes": "Yield: 4 (Stated in source).",
+   "energy_kcal": 441.86,
+   "protein_g": 22.41,
+   "fat_g": 32.29,
+   "saturated_fat_g": 7.55,
+   "carbohydrate_g": 11.95,
+   "fibre_g": 5.15,
+   "sodium_mg": 81.62,
+   "potassium_mg": 482.83,
+   "calcium_mg": 70.89,
+   "iron_mg": 2.96,
+   "vitamin_c_mg": 10.24,
+   "vitamin_a_ug": 74.63
+  },
+  "CHI-004": {
+   "servings": 6,
+   "confidence": "medium",
+   "salt_not_counted": true,
+   "notes": "Yield: 6 (Stated in source).",
+   "energy_kcal": 243.75,
+   "protein_g": 12.94,
+   "fat_g": 19.22,
+   "saturated_fat_g": 8.85,
+   "carbohydrate_g": 3.42,
+   "fibre_g": 2.19,
+   "sodium_mg": 65.58,
+   "potassium_mg": 256.77,
+   "calcium_mg": 20.11,
+   "iron_mg": 1.37,
+   "vitamin_c_mg": 1.17,
+   "vitamin_a_ug": 32.96
+  },
+  "CHI-005": {
+   "servings": 4,
+   "confidence": "low",
+   "salt_not_counted": false,
+   "notes": "Yield: 4 (Stated in source).",
+   "energy_kcal": 272.66,
+   "protein_g": 26.52,
+   "fat_g": 12.5,
+   "saturated_fat_g": 2.54,
+   "carbohydrate_g": 11.65,
+   "fibre_g": 2.55,
+   "sodium_mg": 1255.91,
+   "potassium_mg": 585.35,
+   "calcium_mg": 30.46,
+   "iron_mg": 1.65,
+   "vitamin_c_mg": 26.24,
+   "vitamin_a_ug": 69.08
+  },
+  "CHI-006": {
+   "servings": 4,
+   "confidence": "low",
+   "salt_not_counted": false,
+   "notes": "Yield: 4 (Stated in source).",
+   "energy_kcal": 279.7,
+   "protein_g": 20.62,
+   "fat_g": 17.35,
+   "saturated_fat_g": 4.78,
+   "carbohydrate_g": 8.85,
+   "fibre_g": 1.71,
+   "sodium_mg": 668.07,
+   "potassium_mg": 375.36,
+   "calcium_mg": 24.06,
+   "iron_mg": 1.41,
+   "vitamin_c_mg": 19.75,
+   "vitamin_a_ug": 79.04
+  },
+  "CHI-007": {
+   "servings": 6,
+   "confidence": "medium",
+   "salt_not_counted": false,
+   "notes": "Yield: 6 (Estimated (not stated; 6 assumed)).",
+   "energy_kcal": 534.78,
+   "protein_g": 32.13,
+   "fat_g": 40.41,
+   "saturated_fat_g": 16.37,
+   "carbohydrate_g": 8.71,
+   "fibre_g": 3.38,
+   "sodium_mg": 957.32,
+   "potassium_mg": 688.47,
+   "calcium_mg": 48.66,
+   "iron_mg": 3.22,
+   "vitamin_c_mg": 11.78,
+   "vitamin_a_ug": 85.53
+  },
+  "CHI-008": {
+   "servings": 4,
+   "confidence": "medium",
+   "salt_not_counted": true,
+   "notes": "Yield: 4 (Stated in source).",
+   "energy_kcal": 726.06,
+   "protein_g": 53.65,
+   "fat_g": 50.63,
+   "saturated_fat_g": 20.18,
+   "carbohydrate_g": 11.62,
+   "fibre_g": 6.12,
+   "sodium_mg": 264.22,
+   "potassium_mg": 1223.92,
+   "calcium_mg": 100.88,
+   "iron_mg": 7.26,
+   "vitamin_c_mg": 15.47,
+   "vitamin_a_ug": 166.2
+  },
+  "POT-001": {
+   "servings": 4,
+   "confidence": "high",
+   "salt_not_counted": false,
+   "notes": "Yield: 4 (Stated in source).",
+   "energy_kcal": 186.86,
+   "protein_g": 3.77,
+   "fat_g": 5.92,
+   "saturated_fat_g": 4.8,
+   "carbohydrate_g": 27.99,
+   "fibre_g": 4.28,
+   "sodium_mg": 304.1,
+   "potassium_mg": 1023.14,
+   "calcium_mg": 32.71,
+   "iron_mg": 2.23,
+   "vitamin_c_mg": 43.58,
+   "vitamin_a_ug": 17.95
+  },
+  "POT-002": {
+   "servings": 4,
+   "confidence": "high",
+   "salt_not_counted": false,
+   "notes": "Yield: 4 (Stated in source).",
+   "energy_kcal": 368.56,
+   "protein_g": 5.67,
+   "fat_g": 22.03,
+   "saturated_fat_g": 19.13,
+   "carbohydrate_g": 35.91,
+   "fibre_g": 6.2,
+   "sodium_mg": 459.11,
+   "potassium_mg": 1421.47,
+   "calcium_mg": 40.35,
+   "iron_mg": 2.92,
+   "vitamin_c_mg": 53.69,
+   "vitamin_a_ug": 1.76
+  },
+  "POT-003": {
+   "servings": 4,
+   "confidence": "low",
+   "salt_not_counted": true,
+   "notes": "Yield: 4 (Stated in source). Energy range 408–409 kcal per serving.",
+   "energy_kcal": 408.35,
+   "protein_g": 4.66,
+   "fat_g": 32.21,
+   "saturated_fat_g": 27.28,
+   "carbohydrate_g": 25.84,
+   "fibre_g": 3.68,
+   "sodium_mg": 18.78,
+   "potassium_mg": 973.03,
+   "calcium_mg": 42.31,
+   "iron_mg": 4.22,
+   "vitamin_c_mg": 35.53,
+   "vitamin_a_ug": 1.47
+  },
+  "POT-004": {
+   "servings": 3,
+   "confidence": "high",
+   "salt_not_counted": true,
+   "notes": "Yield: 3 (Stated in source).",
+   "energy_kcal": 163.12,
+   "protein_g": 4.4,
+   "fat_g": 5.28,
+   "saturated_fat_g": 3.89,
+   "carbohydrate_g": 22.36,
+   "fibre_g": 4.14,
+   "sodium_mg": 9.57,
+   "potassium_mg": 786.11,
+   "calcium_mg": 31.91,
+   "iron_mg": 1.35,
+   "vitamin_c_mg": 35.8,
+   "vitamin_a_ug": 41.92
+  },
+  "POT-005": {
+   "servings": 4,
+   "confidence": "medium",
+   "salt_not_counted": false,
+   "notes": "Yield: 4 (Estimated (not stated; 4 assumed)).",
+   "energy_kcal": 384.33,
+   "protein_g": 6.58,
+   "fat_g": 11.6,
+   "saturated_fat_g": 1.81,
+   "carbohydrate_g": 59.22,
+   "fibre_g": 7.65,
+   "sodium_mg": 56.38,
+   "potassium_mg": 2094.08,
+   "calcium_mg": 50.15,
+   "iron_mg": 2.81,
+   "vitamin_c_mg": 89.19,
+   "vitamin_a_ug": 6.34
+  },
+  "POT-006": {
+   "servings": 6,
+   "confidence": "high",
+   "salt_not_counted": true,
+   "notes": "Yield: 6 (Stated in source).",
+   "energy_kcal": 276.55,
+   "protein_g": 4.62,
+   "fat_g": 13.19,
+   "saturated_fat_g": 2.08,
+   "carbohydrate_g": 32.67,
+   "fibre_g": 4.68,
+   "sodium_mg": 12.5,
+   "potassium_mg": 1196.37,
+   "calcium_mg": 30.62,
+   "iron_mg": 1.57,
+   "vitamin_c_mg": 54.71,
+   "vitamin_a_ug": 36.69
+  },
+  "POT-007": {
+   "servings": 4,
+   "confidence": "high",
+   "salt_not_counted": true,
+   "notes": "Yield: 4 (Stated in source).",
+   "energy_kcal": 286.48,
+   "protein_g": 2.12,
+   "fat_g": 24.18,
+   "saturated_fat_g": 19.96,
+   "carbohydrate_g": 14,
+   "fibre_g": 2.79,
+   "sodium_mg": 7.54,
+   "potassium_mg": 475.96,
+   "calcium_mg": 22.86,
+   "iron_mg": 1.13,
+   "vitamin_c_mg": 19.63,
+   "vitamin_a_ug": 10.38
+  },
+  "POT-008": {
+   "servings": 3.5,
+   "confidence": "medium",
+   "salt_not_counted": true,
+   "notes": "Yield: 3.5 (Midpoint of source range). Energy range 277–340 kcal per serving.",
+   "energy_kcal": 302.47,
+   "protein_g": 4.59,
+   "fat_g": 18.2,
+   "saturated_fat_g": 10.18,
+   "carbohydrate_g": 28.94,
+   "fibre_g": 5.39,
+   "sodium_mg": 10.88,
+   "potassium_mg": 1012.11,
+   "calcium_mg": 43.92,
+   "iron_mg": 2.51,
+   "vitamin_c_mg": 40.9,
+   "vitamin_a_ug": 4.93
+  },
+  "PUM-001": {
+   "servings": 4,
+   "confidence": "medium",
+   "salt_not_counted": false,
+   "notes": "Yield: 4 (Stated in source). Energy range 191–195 kcal per serving.",
+   "energy_kcal": 193.08,
+   "protein_g": 2.47,
+   "fat_g": 16.35,
+   "saturated_fat_g": 9.18,
+   "carbohydrate_g": 8.59,
+   "fibre_g": 4.39,
+   "sodium_mg": 453.75,
+   "potassium_mg": 468.74,
+   "calcium_mg": 50.71,
+   "iron_mg": 2.51,
+   "vitamin_c_mg": 13.13,
+   "vitamin_a_ug": 21.72
+  },
+  "PUM-002": {
+   "servings": 6,
+   "confidence": "high",
+   "salt_not_counted": false,
+   "notes": "Yield: 6 (Stated in source).",
+   "energy_kcal": 104.84,
+   "protein_g": 1.81,
+   "fat_g": 8.38,
+   "saturated_fat_g": 7.19,
+   "carbohydrate_g": 5.47,
+   "fibre_g": 2.78,
+   "sodium_mg": 206.3,
+   "potassium_mg": 315.06,
+   "calcium_mg": 33.96,
+   "iron_mg": 1.86,
+   "vitamin_c_mg": 8.01,
+   "vitamin_a_ug": 13.86
+  },
+  "PUM-003": {
+   "servings": 6,
+   "confidence": "low",
+   "salt_not_counted": false,
+   "notes": "Yield: 6 (Stated in source).",
+   "energy_kcal": 351.76,
+   "protein_g": 4.74,
+   "fat_g": 32.24,
+   "saturated_fat_g": 24.76,
+   "carbohydrate_g": 11.78,
+   "fibre_g": 6.08,
+   "sodium_mg": 30.67,
+   "potassium_mg": 690.79,
+   "calcium_mg": 68.43,
+   "iron_mg": 5.14,
+   "vitamin_c_mg": 14.18,
+   "vitamin_a_ug": 18.96
+  },
+  "PUM-004": {
+   "servings": 6,
+   "confidence": "low",
+   "salt_not_counted": false,
+   "notes": "Yield: 6 (Stated in source).",
+   "energy_kcal": 319.08,
+   "protein_g": 4.88,
+   "fat_g": 25.26,
+   "saturated_fat_g": 18.48,
+   "carbohydrate_g": 17.11,
+   "fibre_g": 7.64,
+   "sodium_mg": 621.01,
+   "potassium_mg": 753.16,
+   "calcium_mg": 78.68,
+   "iron_mg": 4.36,
+   "vitamin_c_mg": 19.59,
+   "vitamin_a_ug": 29.49
+  },
+  "PUM-005": {
+   "servings": 4,
+   "confidence": "low",
+   "salt_not_counted": true,
+   "notes": "Yield: 4 (Stated in source). Energy range 253–284 kcal per serving.",
+   "energy_kcal": 268.53,
+   "protein_g": 2.8,
+   "fat_g": 22.87,
+   "saturated_fat_g": 18.98,
+   "carbohydrate_g": 10.99,
+   "fibre_g": 5.39,
+   "sodium_mg": 18.23,
+   "potassium_mg": 501.87,
+   "calcium_mg": 49.34,
+   "iron_mg": 1.57,
+   "vitamin_c_mg": 14.06,
+   "vitamin_a_ug": 21.34
+  },
+  "PUM-006": {
+   "servings": 4,
+   "confidence": "low",
+   "salt_not_counted": false,
+   "notes": "Yield: 4 (Stated in source).",
+   "energy_kcal": 575.13,
+   "protein_g": 7.13,
+   "fat_g": 55.04,
+   "saturated_fat_g": 47.81,
+   "carbohydrate_g": 16.25,
+   "fibre_g": 7.56,
+   "sodium_mg": 617.63,
+   "potassium_mg": 1022.03,
+   "calcium_mg": 87.95,
+   "iron_mg": 6.88,
+   "vitamin_c_mg": 21.95,
+   "vitamin_a_ug": 36.18
+  },
+  "PUM-007": {
+   "servings": 4,
+   "confidence": "low",
+   "salt_not_counted": true,
+   "notes": "Yield: 4 (Stated in source). Energy range 129–133 kcal per serving.",
+   "energy_kcal": 130.54,
+   "protein_g": 2.47,
+   "fat_g": 10.16,
+   "saturated_fat_g": 6.07,
+   "carbohydrate_g": 6.09,
+   "fibre_g": 4.51,
+   "sodium_mg": 12.03,
+   "potassium_mg": 316.8,
+   "calcium_mg": 67.81,
+   "iron_mg": 2.47,
+   "vitamin_c_mg": 5.8,
+   "vitamin_a_ug": 19.16
+  },
+  "JAC-001": {
+   "servings": 6,
+   "confidence": "high",
+   "salt_not_counted": false,
+   "notes": "Yield: 6 (Stated in source).",
+   "energy_kcal": 163.74,
+   "protein_g": 3.25,
+   "fat_g": 13.02,
+   "saturated_fat_g": 10.86,
+   "carbohydrate_g": 6.25,
+   "fibre_g": 7.76,
+   "sodium_mg": 592.11,
+   "potassium_mg": 436.72,
+   "calcium_mg": 62.27,
+   "iron_mg": 2.34,
+   "vitamin_c_mg": 16.35,
+   "vitamin_a_ug": 7.46
+  },
+  "JAC-002": {
+   "servings": 4,
+   "confidence": "high",
+   "salt_not_counted": true,
+   "notes": "Yield: 4 (Stated in source).",
+   "energy_kcal": 325.52,
+   "protein_g": 5.49,
+   "fat_g": 28.15,
+   "saturated_fat_g": 23.78,
+   "carbohydrate_g": 9.99,
+   "fibre_g": 12.21,
+   "sodium_mg": 19.27,
+   "potassium_mg": 752.98,
+   "calcium_mg": 102.31,
+   "iron_mg": 4.41,
+   "vitamin_c_mg": 28.7,
+   "vitamin_a_ug": 2.12
+  },
+  "JAC-003": {
+   "servings": 4,
+   "confidence": "medium",
+   "salt_not_counted": true,
+   "notes": "Yield: 4 (Stated in source). Energy range 378–387 kcal per serving.",
+   "energy_kcal": 382.46,
+   "protein_g": 5.5,
+   "fat_g": 32.72,
+   "saturated_fat_g": 20.75,
+   "carbohydrate_g": 13.82,
+   "fibre_g": 11.38,
+   "sodium_mg": 21.3,
+   "potassium_mg": 689.95,
+   "calcium_mg": 82.81,
+   "iron_mg": 2.68,
+   "vitamin_c_mg": 24.26,
+   "vitamin_a_ug": 12.37
+  },
+  "JAC-004": {
+   "servings": 4,
+   "confidence": "high",
+   "salt_not_counted": false,
+   "notes": "Yield: 4 (Stated in source).",
+   "energy_kcal": 228.57,
+   "protein_g": 4.14,
+   "fat_g": 19.62,
+   "saturated_fat_g": 15.81,
+   "carbohydrate_g": 6.96,
+   "fibre_g": 8.35,
+   "sodium_mg": 449.25,
+   "potassium_mg": 460.98,
+   "calcium_mg": 61.37,
+   "iron_mg": 2.75,
+   "vitamin_c_mg": 14.93,
+   "vitamin_a_ug": 20.82
+  },
+  "JAC-005": {
+   "servings": 4,
+   "confidence": "low",
+   "salt_not_counted": false,
+   "notes": "Yield: 4 (Stated in source).",
+   "energy_kcal": 279.29,
+   "protein_g": 5.08,
+   "fat_g": 21.36,
+   "saturated_fat_g": 11.67,
+   "carbohydrate_g": 13.11,
+   "fibre_g": 12.37,
+   "sodium_mg": 1326.54,
+   "potassium_mg": 735.21,
+   "calcium_mg": 99.29,
+   "iron_mg": 3.3,
+   "vitamin_c_mg": 36.57,
+   "vitamin_a_ug": 29.46
+  },
+  "JAC-006": {
+   "servings": 7,
+   "confidence": "low",
+   "salt_not_counted": false,
+   "notes": "Yield: 7 (Stated in source).",
+   "energy_kcal": 476.88,
+   "protein_g": 7.69,
+   "fat_g": 44.5,
+   "saturated_fat_g": 38.85,
+   "carbohydrate_g": 12.72,
+   "fibre_g": 12.41,
+   "sodium_mg": 33.78,
+   "potassium_mg": 998.48,
+   "calcium_mg": 115.72,
+   "iron_mg": 7.96,
+   "vitamin_c_mg": 29.48,
+   "vitamin_a_ug": 35.44
+  },
+  "JAC-007": {
+   "servings": 5.5,
+   "confidence": "low",
+   "salt_not_counted": false,
+   "notes": "Yield: 5.5 (Midpoint of source range). Energy range 328–449 kcal per serving.",
+   "energy_kcal": 388.65,
+   "protein_g": 6,
+   "fat_g": 34.15,
+   "saturated_fat_g": 24.58,
+   "carbohydrate_g": 11.19,
+   "fibre_g": 13.64,
+   "sodium_mg": 446.9,
+   "potassium_mg": 787.18,
+   "calcium_mg": 97.13,
+   "iron_mg": 3.46,
+   "vitamin_c_mg": 26.21,
+   "vitamin_a_ug": 53.47
+  },
+  "JAC-008": {
+   "servings": 4,
+   "confidence": "low",
+   "salt_not_counted": true,
+   "notes": "Yield: 4 (Stated in source). Energy range 88–98 kcal per serving.",
+   "energy_kcal": 93.23,
+   "protein_g": 2.49,
+   "fat_g": 4.7,
+   "saturated_fat_g": 2.89,
+   "carbohydrate_g": 6.79,
+   "fibre_g": 7.29,
+   "sodium_mg": 5.52,
+   "potassium_mg": 329.62,
+   "calcium_mg": 44.79,
+   "iron_mg": 1.04,
+   "vitamin_c_mg": 15.51,
+   "vitamin_a_ug": 2.34
+  }
+ }
+}
