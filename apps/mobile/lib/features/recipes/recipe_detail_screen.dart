@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/errors.dart';
+import '../../core/nutrition_panel.dart';
 import '../../core/portion_scaling.dart';
 import '../../core/recipe_media_panel.dart';
 import '../../core/theme/app_theme.dart';
@@ -242,6 +243,10 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                 recipe.totalMinutes != null) ...[
               const SizedBox(height: 18),
               _factsCard(recipe),
+            ],
+            if (recipe.nutrition != null) ...[
+              const SizedBox(height: 18),
+              NutritionPanel(nutrition: recipe.nutrition!),
             ],
             const SizedBox(height: 18),
             _portionNote(recipe, flow, scale),
@@ -707,32 +712,37 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                 ),
               ),
               const SizedBox(width: 10),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  if (quantityText != null)
-                    Text(
-                      quantityText,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * 0.35,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (quantityText != null)
+                      Text(
+                        quantityText,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                        textAlign: TextAlign.right,
                       ),
-                      textAlign: TextAlign.right,
-                    ),
-                  if (scaled.treatment == LineTreatment.scaled &&
-                      scaled.originalLabel != null &&
-                      scaled.originalLabel != scaled.label) ...[
-                    const SizedBox(height: 3),
-                    Text(
-                      'Recipe: ${scaled.originalLabel}',
-                      style: const TextStyle(
-                        color: AppTheme.muted,
-                        fontSize: 11,
+                    if (scaled.treatment == LineTreatment.scaled &&
+                        scaled.originalLabel != null &&
+                        scaled.originalLabel != scaled.label) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        'Recipe: ${scaled.originalLabel}',
+                        style: const TextStyle(
+                          color: AppTheme.muted,
+                          fontSize: 11,
+                        ),
+                        textAlign: TextAlign.right,
                       ),
-                      textAlign: TextAlign.right,
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ],
           ),
@@ -749,9 +759,11 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (sheetContext) {
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -771,6 +783,17 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                   ],
                 ),
                 const SizedBox(height: 16),
+                if (line.ingredientDescription?.trim().isNotEmpty ?? false) ...[
+                  Text(
+                    line.ingredientDescription!.trim(),
+                    style: const TextStyle(height: 1.5),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                if (line.ingredientNutrition != null) ...[
+                  NutritionPanel(nutrition: line.ingredientNutrition!),
+                  const SizedBox(height: 18),
+                ],
                 if (line.ingredientName != null)
                   _sheetRow('Catalogue ingredient', line.ingredientName!),
                 if (scaled.originalLabel != null)

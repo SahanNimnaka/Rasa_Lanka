@@ -1,4 +1,5 @@
 import 'json_value.dart';
+import 'nutrition.dart';
 
 class RecipeIngredient {
   final int id;
@@ -7,6 +8,10 @@ class RecipeIngredient {
   final int? ingredientId;
   final String? ingredientName;
   final String? ingredientImageUrl;
+  final String? ingredientDescription;
+
+  /// Per 100 g.
+  final Nutrition? ingredientNutrition;
   final String? preparationNote;
   final String? requiredLabel;
   final String? originalQuantityText;
@@ -20,6 +25,8 @@ class RecipeIngredient {
     this.ingredientId,
     this.ingredientName,
     this.ingredientImageUrl,
+    this.ingredientDescription,
+    this.ingredientNutrition,
     this.preparationNote,
     this.requiredLabel,
     this.originalQuantityText,
@@ -37,6 +44,12 @@ class RecipeIngredient {
       ingredientName: ingredient is Map ? ingredient['name']?.toString() : null,
       ingredientImageUrl: ingredient is Map
           ? ingredient['image_url']?.toString()
+          : null,
+      ingredientDescription: ingredient is Map
+          ? ingredient['description']?.toString()
+          : null,
+      ingredientNutrition: ingredient is Map
+          ? Nutrition.tryParse(ingredient['nutrition'])
           : null,
       preparationNote: json['preparation_note']?.toString(),
       requiredLabel: json['required_label']?.toString(),
@@ -281,6 +294,8 @@ class RecipeSource {
 }
 
 class RecipeDetail extends RecipeSummary {
+  /// Per serving.
+  final Nutrition? nutrition;
   final List<RecipeIngredient> ingredients;
   final List<RecipeInstruction> instructions;
   final List<RecipeImageItem> imageItems;
@@ -301,6 +316,7 @@ class RecipeDetail extends RecipeSummary {
     super.categoryName,
     super.categorySlug,
     super.originLabel,
+    this.nutrition,
     required this.ingredients,
     required this.instructions,
     this.imageItems = const <RecipeImageItem>[],
@@ -332,6 +348,7 @@ class RecipeDetail extends RecipeSummary {
       categoryName: summary.categoryName,
       categorySlug: summary.categorySlug,
       originLabel: summary.originLabel,
+      nutrition: Nutrition.tryParse(json['nutrition']),
       ingredients: _parseIngredients(json['ingredients']),
       instructions: _parseInstructions(json['instructions']),
       imageItems: _parseImages(json['images']),
