@@ -2457,6 +2457,92 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/RateLimited'
+  /api/v1/admin/nutrition/ingredients:
+    get:
+      tags: [Admin]
+      summary: List ingredients with their description and nutrition (per 100 g)
+      description: Requires ingredients.view. Ingredients without nutrition are included with nutrition set to null.
+      parameters:
+        - { name: search, in: query, schema: { type: string, maxLength: 255 } }
+        - { name: has_nutrition, in: query, schema: { type: string, enum: ['yes', 'no'] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200': { description: Paginated list of NutritionSubject }
+        '401': { description: Not signed in }
+        '403': { description: Missing permission }
+  /api/v1/admin/nutrition/ingredients/{ingredient}:
+    put:
+      tags: [Admin]
+      summary: Add or replace the nutrition (and optionally the description) of one ingredient
+      description: Requires ingredients.update. Fields that are left out keep their value.
+      parameters:
+        - { name: ingredient, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NutritionInput'
+      responses:
+        '200': { description: Nutrition updated }
+        '201': { description: Nutrition added }
+        '403': { description: Missing permission }
+        '404': { description: Not found }
+        '422': { description: Validation failed }
+    delete:
+      tags: [Admin]
+      summary: Delete the nutrition of one ingredient; its description is kept
+      description: Requires ingredients.update.
+      parameters:
+        - { name: ingredient, in: path, required: true, schema: { type: integer } }
+      responses:
+        '204': { description: Deleted }
+        '403': { description: Missing permission }
+        '404': { description: The ingredient does not exist or has no nutrition }
+  /api/v1/admin/nutrition/recipes:
+    get:
+      tags: [Admin]
+      summary: List recipes with their description and nutrition (per serving)
+      description: Requires recipes.view. Recipes without nutrition are included with nutrition set to null.
+      parameters:
+        - { name: search, in: query, schema: { type: string, maxLength: 255 } }
+        - { name: has_nutrition, in: query, schema: { type: string, enum: ['yes', 'no'] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200': { description: Paginated list of NutritionSubject }
+        '401': { description: Not signed in }
+        '403': { description: Missing permission }
+  /api/v1/admin/nutrition/recipes/{recipe}:
+    put:
+      tags: [Admin]
+      summary: Add or replace the nutrition (and optionally the description) of one recipe
+      description: Requires recipes.update. Fields that are left out keep their value.
+      parameters:
+        - { name: recipe, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NutritionInput'
+      responses:
+        '200': { description: Nutrition updated }
+        '201': { description: Nutrition added }
+        '403': { description: Missing permission }
+        '404': { description: Not found }
+        '422': { description: Validation failed }
+    delete:
+      tags: [Admin]
+      summary: Delete the nutrition of one recipe; its description is kept
+      description: Requires recipes.update.
+      parameters:
+        - { name: recipe, in: path, required: true, schema: { type: integer } }
+      responses:
+        '204': { description: Deleted }
+        '403': { description: Missing permission }
+        '404': { description: The recipe does not exist or has no nutrition }
   /api/v1/me/ingredients:
     get:
       tags: [Customer]
@@ -3177,13 +3263,75 @@ components:
         display_text:
           type: string
           description: Preserves source wording, including qualitative or range quantities
+        ingredient:
+          type: [object, 'null']
+          description: Linked catalogue ingredient
+          properties:
+            id: { type: integer }
+            name: { type: string }
+            image_url: { type: [string, 'null'] }
+            description: { type: [string, 'null'] }
+            nutrition:
+              description: Per 100 g
+              oneOf:
+                - $ref: '#/components/schemas/Nutrition'
+                - type: 'null'
       additionalProperties: false
+    Nutrition:
+      type: object
+      description: Calculated estimates, not reviewed by a nutritionist.
+      required: [basis, energy_kcal]
+      properties:
+        basis: { type: string, enum: [per_100g, per_serving] }
+        energy_kcal: { type: number, minimum: 0 }
+        protein_g: { type: [number, 'null'], minimum: 0 }
+        fat_g: { type: [number, 'null'], minimum: 0 }
+        saturated_fat_g: { type: [number, 'null'], minimum: 0 }
+        carbohydrate_g: { type: [number, 'null'], minimum: 0 }
+        fibre_g: { type: [number, 'null'], minimum: 0 }
+        sodium_mg: { type: [number, 'null'], minimum: 0 }
+        potassium_mg: { type: [number, 'null'], minimum: 0 }
+        calcium_mg: { type: [number, 'null'], minimum: 0 }
+        iron_mg: { type: [number, 'null'], minimum: 0 }
+        vitamin_c_mg: { type: [number, 'null'], minimum: 0 }
+        vitamin_a_ug: { type: [number, 'null'], minimum: 0 }
+        food_name: { type: [string, 'null'] }
+        source: { type: [string, 'null'] }
+        confidence: { type: [string, 'null'], enum: [high, medium, low, null] }
+        salt_not_counted: { type: boolean, description: True when salt added to taste is left out, so sodium is a minimum }
+    NutritionInput:
+      type: object
+      required: [energy_kcal]
+      properties:
+        description: { type: [string, 'null'], maxLength: 2000 }
+        energy_kcal: { type: number, minimum: 0 }
+        protein_g: { type: [number, 'null'], minimum: 0 }
+        fat_g: { type: [number, 'null'], minimum: 0 }
+        saturated_fat_g: { type: [number, 'null'], minimum: 0 }
+        carbohydrate_g: { type: [number, 'null'], minimum: 0 }
+        fibre_g: { type: [number, 'null'], minimum: 0 }
+        sodium_mg: { type: [number, 'null'], minimum: 0 }
+        potassium_mg: { type: [number, 'null'], minimum: 0 }
+        calcium_mg: { type: [number, 'null'], minimum: 0 }
+        iron_mg: { type: [number, 'null'], minimum: 0 }
+        vitamin_c_mg: { type: [number, 'null'], minimum: 0 }
+        vitamin_a_ug: { type: [number, 'null'], minimum: 0 }
+        food_name: { type: [string, 'null'] }
+        source: { type: [string, 'null'] }
+        confidence: { type: [string, 'null'], enum: [high, medium, low, null] }
+        salt_not_counted: { type: boolean, description: True when salt added to taste is left out, so sodium is a minimum }
+        notes: { type: [string, 'null'], maxLength: 2000, description: Only returned to admins }
     RecipeDetail:
       allOf:
         - $ref: '#/components/schemas/RecipeSummary'
         - type: object
           required: [ingredients, instructions]
           properties:
+            nutrition:
+              description: Per serving
+              oneOf:
+                - $ref: '#/components/schemas/Nutrition'
+                - type: 'null'
             ingredients:
               type: array
               items:
@@ -3654,6 +3802,11 @@ components:
           type: string
         description:
           type: [string, 'null']
+        nutrition:
+          description: Per 100 g; only on GET /ingredients/{ingredient}
+          oneOf:
+            - $ref: '#/components/schemas/Nutrition'
+            - type: 'null'
         status:
           type: string
 

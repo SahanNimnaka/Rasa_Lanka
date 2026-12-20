@@ -130,6 +130,7 @@ php artisan key:generate
 php artisan migrate
 php artisan admin:create you@example.com
 php artisan recipes:import --publish
+php artisan nutrition:import
 php artisan serve                      # http://localhost:8000
 ```
 

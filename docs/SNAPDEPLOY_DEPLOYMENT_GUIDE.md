@@ -404,6 +404,7 @@ $env:DB_USERNAME = "rasalanka_app.<project-ref>"
 $env:DB_PASSWORD = Read-Host "rasalanka_app password" -MaskInput
 php artisan recipes:import --dry-run
 php artisan recipes:import --publish
+php artisan nutrition:import
 php artisan admin:create
 ```
 
@@ -416,6 +417,8 @@ Remove-Item Env:DB_MIGRATION_PASSWORD, Env:DB_PASSWORD, Env:DB_HOST, Env:DB_USER
 Never run `db:seed` in production: it creates a test user.
 
 **Later migrations** repeat steps 1–7 in full, including a fresh backup.
+
+The nutrition release (2026-12-20) adds the `nutrition_facts` table. After its migration and grants, run `php artisan nutrition:import` once as the runtime role, as shown above. It keeps anything already edited in the admin app. Until then the site works but shows no nutrition.
 
 ### 6.6 SnapDeploy values
 
