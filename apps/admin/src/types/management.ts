@@ -153,3 +153,49 @@ export interface ReportData {
   ingredients_by_status: NameCount[]
   admin_actions_by_type: NameCount[]
 }
+
+export type NutritionType = 'ingredients' | 'recipes'
+export type Confidence = 'high' | 'medium' | 'low'
+
+export const NUTRIENTS = [
+  { key: 'energy_kcal', label: 'Energy', unit: 'kcal' },
+  { key: 'protein_g', label: 'Protein', unit: 'g' },
+  { key: 'carbohydrate_g', label: 'Carbohydrate', unit: 'g' },
+  { key: 'fat_g', label: 'Total fat', unit: 'g' },
+  { key: 'saturated_fat_g', label: 'Saturated fat', unit: 'g' },
+  { key: 'fibre_g', label: 'Fibre', unit: 'g' },
+  { key: 'sodium_mg', label: 'Sodium', unit: 'mg' },
+  { key: 'potassium_mg', label: 'Potassium', unit: 'mg' },
+  { key: 'calcium_mg', label: 'Calcium', unit: 'mg' },
+  { key: 'iron_mg', label: 'Iron', unit: 'mg' },
+  { key: 'vitamin_c_mg', label: 'Vitamin C', unit: 'mg' },
+  { key: 'vitamin_a_ug', label: 'Vitamin A', unit: 'µg' },
+] as const
+
+export type NutrientKey = (typeof NUTRIENTS)[number]['key']
+
+interface NutritionMeta {
+  food_name: string | null
+  source: string | null
+  confidence: Confidence | null
+  salt_not_counted: boolean
+  notes: string | null
+}
+
+export type NutritionValues = Record<Exclude<NutrientKey, 'energy_kcal'>, number | null> & {
+  energy_kcal: number
+  updated_at: string | null
+} & NutritionMeta
+
+/** An ingredient (per 100 g) or recipe (per serving), with or without nutrition. */
+export interface NutritionSubject {
+  id: number
+  name: string
+  description: string | null
+  basis: 'per_100g' | 'per_serving'
+  nutrition: NutritionValues | null
+}
+
+/** energy_kcal may be null here so the API can answer with its own message. */
+export type NutritionInput = Partial<Record<NutrientKey, number | null>> &
+  NutritionMeta & { description: string | null }

@@ -13,6 +13,7 @@ import { LoginPage } from './pages/LoginPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { UsersPage } from './pages/UsersPage'
 import { IngredientsPage } from './pages/IngredientsPage'
+import { NutritionPage } from './pages/NutritionPage'
 import { CategoriesPage } from './pages/CategoriesPage'
 import { RolesPage } from './pages/RolesPage'
 import { ActivityPage } from './pages/ActivityPage'
@@ -44,6 +45,7 @@ function AppRoutes() {
         <Route path="users" element={<UsersPage />} />
         <Route path="customers/*" element={<Navigate to="/users" replace />} />
         <Route path="ingredients" element={<IngredientsPage />} />
+        <Route path="nutrition" element={<NutritionPage />} />
         <Route path="categories" element={<CategoriesPage />} />
         <Route path="roles" element={<RolesPage />} />
         <Route path="activity" element={<ActivityPage />} />

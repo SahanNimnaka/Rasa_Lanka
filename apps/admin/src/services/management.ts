@@ -9,6 +9,9 @@ import type {
   ManagedIngredient,
   ManagedRole,
   ManagedUser,
+  NutritionInput,
+  NutritionSubject,
+  NutritionType,
   Paginated,
   PermissionInfo,
   ReportData,
@@ -43,7 +46,7 @@ function toPage<T>(body: ResourcePage<T>): Paginated<T> {
 }
 
 async function write<T>(
-  method: 'post' | 'patch' | 'delete',
+  method: 'post' | 'put' | 'patch' | 'delete',
   url: string,
   body?: unknown,
 ): Promise<T> {
@@ -133,6 +136,24 @@ export const ingredientService = {
   update: (id: number, input: IngredientInput) =>
     write<ManagedIngredient>('patch', `/ingredients/${id}`, input),
   remove: (id: number) => write<void>('delete', `/ingredients/${id}`),
+}
+
+export const nutritionService = {
+  async list(
+    type: NutritionType,
+    params: { search?: string; has_nutrition?: 'yes' | 'no'; page?: number; per_page?: number } = {},
+  ): Promise<Paginated<NutritionSubject>> {
+    const response = await apiClient.get<ResourcePage<NutritionSubject>>(
+      `/admin/nutrition/${type}`,
+      { params },
+    )
+    return toPage(response.data)
+  },
+  /** Adds the nutrition when there is none, otherwise replaces it. */
+  save: (type: NutritionType, id: number, input: NutritionInput) =>
+    write<NutritionSubject>('put', `/admin/nutrition/${type}/${id}`, input),
+  remove: (type: NutritionType, id: number) =>
+    write<void>('delete', `/admin/nutrition/${type}/${id}`),
 }
 
 export const roleService = {

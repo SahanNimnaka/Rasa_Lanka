@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import {
   Activity,
+  Apple,
   BarChart3,
   BookOpen,
   Carrot,
@@ -30,6 +31,7 @@ const sections = [
     items: [
       { path: '/recipes', label: 'Recipes', icon: BookOpen, permission: 'recipes.view' },
       { path: '/ingredients', label: 'Ingredients', icon: Carrot, permission: 'ingredients.view' },
+      { path: '/nutrition', label: 'Nutrition', icon: Apple, permission: 'ingredients.view' },
       { path: '/categories', label: 'Categories', icon: FolderTree, permission: 'categories.view' },
     ],
   },
