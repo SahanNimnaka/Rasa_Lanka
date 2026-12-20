@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryControl
 use App\Http\Controllers\Api\V1\Admin\CustomerController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController;
 use App\Http\Controllers\Api\V1\Admin\MeasurementUnitController as AdminMeasurementUnitController;
+use App\Http\Controllers\Api\V1\Admin\NutritionController as AdminNutritionController;
 use App\Http\Controllers\Api\V1\Admin\RecipeController as AdminRecipeController;
 use App\Http\Controllers\Api\V1\Admin\RecipeIngredientController as AdminRecipeIngredientController;
 use App\Http\Controllers\Api\V1\Admin\RecipeInstructionController as AdminRecipeInstructionController;
@@ -120,6 +121,14 @@ Route::prefix('v1')->group(function () {
         Route::delete('/admin/ingredients/{ingredient}/image', [CatalogImageController::class, 'destroyIngredient'])->middleware('permission:ingredients.update');
         Route::post('/admin/categories/{category}/image', [CatalogImageController::class, 'storeCategory'])->middleware('permission:categories.update_display');
         Route::delete('/admin/categories/{category}/image', [CatalogImageController::class, 'destroyCategory'])->middleware('permission:categories.update_display');
+
+        // Descriptions and nutrition of ingredients (per 100 g) and recipes (per serving).
+        Route::get('/admin/nutrition/ingredients', [AdminNutritionController::class, 'ingredients'])->middleware('permission:ingredients.view');
+        Route::put('/admin/nutrition/ingredients/{ingredient}', [AdminNutritionController::class, 'saveIngredient'])->middleware('permission:ingredients.update');
+        Route::delete('/admin/nutrition/ingredients/{ingredient}', [AdminNutritionController::class, 'destroyIngredient'])->middleware('permission:ingredients.update');
+        Route::get('/admin/nutrition/recipes', [AdminNutritionController::class, 'recipes'])->middleware('permission:recipes.view');
+        Route::put('/admin/nutrition/recipes/{recipe}', [AdminNutritionController::class, 'saveRecipe'])->middleware('permission:recipes.update');
+        Route::delete('/admin/nutrition/recipes/{recipe}', [AdminNutritionController::class, 'destroyRecipe'])->middleware('permission:recipes.update');
 
         // Recipe categories.
         Route::get('/admin/categories', [AdminCategoryController::class, 'index'])->middleware('permission:categories.view');
