@@ -5,6 +5,7 @@ import type {
   PaginatedApiEnvelope,
 } from '../types/api'
 import type { IngredientDto } from '../types/apiIngredients'
+import type { NutritionDto } from '../types/apiNutrition'
 import type {
   RecipeCategoryDto,
   RecipeDetailDto,
@@ -173,6 +174,38 @@ export const recipeDetailDto: RecipeDetailDto = {
   ],
   sources: [{ id: 5, title: 'Family recipe book', url: null }],
   media: [],
+}
+
+export const recipeNutritionDto: NutritionDto = {
+  basis: 'per_serving',
+  energy_kcal: 564.9,
+  protein_g: 7.33,
+  fat_g: 50.95,
+  saturated_fat_g: 12.22,
+  carbohydrate_g: 15.79,
+  fibre_g: 12.21,
+  sodium_mg: 17.94,
+  potassium_mg: 797.87,
+  calcium_mg: 71.68,
+  iron_mg: 2.45,
+  vitamin_c_mg: 17.46,
+  vitamin_a_ug: 74.69,
+  food_name: null,
+  source: 'Calculated from the recipe ingredients (IFCT 2017, USDA SR28)',
+  confidence: 'low',
+  salt_not_counted: true,
+}
+
+export const ingredientNutritionDto: NutritionDto = {
+  ...recipeNutritionDto,
+  basis: 'per_100g',
+  energy_kcal: 338.95,
+  protein_g: 24.35,
+  fat_g: 0.75,
+  food_name: 'Red lentils (dhal), dry',
+  source: 'IFCT 2017 (B013)',
+  confidence: null,
+  salt_not_counted: false,
 }
 
 export const ingredientDto: IngredientDto = {

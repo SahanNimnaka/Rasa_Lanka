@@ -6,7 +6,9 @@ import {
   itemEnvelope,
   laravelPage,
   paginatedEnvelope,
+  ingredientNutritionDto,
   recipeDetailDto,
+  recipeNutritionDto,
   resourceEnvelope,
   savedRecipeDto,
 } from '../../test/queryFixtures'
@@ -356,6 +358,40 @@ describe('RecipeDetailsScreen ingredient details', () => {
     await user.click(within(sheet).getByRole('button', { name: /Dhal with Maldive Fish/ }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByTestId('location')).toHaveTextContent('/recipes/31')
+  })
+
+  it('shows nutrition for the recipe and for a tapped ingredient', async () => {
+    const [lentils, ...others] = recipeDetailDto.ingredients
+    setApiAdapter(async (config) =>
+      config.url === `/recipes/${recipeDetailDto.id}`
+        ? makeAxiosResponse(
+            config,
+            resourceEnvelope({
+              ...recipeDetailDto,
+              nutrition: recipeNutritionDto,
+              ingredients: [
+                {
+                  ...lentils,
+                  ingredient: { ...lentils.ingredient!, description: 'Small split lentils.', nutrition: ingredientNutritionDto },
+                },
+                ...others,
+              ],
+            }),
+          )
+        : makeAxiosResponse(config, paginatedEnvelope([])),
+    )
+    const user = userEvent.setup()
+    renderDetails()
+
+    const panel = await screen.findByRole('region', { name: 'Nutrition' })
+    expect(within(panel).getByText('Per serving')).toBeInTheDocument()
+    expect(within(panel).getByText('565 kcal')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Details for Red lentils/ }))
+    const sheet = await screen.findByRole('dialog', { name: 'Red lentils' })
+    expect(within(sheet).getByText('Small split lentils.')).toBeInTheDocument()
+    expect(within(sheet).getByText('Per 100 g')).toBeInTheDocument()
+    expect(within(sheet).getByText('339 kcal')).toBeInTheDocument()
   })
 
   it('closes with Escape and does not look up uncatalogued ingredients', async () => {
