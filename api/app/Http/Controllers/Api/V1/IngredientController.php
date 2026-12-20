@@ -10,6 +10,7 @@ use App\Models\AdminActivityLog;
 use App\Models\Ingredient;
 use App\Support\CaseInsensitiveSearch;
 use App\Support\CatalogImages;
+use App\Support\Nutrition;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -32,6 +33,8 @@ class IngredientController extends Controller
 
     public function show(Ingredient $ingredient)
     {
+        Nutrition::load(fn () => $ingredient->load('nutrition'));
+
         return new IngredientResource($ingredient);
     }
 

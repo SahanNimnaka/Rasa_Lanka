@@ -49,6 +49,10 @@ class RecipeIngredientLineResource extends JsonResource
             'id' => $ingredient->id,
             'name' => $ingredient->canonical_name,
             'image_url' => CatalogImages::url('ingredient', $ingredient->id),
+            'description' => $ingredient->description,
+            'nutrition' => $ingredient->relationLoaded('nutrition') && $ingredient->nutrition !== null
+                ? new NutritionResource($ingredient->nutrition)
+                : null,
         ];
     }
 }

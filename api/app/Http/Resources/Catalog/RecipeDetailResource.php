@@ -16,6 +16,9 @@ class RecipeDetailResource extends RecipeSummaryResource
                 'cooking' => $this->source_cooking_time_text,
                 'total' => $this->source_total_time_text,
             ],
+            'nutrition' => $this->relationLoaded('nutrition') && $this->nutrition !== null
+                ? new NutritionResource($this->nutrition)
+                : null,
             'ingredients' => RecipeIngredientLineResource::collection($this->whenLoaded('ingredients')),
             'instructions' => RecipeInstructionStepResource::collection($this->whenLoaded('instructions')),
             'images' => $this->whenLoaded('publicImages', fn () => $this->publicImages->map(fn ($media) => [

@@ -13,6 +13,7 @@ use App\Models\Recipe;
 use App\Support\CaseInsensitiveSearch;
 use App\Support\FileDeletionQueue;
 use App\Support\MediaStorage;
+use App\Support\Nutrition;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -64,6 +65,8 @@ class RecipeController extends Controller
             'media' => fn ($query) => $query->where('status', 'ready')->whereNotNull('published_at'),
             'publicImages', 'validationReviews',
         ]);
+
+        Nutrition::load(fn () => $recipe->load(['nutrition', 'ingredients.ingredient.nutrition']));
 
         return new RecipeDetailResource($recipe);
     }
