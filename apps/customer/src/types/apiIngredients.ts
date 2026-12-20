@@ -1,3 +1,5 @@
+import type { NutritionDto } from './apiNutrition'
+
 /** `IngredientResource` (`GET /ingredients`, `GET /ingredients/{id}`). */
 export interface IngredientDto {
   id: number
@@ -6,6 +8,8 @@ export interface IngredientDto {
   description: string | null
   status: string | null
   image_url?: string | null
+  /** Only returned by `GET /ingredients/{id}`. */
+  nutrition?: NutritionDto | null
 }
 
 /** Query parameters accepted by `IngredientController@index`. */

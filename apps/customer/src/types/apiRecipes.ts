@@ -1,3 +1,5 @@
+import type { NutritionDto } from './apiNutrition'
+
 /**
  * DTOs for the public recipe catalogue. Field names mirror the Laravel
  * resources in `api/app/Http/Resources/Catalog/*`. Do not add fields here that
@@ -73,7 +75,13 @@ export interface RecipeIngredientLineDto {
   id: number
   order: number | null
   name: string
-  ingredient: { id: number; name: string; image_url?: string | null } | null
+  ingredient: {
+    id: number
+    name: string
+    image_url?: string | null
+    description?: string | null
+    nutrition?: NutritionDto | null
+  } | null
   original_quantity_text: string | null
   original_unit_text: string | null
   quantity: {
@@ -134,6 +142,8 @@ export interface RecipeDetailDto extends RecipeSummaryDto {
     cooking: string | null
     total: string | null
   }
+  /** Per serving; null until an admin or the import adds it. */
+  nutrition?: NutritionDto | null
   ingredients: RecipeIngredientLineDto[]
   instructions: RecipeInstructionStepDto[]
   /** Published photos, cover first. */

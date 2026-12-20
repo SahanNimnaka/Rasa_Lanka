@@ -7,6 +7,7 @@ import { ingredientImageFor } from '../../utils/ingredientImages'
 import { recipeDurationLabel, recipeImageForName } from '../../utils/recipePresentation'
 import { BottomSheet } from '../ui/BottomSheet'
 import { WireframeImagePlaceholder } from '../ui/WireframeImagePlaceholder'
+import { NutritionPanel } from './NutritionPanel'
 import type { UserIngredientQuantity } from './ApiRecipeIngredientList'
 
 const OTHER_RECIPES_LIMIT = 8
@@ -54,7 +55,9 @@ export function IngredientDetailSheet({
     ingredient.ingredientName.toLowerCase() !== ingredient.name.toLowerCase()
       ? ingredient.ingredientName
       : null
-  const description = catalogueId !== null ? displayValue(catalogue.data?.description) : null
+  const description =
+    displayValue(ingredient.ingredientDescription) ??
+    (catalogueId !== null ? displayValue(catalogue.data?.description) : null)
   const otherRecipes = (others.data?.data ?? [])
     .filter((recipe) => recipe.id !== currentRecipeId)
     .slice(0, OTHER_RECIPES_LIMIT)
@@ -105,6 +108,18 @@ export function IngredientDetailSheet({
           )}
         </div>
 
+{description && (
+          <section aria-label={`About ${linkName}`} className="mt-5">
+            <h3 className="flex items-center gap-1.5 font-display text-base font-semibold">
+              <Sparkles aria-hidden="true" className="text-spice-orange" size={16} />
+              About {linkName}
+            </h3>
+            <p className="mt-1.5 text-sm leading-6 text-ink/85">{description}</p>
+          </section>
+        )}
+
+        {ingredient.ingredientNutrition && <NutritionPanel nutrition={ingredient.ingredientNutrition} />}
+
         <dl className="mt-5 grid grid-cols-2 gap-3">
           <div className="rounded-card border border-light-border bg-white p-3.5">
             <dt className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-muted uppercase">
@@ -128,16 +143,6 @@ export function IngredientDetailSheet({
         <p className="mt-2 text-[11px] leading-4 text-muted">
           Amounts are shown as written in the original recipe.
         </p>
-
-        {description && (
-          <section aria-label={`About ${linkName}`} className="mt-5">
-            <h3 className="flex items-center gap-1.5 font-display text-base font-semibold">
-              <Sparkles aria-hidden="true" className="text-spice-orange" size={16} />
-              About {linkName}
-            </h3>
-            <p className="mt-1.5 text-sm leading-6 text-ink/85">{description}</p>
-          </section>
-        )}
 
         {catalogueId !== null && (
           <section aria-labelledby="ingredient-other-recipes" className="mt-6">

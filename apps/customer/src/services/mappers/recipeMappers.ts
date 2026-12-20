@@ -1,3 +1,4 @@
+import type { NutritionDto } from '../../types/apiNutrition'
 import type {
   RecipeCategoryDto,
   RecipeDetailDto,
@@ -67,6 +68,10 @@ export interface RecipeIngredientViewModel {
   ingredientName: string | null
   /** Catalogue photo of the linked ingredient, or null. */
   ingredientImageUrl: string | null
+  /** Short catalogue description of the linked ingredient. */
+  ingredientDescription?: string | null
+  /** Nutrition of the linked ingredient, per 100 g. */
+  ingredientNutrition?: NutritionDto | null
   originalQuantityText: string | null
   originalUnitText: string | null
   quantity: RecipeQuantityViewModel
@@ -107,6 +112,8 @@ export interface RecipeDetailViewModel extends RecipeSummaryViewModel {
     cooking: string | null
     total: string | null
   }
+  /** Nutrition per serving. */
+  nutrition?: NutritionDto | null
   ingredients: RecipeIngredientViewModel[]
   instructions: RecipeInstructionViewModel[]
   images: RecipeImageViewModel[]
@@ -189,6 +196,8 @@ export function mapRecipeIngredient(
     ingredientId: dto.ingredient ? String(dto.ingredient.id) : null,
     ingredientName: toNullableString(dto.ingredient?.name),
     ingredientImageUrl: toNullableString(dto.ingredient?.image_url),
+    ingredientDescription: toNullableString(dto.ingredient?.description),
+    ingredientNutrition: dto.ingredient?.nutrition ?? null,
     originalQuantityText: toNullableString(dto.original_quantity_text),
     originalUnitText: toNullableString(dto.original_unit_text),
     quantity: {
@@ -253,6 +262,7 @@ export function mapRecipeDetail(dto: RecipeDetailDto): RecipeDetailViewModel {
       cooking: toNullableString(dto.time_text?.cooking),
       total: toNullableString(dto.time_text?.total),
     },
+    nutrition: dto.nutrition ?? null,
     ingredients: (dto.ingredients ?? [])
       .map(mapRecipeIngredient)
       .sort(

@@ -6,6 +6,7 @@ import { ScreenHeader } from '../../components/layout/ScreenHeader'
 import { IngredientThumb } from '../../components/ingredients/IngredientThumb'
 import { ApiRecipeIngredientList } from '../../components/recipes/ApiRecipeIngredientList'
 import { IngredientDetailSheet } from '../../components/recipes/IngredientDetailSheet'
+import { NutritionPanel } from '../../components/recipes/NutritionPanel'
 import { PortionEstimateNote } from '../../components/servings/PortionEstimateNote'
 import { RecipeMediaPanel } from '../../components/recipes/RecipeMediaPanel'
 import { RecipeSourceList } from '../../components/recipes/RecipeSourceList'
@@ -363,6 +364,8 @@ export function RecipeDetailsScreen() {
                 value={timeFact(recipe.totalMinutes, recipe.timeBasis?.total, recipe.timeText.total)}
               />
             </dl>
+
+            {recipe.nutrition && <NutritionPanel nutrition={recipe.nutrition} />}
 
             <PortionEstimateNote
               household={flow.household}
