@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
     'source_recipe_id',
@@ -85,6 +86,12 @@ class Recipe extends Model
     public function media(): HasMany
     {
         return $this->hasMany(RecipeMedia::class)->orderBy('sort_order')->chaperone();
+    }
+
+    /** Values per serving. */
+    public function nutrition(): HasOne
+    {
+        return $this->hasOne(NutritionFact::class);
     }
 
     public function validationReviews(): HasMany
