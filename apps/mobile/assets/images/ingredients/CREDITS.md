@@ -18,7 +18,7 @@ and cooking step screens.
 - `mustard-seeds.jpg` — [Mustard seeds 03.jpg](https://commons.wikimedia.org/wiki/File:Mustard_seeds_03.jpg) by Rajani Gairshail, licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0).
 - `chilli-powder.jpg` — [Red Chili Powder (Lall Mirch) (49695826571).jpg](https://commons.wikimedia.org/wiki/File:Red_Chili_Powder_(Lall_Mirch)_(49695826571).jpg) by Ajay Suresh from New York, NY, USA, licensed [CC BY 2.0](https://creativecommons.org/licenses/by/2.0).
 - `cardamom.jpg` — [Green Cardamom Pods.jpg](https://commons.wikimedia.org/wiki/File:Green_Cardamom_Pods.jpg) by Misterneedlemouse, licensed [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en).
-- `fenugreek.jpg` — [Fenugreek Seeds 01.jpg](https://commons.wikimedia.org/wiki/File:Fenugreek_Seeds_01.jpg) by சந்திரகலா, licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0).
+- `fenugreek.jpg` — [Fenugreek seeds.jpg](https://commons.wikimedia.org/wiki/File:Fenugreek_seeds.jpg) by Sanjay Acharya, licensed [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 - `ginger.jpg` — [Ginger rhizome.jpg](https://commons.wikimedia.org/wiki/File:Ginger_rhizome.jpg) by Mk2010, licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0).
 - `coconut-oil.jpg` — [Coconut oil 2.jpg](https://commons.wikimedia.org/wiki/File:Coconut_oil_2.jpg) by Tiia Monto, licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0).
 - `cloves.jpg` — [2023 Goździki.jpg](https://commons.wikimedia.org/wiki/File:2023_Go%C5%BAdziki.jpg) by Jacek Halicki, licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0).

@@ -1,14 +1,40 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rasa_lanka/core/api.dart';
+import 'package:rasa_lanka/core/image_assets.dart' as assets;
 import 'package:rasa_lanka/models/category.dart';
 import 'package:rasa_lanka/models/ingredient.dart';
 import 'package:rasa_lanka/models/recognition_result.dart';
 import 'package:rasa_lanka/services/recommendation_service.dart';
 import 'package:rasa_lanka/utils/api_images.dart';
 import 'package:rasa_lanka/utils/ingredient_images.dart';
+import 'package:rasa_lanka/utils/recipe_images.dart' as recipes;
 
 void main() {
   group('image resolvers', () {
+    test('recipe names get a photo of the same dish, or none', () {
+      const cases = <String, String?>{
+        'Polos Curry (Baby Jackfruit Curry) – Toasted Spice Mix': 'polos',
+        "Kolamba's Polos (Young Jackfruit Curry)": 'polos',
+        'Green Jackfruit Curry in Coconut Milk (Kiri Kos)': 'kos',
+        'Deviled Potatoes – Sri Lankan Potato Fry': 'devilled-potato',
+        'Sri Lankan Potato Fry (Ala Thel Dala)': 'devilled-potato',
+        'Creamy Sri Lankan Potato Curry (Ala Curry)': 'potato',
+        'Sri Lankan Eggplant Salad (Fried Brinjal Salad)': 'moju',
+        'Wambatu Moju – Sri Lankan Brinjal Pickle (Tamarind Style)': 'moju',
+        'Brinjal Pahi – Sweet and Sour Eggplant Curry': 'brinjal',
+        'Wambatu Curry – Fried Brinjal with Coconut Milk': 'brinjal',
+        'Creamy Sri Lankan Pumpkin Curry – Wattakka Kalu Pol': 'pumpkin',
+        'Sri Lankan Devilled Chicken (Air-Fried)': null,
+        'Kos Mallum (Jackfruit-Coconut Sambol)': null,
+      };
+      cases.forEach((name, key) {
+        final expected =
+            key == null ? null : 'assets/images/recipes/$key.jpg';
+        expect(recipes.recipeImageForName(name), expected, reason: name);
+        expect(assets.recipeImageAssetForName(name), expected, reason: name);
+      });
+    });
+
     test('admin-uploaded recipe image wins over bundled fallback', () {
       expect(
         resolveRecipeImageSource(

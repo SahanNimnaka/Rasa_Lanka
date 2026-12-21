@@ -10,10 +10,15 @@ const Map<String, String> _recipeImages = {
 };
 
 final List<(RegExp, String?)> _dishRules = [
-  (RegExp(r'moju'), 'moju'),
-  (RegExp(r'devill?ed|salad|mallum|sambol|pickle|pahi'), null),
+  (RegExp(r'devill?ed potato|thel dala|potato fry'), 'devilled-potato'),
+  // The moju photo is fried brinjal with onion, which is also the salad.
+  (RegExp(r'moju|(brinjal|eggplant) salad'), 'moju'),
+  (RegExp(r'pahi'), 'brinjal'),
+  (RegExp(r'devill?ed|salad|mallum|sambol|pickle'), null),
   (RegExp(r'parippu|lentil|dhal|\bdal\b'), 'parippu'),
-  (RegExp(r'jackfruit|polos|kiri kos'), 'kos'),
+  // Polos (young jackfruit) is a dark curry; kiri kos is pale and creamy.
+  (RegExp(r'polos|young jackfruit|baby jackfruit'), 'polos'),
+  (RegExp(r'jackfruit|kiri kos'), 'kos'),
   (RegExp(r'pumpkin|wattakk?a'), 'pumpkin'),
   (RegExp(r'potato|\bala\b'), 'potato'),
   (RegExp(r'chicken'), 'chicken'),
