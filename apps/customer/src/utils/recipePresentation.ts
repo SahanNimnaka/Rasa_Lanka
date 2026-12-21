@@ -5,7 +5,7 @@ import type { RecipeSummaryViewModel } from '../services/mappers/recipeMappers'
  * They are only a fallback: a cover photo uploaded by an admin always wins
  * (see `recipeImage`). Otherwise a representative photo of the dish type is
  * chosen from the recipe name: exact names win, then the first matching rule.
- * Dishes with no faithful photo (devilled dishes, salads, sambols) get none
+ * Dishes with no faithful photo (devilled chicken, mallum, sambols) get none
  * rather than a picture of something else.
  */
 const RECIPE_IMAGES: Record<string, string> = {
@@ -15,10 +15,15 @@ const RECIPE_IMAGES: Record<string, string> = {
 }
 
 const DISH_RULES: Array<[RegExp, string | null]> = [
-  [/moju/, 'moju'],
-  [/devill?ed|salad|mallum|sambol|pickle|pahi/, null],
+  [/devill?ed potato|thel dala|potato fry/, 'devilled-potato'],
+  // The moju photo is fried brinjal with onion, which is also the salad.
+  [/moju|(brinjal|eggplant) salad/, 'moju'],
+  [/pahi/, 'brinjal'],
+  [/devill?ed|salad|mallum|sambol|pickle/, null],
   [/parippu|lentil|dhal|\bdal\b/, 'parippu'],
-  [/jackfruit|polos|kiri kos/, 'kos'],
+  // Polos (young jackfruit) is a dark curry; kiri kos is pale and creamy.
+  [/polos|young jackfruit|baby jackfruit/, 'polos'],
+  [/jackfruit|kiri kos/, 'kos'],
   [/pumpkin|wattakk?a/, 'pumpkin'],
   [/potato|\bala\b/, 'potato'],
   [/chicken/, 'chicken'],
