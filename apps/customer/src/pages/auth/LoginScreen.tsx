@@ -7,7 +7,7 @@ import { AuthFormStatus } from '../../components/auth/AuthFormStatus'
 import { AuthPlaceholderPanel } from '../../components/auth/AuthPlaceholderPanel'
 import { PasswordInput } from '../../components/auth/PasswordInput'
 import { MobileScreen } from '../../components/layout/MobileScreen'
-import { BrandLogo } from '../../components/BrandLogo'
+import { AuthHero } from '../../components/auth/AuthHero'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { useAuth } from '../../context/authStore'
@@ -70,16 +70,9 @@ export function LoginScreen() {
 
   return (
     <MobileScreen width="narrow" aria-labelledby="login-title">
-      <div className="relative pt-10 md:hidden">
-        <BrandLogo
-          imageAlt="RasaLanka logo"
-          showWordmark={false}
-          size="lg"
-          src="/rasalanka-logo.svg"
-        />
-      </div>
+      <AuthHero />
 
-      <section className="mt-11 md:mx-auto md:mt-6 md:max-w-xl md:rounded-[24px] md:border md:border-light-border md:bg-white md:p-10 md:shadow-card">
+      <section className="mt-2 md:mx-auto md:mt-6 md:max-w-xl md:rounded-[24px] md:border md:border-light-border md:bg-white md:p-10 md:shadow-card">
         <h1 className="text-[2rem] font-semibold" id="login-title">
           Welcome Back
         </h1>

@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { Mail, UserRound } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { AuthHero } from '../../components/auth/AuthHero'
 import { PasswordInput } from '../../components/auth/PasswordInput'
 import { useNavigateBack } from '../../hooks/useNavigateBack'
 import { MobileScreen } from '../../components/layout/MobileScreen'
@@ -82,8 +83,9 @@ export function RegisterScreen() {
   return (
     <MobileScreen width="narrow" aria-labelledby="register-title">
       <ScreenHeader onBack={goBack} showBackLabel />
+      <AuthHero />
 
-      <section className="mt-7 md:mx-auto md:mt-6 md:max-w-xl md:rounded-[24px] md:border md:border-light-border md:bg-white md:p-10 md:shadow-card">
+      <section className="mt-2 md:mx-auto md:mt-6 md:max-w-xl md:rounded-[24px] md:border md:border-light-border md:bg-white md:p-10 md:shadow-card">
         <h1 className="text-[2rem] font-semibold" id="register-title">
           Create Account
         </h1>

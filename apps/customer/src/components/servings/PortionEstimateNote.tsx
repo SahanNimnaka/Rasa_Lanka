@@ -56,21 +56,29 @@ export function PortionEstimateNote({
                 {scale.adultPortions === 1 ? 'portion' : 'portions'}. Original recipe:{' '}
                 {yieldLabel ?? `${scale.baseServings} servings`}.
               </p>
-              <p>
-                Amounts marked ≈ are scaled estimates; the recipe&apos;s own amount is shown
-                below each one. Whole spices, leaves and oil for frying stay at the recipe
-                amount, and &ldquo;to taste&rdquo; or range amounts are shown as written.
-              </p>
               {scale.yieldEstimated && (
                 <p>This recipe&apos;s serving count is an estimate, so scaled amounts are rougher.</p>
               )}
               {hasChildren && (
                 <p>Cooking for children? Consider using less chilli and pepper.</p>
               )}
-              <p className="text-secondary-text">
-                Age-based portions come from average energy needs and have not been
-                reviewed by a nutritionist.
-              </p>
+              <details className="group">
+                <summary className="cursor-pointer list-none font-semibold text-forest-green underline decoration-forest-green/30 underline-offset-2 [&::-webkit-details-marker]:hidden">
+                  How amounts are worked out
+                </summary>
+                <div className="mt-1 space-y-1">
+                  <p>
+                    Amounts marked ≈ are scaled estimates; the recipe&apos;s own amount is
+                    shown below each one. Whole spices, leaves and oil for frying stay at the
+                    recipe amount, and &ldquo;to taste&rdquo; or range amounts are shown as
+                    written.
+                  </p>
+                  <p className="text-secondary-text">
+                    Age-based portions come from average energy needs and have not been
+                    reviewed by a nutritionist.
+                  </p>
+                </div>
+              </details>
             </>
           ) : (
             <p>

@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   Bookmark,
+  ChefHat,
   Camera,
   Clock,
   ImageUp,
@@ -24,12 +25,15 @@ import { Input } from '../../components/ui/Input'
 import { RecipeGridSkeleton, Skeleton } from '../../components/ui/Skeleton'
 import {
   categoryImageFor,
+  pickVariedRecipes,
+  quickRecipes,
   recipeDurationLabel,
   recipeImage,
   recipeMetaLabel,
+  timeOfDayGreeting,
 } from '../../utils/recipePresentation'
 
-const HERO_IMAGE = categoryImageFor('parippu') ?? undefined
+const HERO_IMAGE = categoryImageFor('pumpkin') ?? undefined
 
 const shortcuts = [
   {
@@ -53,6 +57,9 @@ const shortcuts = [
 ] as const
 
 const HOME_RECIPE_COUNT = 6
+/** Enough of the catalogue to pick a mix of categories and quick dishes. */
+const HOME_RECIPE_POOL = 60
+const QUICK_MAX_MINUTES = 30
 
 function firstName(name: string | undefined): string | null {
   const first = name?.trim().split(/\s+/)[0]
@@ -63,13 +70,20 @@ export function HomeScreen() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const saved = useToggleSavedRecipe()
-  const recipesQuery = useRecipes({ page: 1, per_page: HOME_RECIPE_COUNT })
+  const recipesQuery = useRecipes({ page: 1, per_page: HOME_RECIPE_POOL })
   const categoriesQuery = useRecipeCategories()
 
-  const recipes = recipesQuery.data?.data ?? []
+  const pool = recipesQuery.data?.data ?? []
+  const recipes = pickVariedRecipes(pool, HOME_RECIPE_COUNT)
+  const quick = pickVariedRecipes(
+    quickRecipes(pool, QUICK_MAX_MINUTES, recipes),
+    8,
+  )
+  const recipeTotal = recipesQuery.data?.pagination.total ?? null
   const categories = categoriesQuery.data ?? []
   const greetingName = firstName(user?.name)
   const [searchText, setSearchText] = useState('')
+  const [greeting] = useState(() => timeOfDayGreeting(new Date().getHours()))
 
   function handleSearch(event: FormEvent) {
     event.preventDefault()
@@ -99,29 +113,53 @@ export function HomeScreen() {
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-8 lg:items-start">
         <div>
-          <section className="relative mt-4 overflow-hidden rounded-[28px] shadow-elevated md:mt-2">
+          <section className="relative mt-4 overflow-hidden rounded-[28px] bg-gradient-to-br from-[#3a6b54] via-forest-green to-[#1f3b2f] shadow-elevated md:mt-2">
+            <span
+              aria-hidden="true"
+              className="absolute -top-16 -left-10 h-44 w-44 rounded-full bg-white/5"
+            />
+            <span
+              aria-hidden="true"
+              className="absolute -right-14 -bottom-14 h-52 w-52 rounded-full bg-[#f6c75a]/15 md:h-64 md:w-64"
+            />
             <img
               alt=""
-              className="absolute inset-0 h-full w-full object-cover"
+              className="absolute top-1/2 -right-8 h-40 w-40 -translate-y-1/2 rounded-full border-4 border-white/20 object-cover shadow-elevated md:-right-6 md:h-52 md:w-52"
               src={HERO_IMAGE}
             />
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-r from-[#1f2a22]/90 via-[#1f2a22]/65 to-[#1f2a22]/10"
-            />
-            <div className="relative px-5 py-7 text-white md:px-7 md:py-10">
-              <p className="text-xs font-semibold tracking-[0.18em] text-white/75 uppercase">
-                Ayubowan
+            <div className="relative max-w-[62%] px-5 py-6 text-white md:max-w-[60%] md:px-7 md:py-9">
+              <p className="text-[11px] font-semibold tracking-[0.16em] text-[#f6c75a] uppercase">
+                Ayubowan · {greeting}
               </p>
               <h1
-                className="mt-1 font-display text-[1.9rem]! leading-tight font-semibold text-white!"
+                className="mt-1.5 font-display text-[1.9rem]! leading-tight font-semibold text-white!"
                 id="home-title"
               >
                 {greetingName ? `Welcome, ${greetingName}` : 'Welcome'}
               </h1>
-              <p className="mt-2 max-w-[230px] text-sm leading-[1.5] text-white/85">
+              <p className="mt-2 text-sm leading-[1.5] text-white/85">
                 Discover Sri Lankan recipes from the ingredients you have.
               </p>
+              {recipeTotal !== null && recipeTotal > 0 && (
+                <p className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-semibold">
+                  <span className="rounded-full bg-white/15 px-2.5 py-1">
+                    {recipeTotal} recipes
+                  </span>
+                  {categories.length > 0 && (
+                    <span className="rounded-full bg-white/15 px-2.5 py-1">
+                      {categories.length} categories
+                    </span>
+                  )}
+                </p>
+              )}
+              <button
+                className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-forest-green shadow-card transition-transform hover:-translate-y-0.5"
+                onClick={() => navigate('/search')}
+                type="button"
+              >
+                <ChefHat aria-hidden="true" size={16} />
+                Browse recipes
+              </button>
             </div>
           </section>
 
@@ -290,6 +328,58 @@ export function HomeScreen() {
           </section>
         </div>
       </div>
+
+      {quick.length >= 2 && (
+        <section aria-labelledby="quick-title" className="mt-8 lg:mt-12">
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <h2 className="font-display text-lg font-semibold" id="quick-title">
+                Ready in {QUICK_MAX_MINUTES} minutes
+              </h2>
+              <p className="mt-0.5 text-xs text-secondary-text">
+                Quick dishes for a busy day
+              </p>
+            </div>
+          </div>
+          <ul
+            aria-label="Quick recipes"
+            className="-mx-[var(--spacing-page)] mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-[var(--spacing-page)] pb-2 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0"
+          >
+            {quick.map((recipe) => {
+              const photo = recipeImage(recipe)
+              return (
+                <li className="w-[150px] shrink-0 snap-start md:w-auto" key={recipe.id}>
+                  <button
+                    className="group relative flex h-[180px] w-full items-end overflow-hidden rounded-2xl bg-sage text-left shadow-card"
+                    onClick={() => navigate(`/recipes/${recipe.id}`)}
+                    type="button"
+                  >
+                    {photo && (
+                      <img
+                        alt=""
+                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        loading="lazy"
+                        src={photo}
+                      />
+                    )}
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"
+                    />
+                    <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-dark-text">
+                      <Clock aria-hidden="true" size={11} />
+                      {recipeDurationLabel(recipe.durationMinutes)}
+                    </span>
+                    <span className="relative w-full p-3 font-display text-sm leading-snug font-semibold text-white">
+                      <span className="line-clamp-3">{recipe.name}</span>
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
 
       <section aria-labelledby="recipes-title" className="mt-8 lg:mt-12">
         <div className="flex items-center justify-between gap-3">

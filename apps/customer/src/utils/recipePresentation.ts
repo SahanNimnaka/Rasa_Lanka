@@ -85,3 +85,61 @@ export function recipeMetaLabel(
 ): string | null {
   return recipe.category?.name ?? recipe.originLabel ?? null
 }
+
+/**
+ * Picks `count` recipes that cover as many categories as possible: one from
+ * each category in turn, keeping the API's order within a category. A home
+ * screen of six brinjal dishes (the first page of the catalogue) looks like
+ * the app only knows one dish.
+ */
+export function pickVariedRecipes<T extends { category: { slug: string } | null }>(
+  recipes: readonly T[],
+  count: number,
+): T[] {
+  const groups = new Map<string, T[]>()
+  for (const recipe of recipes) {
+    const key = recipe.category?.slug ?? ''
+    const group = groups.get(key)
+    if (group) {
+      group.push(recipe)
+    } else {
+      groups.set(key, [recipe])
+    }
+  }
+  const queues = [...groups.values()]
+  const picked: T[] = []
+  for (let round = 0; picked.length < count; round += 1) {
+    const before = picked.length
+    for (const queue of queues) {
+      if (picked.length >= count) break
+      if (round < queue.length) picked.push(queue[round])
+    }
+    if (picked.length === before) break
+  }
+  return picked
+}
+
+/** Recipes ready in `maxMinutes` or less, quickest first, skipping `exclude`. */
+export function quickRecipes<T extends { id: string; durationMinutes: number | null }>(
+  recipes: readonly T[],
+  maxMinutes: number,
+  exclude: readonly T[] = [],
+): T[] {
+  const shown = new Set(exclude.map((recipe) => recipe.id))
+  return recipes
+    .filter(
+      (recipe) =>
+        !shown.has(recipe.id) &&
+        recipe.durationMinutes !== null &&
+        recipe.durationMinutes > 0 &&
+        recipe.durationMinutes <= maxMinutes,
+    )
+    .sort((a, b) => (a.durationMinutes ?? 0) - (b.durationMinutes ?? 0))
+}
+
+/** "Good morning" / "Good afternoon" / "Good evening" for the given hour. */
+export function timeOfDayGreeting(hour: number): string {
+  if (hour >= 4 && hour < 12) return 'Good morning'
+  if (hour >= 12 && hour < 17) return 'Good afternoon'
+  return 'Good evening'
+}
