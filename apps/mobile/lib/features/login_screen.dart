@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../core/errors.dart';
+import '../core/auth_hero.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets.dart';
 import '../services/auth_provider.dart';
@@ -60,8 +61,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(child: BrandLogo(size: 76, showWordmark: false)),
-                const SizedBox(height: 24),
+                const AuthHero(),
+                const SizedBox(height: 12),
                 Text(
                   'Welcome Back',
                   textAlign: TextAlign.center,

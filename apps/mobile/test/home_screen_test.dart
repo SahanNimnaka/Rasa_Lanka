@@ -18,9 +18,17 @@ class _FakeCatalog extends CatalogService {
     int? perPage,
     String? category,
     String? search,
-  }) async => const [
-    RecipeSummary(id: 1, name: 'Parippu Curry', summary: 'Dhal.'),
-    RecipeSummary(id: 2, name: 'Brinjal Moju', summary: ''),
+  }) async => [
+    const RecipeSummary(id: 1, name: 'Parippu Curry', summary: 'Dhal.'),
+    const RecipeSummary(id: 2, name: 'Brinjal Moju', summary: ''),
+    // Six fill the main grid; the last two are left for the quick row.
+    for (var id = 3; id <= 8; id++)
+      RecipeSummary(
+        id: id,
+        name: 'Quick Sri Lankan Potato Fry Number $id',
+        summary: '',
+        totalMinutes: 15 + id,
+      ),
   ];
 }
 
@@ -61,6 +69,8 @@ void main() {
       expect(find.text('Parippu Curry'), findsOneWidget);
       expect(find.text('My Pantry'), findsOneWidget);
       expect(find.text('Recently Viewed'), findsOneWidget);
+      expect(find.text('Ready in 30 minutes'), findsOneWidget);
+      expect(find.text('22 min'), findsOneWidget);
       expect(find.byType(NavigationBar), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../core/errors.dart';
+import '../core/auth_hero.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets.dart';
 import '../services/auth_provider.dart';
@@ -71,8 +72,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(child: BrandLogo(size: 64, showWordmark: false)),
-                const SizedBox(height: 20),
+                const AuthHero(height: 120),
+                const SizedBox(height: 10),
                 Text(
                   'Create Account',
                   textAlign: TextAlign.center,

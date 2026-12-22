@@ -11,6 +11,7 @@ import '../models/category.dart';
 import '../models/recipe.dart';
 import '../services/auth_provider.dart';
 import '../services/catalog_service.dart';
+import '../utils/recipe_picks.dart';
 import 'ingredients/ingredient_flow_provider.dart';
 import 'main_navigation.dart';
 import 'recipes/save_recipe_button.dart';
@@ -25,6 +26,15 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   List<Category> _categories = canonicalCategories;
   List<RecipeSummary> _recipes = const [];
+  List<RecipeSummary> _quick = const [];
+
+  /// Known only when the whole catalogue fitted in one page.
+  int? _recipeCount;
+  final String _greeting = timeOfDayGreeting(DateTime.now().hour);
+
+  static const _homeCount = 6;
+  static const _pool = 60;
+  static const _quickMaxMinutes = 30;
   bool _isLoading = true;
   String? _errorMessage;
 
@@ -43,14 +53,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       final catalog = ref.read(catalogServiceProvider);
       final results = await Future.wait<dynamic>([
         catalog.fetchCategories(),
-        catalog.fetchRecipes(page: 1, perPage: 6),
+        catalog.fetchRecipes(page: 1, perPage: _pool),
       ]);
       if (!mounted) return;
       final categories = results[0] as List<Category>;
-      final recipes = results[1] as List<RecipeSummary>;
+      final pool = results[1] as List<RecipeSummary>;
+      final recipes = pickVariedRecipes(pool, _homeCount);
       setState(() {
         if (categories.isNotEmpty) _categories = categories;
         _recipes = recipes;
+        _quick = pickVariedRecipes(
+          quickRecipes(pool, _quickMaxMinutes, exclude: recipes),
+          8,
+        );
+        _recipeCount = pool.length < _pool ? pool.length : null;
         _isLoading = false;
       });
     } catch (error) {
@@ -227,6 +243,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   return _categoryTile(category);
                 },
               ),
+              if (_quick.length >= 2) ...[
+                const SizedBox(height: 24),
+                const SectionHeading('Ready in $_quickMaxMinutes minutes'),
+                const SizedBox(height: 2),
+                const Text(
+                  'Quick dishes for a busy day',
+                  style: TextStyle(color: AppTheme.muted, fontSize: 12),
+                ),
+                const SizedBox(height: 12),
+                _quickRow(),
+              ],
               const SizedBox(height: 24),
               SectionHeading(
                 'Sri Lankan Recipes',
@@ -341,45 +368,81 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Widget _hero(String firstName) {
+    final chips = [
+      if (_recipeCount != null && _recipeCount! > 0) '$_recipeCount recipes',
+      if (_categories.isNotEmpty) '${_categories.length} categories',
+    ];
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppTheme.radiusHero),
       child: Container(
-        // A minimum, not a fixed height: large system text needs more room.
-        constraints: const BoxConstraints(minHeight: 190),
-        decoration: const BoxDecoration(color: AppTheme.forestGreen),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFF3A6B54),
+              AppTheme.forestGreen,
+              Color(0xFF1F3B2F),
+            ],
+          ),
+        ),
         child: Stack(
-          alignment: Alignment.centerLeft,
           children: [
-            Positioned.fill(
-              child: Image.asset(
-                'assets/images/recipes/parippu.jpg',
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) =>
-                    Container(color: AppTheme.forestGreen),
+            Positioned(
+              right: -50,
+              bottom: -50,
+              child: Container(
+                width: 190,
+                height: 190,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFFF6C75A).withValues(alpha: 0.15),
+                ),
               ),
             ),
-            const Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    colors: [
-                      Color(0xE61F2A22),
-                      Color(0x801F2A22),
-                      Color(0x1A1F2A22),
+            Positioned(
+              right: -34,
+              top: 0,
+              bottom: 0,
+              child: Center(
+                child: Container(
+                  width: 150,
+                  height: 150,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.2),
+                      width: 4,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.25),
+                        blurRadius: 20,
+                        offset: const Offset(0, 8),
+                      ),
                     ],
+                  ),
+                  child: ClipOval(
+                    child: Image.asset(
+                      'assets/images/recipes/pumpkin.jpg',
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) =>
+                          const ColoredBox(color: AppTheme.forestDeep),
+                    ),
                   ),
                 ),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(22),
+              // Leaves room on the right for the plate photo.
+              padding: const EdgeInsets.fromLTRB(22, 22, 120, 22),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Eyebrow('Ayubowan', color: Color(0xFFF6C75A)),
+                  Eyebrow(
+                    'Ayubowan · $_greeting',
+                    color: const Color(0xFFF6C75A),
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     firstName.isEmpty ? 'Welcome' : 'Welcome, $firstName',
@@ -390,11 +453,147 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     'Discover Sri Lankan recipes from the ingredients you have.',
                     style: TextStyle(color: Colors.white, height: 1.45),
                   ),
+                  if (chips.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final chip in chips)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Text(
+                              chip,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: AppTheme.forestGreen,
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      shape: const StadiumBorder(),
+                    ),
+                    onPressed: () => context.push('/recipes/browse'),
+                    icon: const Icon(Icons.restaurant_menu, size: 18),
+                    label: const Text('Browse recipes'),
+                  ),
                 ],
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// Quick dishes as photo tiles that scroll sideways.
+  Widget _quickRow() {
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    return SizedBox(
+      height: 180 * scale.clamp(1.0, 1.4),
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: _quick.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 12),
+        itemBuilder: (context, index) {
+          final recipe = _quick[index];
+          final asset = recipeImageAssetForName(recipe.name);
+          final hasUrl = recipe.imageUrl != null && recipe.imageUrl!.isNotEmpty;
+          return SizedBox(
+            width: 150,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Material(
+                color: AppTheme.sage,
+                child: InkWell(
+                  onTap: () => context.push('/recipes/${recipe.id}'),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (hasUrl)
+                        RecipeImage(
+                          imageUrl: recipe.imageUrl,
+                          name: recipe.name,
+                          width: double.infinity,
+                          height: double.infinity,
+                        )
+                      else if (asset != null)
+                        Image.asset(asset, fit: BoxFit.cover),
+                      const DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [Color(0x1A000000), Color(0xCC000000)],
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        top: 8,
+                        left: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.9),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.schedule, size: 12),
+                              const SizedBox(width: 3),
+                              Text(
+                                '${recipeMinutes(recipe)} min',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        left: 10,
+                        right: 10,
+                        bottom: 10,
+                        child: Text(
+                          recipe.name,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.displayStyle(
+                            14,
+                            color: Colors.white,
+                          ).copyWith(height: 1.25),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
