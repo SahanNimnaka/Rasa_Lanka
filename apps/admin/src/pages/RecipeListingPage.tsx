@@ -4,24 +4,21 @@ import { Link } from 'react-router-dom'
 import { recipeService } from '../services'
 import { categoryService, recipeAdminService } from '../services/management'
 import { toFormErrors } from '../services/api'
-import { Archive, ArchiveRestore, Eye, EyeOff, Pencil, Send, Trash2 } from 'lucide-react'
+import { Archive, ArchiveRestore, Eye, EyeOff, Pencil, Plus, Search, Send, Trash2 } from 'lucide-react'
 import { Card } from '../components/ui/Card'
-import { Input } from '../components/ui/Input'
 import { Button } from '../components/ui/Button'
 import { LoadingIndicator } from '../components/ui/LoadingIndicator'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { Thumb } from '../components/ui/ImageUpload'
 import { Pagination } from '../components/ui/Pagination'
 import type { Recipe } from '../types/admin'
-import { cn } from '../utils/cn'
+import { Badge } from '../components/ui/Badge'
+import { PageHeader } from '../components/ui/PageHeader'
+import { humanize, statusTone } from '../utils/format'
 import { PUBLICATION_STATUS_OPTIONS } from '../types/admin'
 
-const STATUS_BADGE_STYLES: Record<string, string> = {
-  draft: 'bg-warning/10 text-warning border-warning/20',
-  published: 'bg-success/10 text-success border-success/20',
-  unpublished: 'bg-muted/10 text-muted border-muted/20',
-  archived: 'bg-destructive/10 text-destructive border-destructive/20',
-}
+const CONTROL =
+  'h-10 w-full rounded-control border border-input bg-white px-3 text-sm text-foreground placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40'
 
 /** The API's default page is 15; show more per page, with page controls. */
 const PAGE_SIZE = 25
@@ -128,78 +125,87 @@ export function RecipeListingPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Recipes</h1>
-          <p className="text-muted">Manage recipes and content</p>
-        </div>
-        <Link to="/recipes/create">
-          <Button variant="primary">Create Recipe</Button>
-        </Link>
-      </div>
+      <PageHeader
+        actions={
+          <Link to="/recipes/create">
+            <Button variant="primary">
+              <Plus className="mr-1.5 h-4 w-4" />
+              Create recipe
+            </Button>
+          </Link>
+        }
+        subtitle="Manage recipes and content"
+        title="Recipes"
+      />
 
       {notice && (
         <div className="rounded-control border border-light-border bg-accent px-4 py-2 text-sm">{notice}</div>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-end sm:gap-4">
-        <div className="relative w-full sm:w-80">
-          <Input
-            label="Search by title"
-            value={search}
+      <Card className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:p-3">
+        <label className="relative w-full sm:max-w-sm">
+          <span className="sr-only">Search by title</span>
+          <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted" />
+          <input
+            className={`${CONTROL} pl-9`}
             onChange={(e) => {
               setSearch(e.target.value)
               setPage(1)
             }}
-            placeholder="Search..."
+            placeholder="Search recipes by title…"
+            type="search"
+            value={search}
           />
-        </div>
-        <div className="relative w-full sm:w-64">
-          <select
-            value={category}
-            onChange={(e) => {
-              setCategory(e.target.value)
-              setPage(1)
-            }}
-            className="flex h-11 w-full rounded-control border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <option value="">All categories</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.slug}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="relative w-full sm:w-64">
-          <select
-            value={publicationStatus}
-            onChange={(e) => {
-              setPublicationStatus(e.target.value as 'draft' | 'published' | 'unpublished' | 'archived' | '')
-              setPage(1)
-            }}
-            className="flex h-11 w-full rounded-control border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <option value="">All statuses</option>
-            {PUBLICATION_STATUS_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+        </label>
+        <select
+          aria-label="Category"
+          className={`${CONTROL} sm:w-48`}
+          onChange={(e) => {
+            setCategory(e.target.value)
+            setPage(1)
+          }}
+          value={category}
+        >
+          <option value="">All categories</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.slug}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Status"
+          className={`${CONTROL} sm:w-44`}
+          onChange={(e) => {
+            setPublicationStatus(e.target.value as 'draft' | 'published' | 'unpublished' | 'archived' | '')
+            setPage(1)
+          }}
+          value={publicationStatus}
+        >
+          <option value="">All statuses</option>
+          {PUBLICATION_STATUS_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+        {data?.pagination && (
+          <p className="text-sm whitespace-nowrap text-muted sm:ml-auto">
+            {data.pagination.total} {data.pagination.total === 1 ? 'recipe' : 'recipes'}
+          </p>
+        )}
+      </Card>
 
       <Card>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-light-border">
-                <th className="pb-3 text-left text-sm font-medium text-muted">Title</th>
-                <th className="pb-3 text-left text-sm font-medium text-muted">Category</th>
-                <th className="pb-3 text-left text-sm font-medium text-muted">Status</th>
-                <th className="pb-3 text-left text-sm font-medium text-muted">Updated</th>
-                <th className="pb-3 text-right text-sm font-medium text-muted">Actions</th>
+              <tr className="border-b border-light-border text-xs font-medium tracking-wide text-muted uppercase">
+                <th className="pb-3 text-left font-medium">Title</th>
+                <th className="pb-3 text-left font-medium">Category</th>
+                <th className="pb-3 text-left font-medium">Status</th>
+                <th className="pb-3 text-left font-medium">Updated</th>
+                <th className="pb-3 text-right font-medium">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -215,26 +221,22 @@ export function RecipeListingPage() {
                       </Link>
                       <Link
                         to={`/recipes/${recipe.id}`}
-                        className="text-terracotta hover:underline font-medium"
+                        className="font-medium text-foreground hover:text-terracotta"
                       >
                         {recipe.display_title || recipe.source_title}
                       </Link>
                     </div>
                   </td>
-                  <td className="py-4 text-muted">
+                  <td className="py-4 text-sm text-muted">
                     {recipe.category?.name || recipe.source_category_label}
                   </td>
                   <td className="py-4">
-                    <span className={cn(
-                      'inline-flex items-center gap-1 px-2 py-1 rounded-control text-xs font-medium border',
-                      STATUS_BADGE_STYLES[recipe.publication_status] ||
-                        'border-muted text-muted',
-                    )}>
-                      {recipe.publication_status}
-                    </span>
+                    <Badge tone={statusTone(recipe.publication_status)}>
+                      {humanize(recipe.publication_status)}
+                    </Badge>
                   </td>
-                  <td className="py-4 text-muted">
-                    {new Date(recipe.updated_at).toLocaleDateString()}
+                  <td className="py-4 text-sm whitespace-nowrap text-muted">
+                    {new Date(recipe.updated_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}
                   </td>
                   <td className="py-4 text-right">
                     <div className="flex justify-end gap-1">
