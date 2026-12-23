@@ -145,26 +145,26 @@ function ReportBody({ data, refreshing }: { data: ReportData; refreshing: boolea
 
   return (
     <div className={cn('space-y-6 transition-opacity', refreshing && 'opacity-60')}>
-      <div className="rounded-card bg-gradient-to-r from-curry-brown via-terracotta to-amber p-5 text-white shadow-card">
-        <p className="text-sm text-white/80">Report period</p>
+      <div className="rounded-card border border-l-4 border-light-border border-l-forest-green bg-white p-5 shadow-card">
+        <p className="text-sm text-muted">Report period</p>
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="text-2xl font-bold">{periodLabel}</h2>
+          <h2 className="text-2xl font-semibold tracking-tight text-foreground">{periodLabel}</h2>
           <button
-            className="inline-flex items-center gap-2 rounded-control bg-white/20 px-3 py-2 text-sm font-semibold hover:bg-white/30 print:hidden"
+            className="inline-flex items-center gap-2 rounded-control border border-light-border bg-white px-3 py-2 text-sm font-medium text-foreground hover:bg-accent print:hidden"
             onClick={exports.summary}
             type="button"
           >
             <Download className="h-4 w-4" /> Summary CSV
           </button>
         </div>
-        <p className="text-sm text-white/80">{data.range.days} days · compared with the {data.range.days} days before</p>
+        <p className="text-sm text-muted">{data.range.days} days · compared with the {data.range.days} days before</p>
       </div>
 
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <Metric colour="from-terracotta to-[#d9673f]" current={data.totals.signups} icon={UserPlus} label="New customers" previous={data.previous.signups} />
-        <Metric colour="from-leaf to-[#4a9d5a]" current={data.totals.recipe_views} icon={Eye} label="Recipe views" previous={data.previous.recipe_views} />
-        <Metric colour="from-amber to-[#f2c04d]" current={data.totals.saves} icon={Bookmark} label="Recipes saved" previous={data.previous.saves} />
-        <Metric colour="from-[#0E7C86] to-[#22a6b3]" current={data.totals.active_customers} icon={UserCheck} label="Active customers" />
+        <Metric colour="bg-terracotta/10 text-terracotta" current={data.totals.signups} icon={UserPlus} label="New customers" previous={data.previous.signups} />
+        <Metric colour="bg-leaf/10 text-leaf" current={data.totals.recipe_views} icon={Eye} label="Recipe views" previous={data.previous.recipe_views} />
+        <Metric colour="bg-amber/15 text-[#9a6a00]" current={data.totals.saves} icon={Bookmark} label="Recipes saved" previous={data.previous.saves} />
+        <Metric colour="bg-curry-brown/10 text-curry-brown" current={data.totals.active_customers} icon={UserCheck} label="Active customers" />
       </div>
 
       <Panel
@@ -264,28 +264,32 @@ function Metric({
 }) {
   const change = previous === undefined ? null : previous === 0 ? (current > 0 ? null : 0) : Math.round(((current - previous) / previous) * 100)
   return (
-    <div className={`relative overflow-hidden rounded-card bg-gradient-to-br ${colour} p-5 text-white shadow-card`}>
-      <Icon className="absolute -right-2 -top-2 h-20 w-20 text-white/15" />
-      <Icon className="h-6 w-6 text-white/90" />
-      <p className="mt-3 text-3xl font-bold tabular-nums">{current.toLocaleString()}</p>
-      <p className="text-sm font-medium text-white/90">{label}</p>
-      {previous !== undefined && (
-        <p className="mt-1 flex items-center gap-1 text-xs text-white/85">
-          {change === null ? (
-            <>
-              <Activity className="h-3.5 w-3.5" /> new this period (none before)
-            </>
-          ) : change >= 0 ? (
-            <>
-              <ArrowUpRight className="h-3.5 w-3.5" /> {change}% vs previous ({previous})
-            </>
-          ) : (
-            <>
-              <ArrowDownRight className="h-3.5 w-3.5" /> {Math.abs(change)}% vs previous ({previous})
-            </>
-          )}
-        </p>
-      )}
+    <div className="flex items-start gap-4 rounded-card border border-light-border bg-white p-5 shadow-card">
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-control ${colour}`}>
+        <Icon className="h-5 w-5" />
+      </span>
+      <div className="min-w-0">
+        <p className="text-sm font-medium text-muted">{label}</p>
+        <p className="mt-0.5 text-2xl font-semibold tracking-tight text-foreground tabular-nums">{current.toLocaleString()}</p>
+        {previous !== undefined && (
+          <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+            {change === null ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-accent px-1.5 py-0.5 font-medium">
+                <Activity className="h-3 w-3" /> New this period
+              </span>
+            ) : change >= 0 ? (
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-success/10 px-1.5 py-0.5 font-medium text-success">
+                <ArrowUpRight className="h-3 w-3" /> {change}%
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-destructive/10 px-1.5 py-0.5 font-medium text-destructive">
+                <ArrowDownRight className="h-3 w-3" /> {Math.abs(change)}%
+              </span>
+            )}
+            {change !== null && <span>vs previous ({previous.toLocaleString()})</span>}
+          </p>
+        )}
+      </div>
     </div>
   )
 }

@@ -3,7 +3,7 @@ import { colourAt } from './palette'
 export function BarList({
   data,
   emptyText = 'No data in this period.',
-  colourful = true,
+  colourful = false,
 }: {
   data: Array<{ name: string; count: number; hint?: string | null }>
   emptyText?: string
