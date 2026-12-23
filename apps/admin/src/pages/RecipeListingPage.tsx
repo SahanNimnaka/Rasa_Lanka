@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { recipeService } from '../services'
 import { categoryService, recipeAdminService } from '../services/management'
@@ -11,6 +11,7 @@ import { Button } from '../components/ui/Button'
 import { LoadingIndicator } from '../components/ui/LoadingIndicator'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { Thumb } from '../components/ui/ImageUpload'
+import { Pagination } from '../components/ui/Pagination'
 import type { Recipe } from '../types/admin'
 import { cn } from '../utils/cn'
 import { PUBLICATION_STATUS_OPTIONS } from '../types/admin'
@@ -22,6 +23,9 @@ const STATUS_BADGE_STYLES: Record<string, string> = {
   archived: 'bg-destructive/10 text-destructive border-destructive/20',
 }
 
+/** The API's default page is 15; show more per page, with page controls. */
+const PAGE_SIZE = 25
+
 export function RecipeListingPage() {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
@@ -30,17 +34,22 @@ export function RecipeListingPage() {
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null)
   const [dialogAction, setDialogAction] = useState<'archive' | 'restore' | 'delete' | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [page, setPage] = useState(1)
 
   const queryClient = useQueryClient()
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['recipes', search, category, publicationStatus],
+    queryKey: ['recipes', search, category, publicationStatus, page],
     queryFn: () =>
       recipeService.list({
         search: search || undefined,
         category: category || undefined,
         publication_status: publicationStatus || undefined,
+        page,
+        per_page: PAGE_SIZE,
       }),
+    // Keep the table (and the search box's focus) while the next page loads.
+    placeholderData: keepPreviousData,
   })
 
   const archiveMutation = useMutation({
@@ -138,14 +147,20 @@ export function RecipeListingPage() {
           <Input
             label="Search by title"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value)
+              setPage(1)
+            }}
             placeholder="Search..."
           />
         </div>
         <div className="relative w-full sm:w-64">
           <select
             value={category}
-            onChange={(e) => setCategory(e.target.value)}
+            onChange={(e) => {
+              setCategory(e.target.value)
+              setPage(1)
+            }}
             className="flex h-11 w-full rounded-control border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <option value="">All categories</option>
@@ -159,7 +174,10 @@ export function RecipeListingPage() {
         <div className="relative w-full sm:w-64">
           <select
             value={publicationStatus}
-            onChange={(e) => setPublicationStatus(e.target.value as 'draft' | 'published' | 'unpublished' | 'archived' | '')}
+            onChange={(e) => {
+              setPublicationStatus(e.target.value as 'draft' | 'published' | 'unpublished' | 'archived' | '')
+              setPage(1)
+            }}
             className="flex h-11 w-full rounded-control border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <option value="">All statuses</option>
@@ -276,6 +294,7 @@ export function RecipeListingPage() {
             </tbody>
           </table>
         </div>
+        <Pagination onPage={setPage} pagination={data?.pagination} />
       </Card>
 
       <ConfirmDialog
