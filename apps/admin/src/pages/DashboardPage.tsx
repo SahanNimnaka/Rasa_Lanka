@@ -63,48 +63,49 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="relative overflow-hidden rounded-card bg-gradient-to-br from-curry-brown via-terracotta to-amber p-6 text-white shadow-card">
-        <div className="relative z-10 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-sm text-white/80">{greeting()},</p>
-            <h1 className="text-3xl font-bold">{user?.name ?? 'Admin'}</h1>
-            <p className="mt-1 text-white/80">
-              {stats.published_recipes} recipes live · {stats.total_customers} customers ·{' '}
-              {stats.new_customers_7d} joined this week
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {quickActions.map(({ to, label, icon: Icon }) => (
-              <Link
-                className="inline-flex items-center gap-2 rounded-control bg-white/15 px-3 py-2 text-sm font-semibold backdrop-blur transition hover:bg-white/25"
-                key={to}
-                to={to}
-              >
-                <Icon className="h-4 w-4" /> {label}
-              </Link>
-            ))}
-          </div>
+      <Card className="flex flex-wrap items-center justify-between gap-4 border-l-4 border-l-forest-green">
+        <div>
+          <p className="text-sm text-muted">{greeting()},</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">{user?.name ?? 'Admin'}</h1>
+          <p className="mt-1 text-sm text-muted">
+            <span className="font-medium text-foreground">{stats.published_recipes}</span> recipes live ·{' '}
+            <span className="font-medium text-foreground">{stats.total_customers}</span> customers ·{' '}
+            <span className="font-medium text-foreground">{stats.new_customers_7d}</span> joined this week
+          </p>
         </div>
-        <div aria-hidden="true" className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-white/10" />
-        <div aria-hidden="true" className="absolute -bottom-16 right-24 h-40 w-40 rounded-full bg-white/5" />
-      </div>
+        <div className="flex flex-wrap gap-2">
+          {quickActions.map(({ to, label, icon: Icon }, index) => (
+            <Link
+              className={
+                index === 0
+                  ? 'inline-flex items-center gap-2 rounded-control bg-forest-green px-3 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-[#244b31]'
+                  : 'inline-flex items-center gap-2 rounded-control border border-light-border bg-white px-3 py-2 text-sm font-medium text-foreground transition hover:bg-accent'
+              }
+              key={to}
+              to={to}
+            >
+              <Icon className="h-4 w-4" /> {label}
+            </Link>
+          ))}
+        </div>
+      </Card>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Kpi icon={Users} label="Customers" tone="from-terracotta to-[#d9673f]" value={stats.total_customers}
+        <Kpi icon={Users} label="Customers" tone="bg-terracotta/10 text-terracotta" value={stats.total_customers}
           hint={`${stats.active_customers} active · ${stats.suspended_customers} suspended`} />
-        <Kpi icon={BookOpen} label="Recipes" tone="from-leaf to-[#4a9d5a]" value={stats.total_recipes}
+        <Kpi icon={BookOpen} label="Recipes" tone="bg-leaf/10 text-leaf" value={stats.total_recipes}
           hint={`${stats.published_recipes} published · ${stats.draft_recipes} not live`} />
-        <Kpi icon={Carrot} label="Ingredients" tone="from-amber to-[#f2c04d]" value={stats.total_ingredients}
+        <Kpi icon={Carrot} label="Ingredients" tone="bg-amber/15 text-[#9a6a00]" value={stats.total_ingredients}
           hint={`${stats.active_ingredients} active`} />
-        <Kpi icon={ShieldCheck} label="Admins" tone="from-curry-brown to-[#6b3a26]" value={stats.total_admins}
+        <Kpi icon={ShieldCheck} label="Admins" tone="bg-curry-brown/10 text-curry-brown" value={stats.total_admins}
           hint={`${stats.total_categories} recipe categories`} />
-        <Kpi icon={UserPlus} label="New this week" tone="from-[#0E7C86] to-[#22a6b3]" value={stats.new_customers_7d}
+        <Kpi icon={UserPlus} label="New this week" tone="bg-leaf/10 text-leaf" value={stats.new_customers_7d}
           hint="customer sign-ups, last 7 days" />
-        <Kpi icon={Bookmark} label="Saved recipes" tone="from-[#7C3AED] to-[#a06bf5]" value={stats.total_saves}
+        <Kpi icon={Bookmark} label="Saved recipes" tone="bg-terracotta/10 text-terracotta" value={stats.total_saves}
           hint="saves by all customers" />
-        <Kpi icon={Eye} label="Recipe views" tone="from-[#DB2777] to-[#ec5c9c]" value={stats.total_recipe_views}
+        <Kpi icon={Eye} label="Recipe views" tone="bg-amber/15 text-[#9a6a00]" value={stats.total_recipe_views}
           hint="recorded in customer history" />
-        <Kpi icon={FolderTree} label="Categories" tone="from-[#2563EB] to-[#5b8ef5]" value={stats.total_categories}
+        <Kpi icon={FolderTree} label="Categories" tone="bg-curry-brown/10 text-curry-brown" value={stats.total_categories}
           hint="recipe groups" />
       </div>
 
@@ -219,12 +220,17 @@ function Kpi({
   tone: string
 }) {
   return (
-    <div className={`relative overflow-hidden rounded-card bg-gradient-to-br ${tone} p-5 text-white shadow-card transition hover:-translate-y-0.5 hover:shadow-lg`}>
-      <Icon className="absolute -right-3 -top-3 h-20 w-20 text-white/15" />
-      <Icon className="h-6 w-6 text-white/90" />
-      <p className="mt-3 text-3xl font-bold leading-tight tabular-nums">{value.toLocaleString()}</p>
-      <p className="text-sm font-semibold text-white/95">{label}</p>
-      <p className="truncate text-xs text-white/80">{hint}</p>
-    </div>
+    <Card className="flex items-start gap-4 transition hover:border-forest-green/30">
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-control ${tone}`}>
+        <Icon className="h-5 w-5" />
+      </span>
+      <div className="min-w-0">
+        <p className="text-sm font-medium text-muted">{label}</p>
+        <p className="mt-0.5 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+          {value.toLocaleString()}
+        </p>
+        <p className="mt-0.5 truncate text-xs text-muted">{hint}</p>
+      </div>
+    </Card>
   )
 }
