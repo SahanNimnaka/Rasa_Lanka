@@ -1,4 +1,4 @@
-import { colourAt } from './palette'
+import { colourFor } from './palette'
 
 export function DonutChart({
   data,
@@ -28,7 +28,7 @@ export function DonutChart({
                 fill="none"
                 key={d.name}
                 r={radius}
-                stroke={colourAt(i)}
+                stroke={colourFor(d.name, i)}
                 strokeDasharray={`${length} ${circumference - length}`}
                 strokeDashoffset={-offset}
                 strokeWidth="22"
@@ -50,7 +50,7 @@ export function DonutChart({
       <ul className="min-w-40 flex-1 space-y-2 text-sm">
         {data.map((d, i) => (
           <li className="flex items-center gap-2" key={d.name}>
-            <span className="h-3 w-3 shrink-0 rounded-sm" style={{ background: colourAt(i) }} />
+            <span className="h-3 w-3 shrink-0 rounded-sm" style={{ background: colourFor(d.name, i) }} />
             <span className="truncate capitalize text-muted">{d.name.replace(/_/g, ' ')}</span>
             <span className="ml-auto font-semibold text-foreground">{format(d.count)}</span>
             <span className="w-10 text-right text-xs text-muted">{total ? Math.round((d.count / total) * 100) : 0}%</span>
