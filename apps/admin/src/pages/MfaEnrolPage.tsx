@@ -62,8 +62,8 @@ export function MfaEnrolPage() {
   return (
     <div className="max-w-lg mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">MFA Enrolment</h1>
-        <p className="text-muted">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">MFA enrolment</h1>
+        <p className="mt-0.5 text-sm text-muted">
           Set up multi-factor authentication for your admin account.
         </p>
       </div>

@@ -114,10 +114,10 @@ export function RecipeDetailsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             {recipe.display_title || recipe.source_title}
           </h1>
-          <p className="text-muted">Recipe #{recipe.id}</p>
+          <p className="mt-0.5 text-sm text-muted">Recipe #{recipe.id}</p>
         </div>
         <div className="flex gap-2">
           <Link to="/recipes">

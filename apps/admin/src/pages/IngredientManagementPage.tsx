@@ -258,8 +258,8 @@ export function IngredientManagementPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Ingredients</h1>
-          <p className="text-muted">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Ingredients</h1>
+          <p className="mt-0.5 text-sm text-muted">
             Manage the canonical ingredient taxonomy.
           </p>
         </div>

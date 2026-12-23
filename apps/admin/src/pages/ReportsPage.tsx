@@ -60,8 +60,8 @@ export function ReportsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4 print:hidden">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Reports</h1>
-          <p className="text-muted">How customers use RasaLanka, counted from real activity</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Reports</h1>
+          <p className="mt-0.5 text-sm text-muted">How customers use RasaLanka, counted from real activity</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex overflow-hidden rounded-control border border-light-border bg-white">

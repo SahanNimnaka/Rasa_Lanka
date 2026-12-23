@@ -131,8 +131,8 @@ export function RecipeCreatePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Create Recipe</h1>
-        <p className="text-muted">Enter recipe details and ingredients</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Create recipe</h1>
+        <p className="mt-0.5 text-sm text-muted">Enter recipe details and ingredients</p>
       </div>
 
       {errors._form && (

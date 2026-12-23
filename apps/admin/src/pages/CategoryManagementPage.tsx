@@ -39,8 +39,8 @@ export function CategoryManagementPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Categories</h1>
-        <p className="text-muted">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Categories</h1>
+        <p className="mt-0.5 text-sm text-muted">
           Recipe categories used for catalogue organisation. Category display
           order and descriptions can be updated here.
         </p>

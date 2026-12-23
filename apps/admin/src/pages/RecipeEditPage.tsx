@@ -299,8 +299,8 @@ function RecipeEditForm({ recipe }: { recipe: Recipe }) {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Edit Recipe</h1>
-          <p className="text-muted">Update recipe details and ingredients</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Edit recipe</h1>
+          <p className="mt-0.5 text-sm text-muted">Update recipe details and ingredients</p>
         </div>
         <div className="flex gap-2">
           <Button variant="secondary" onClick={() => navigate(`/recipes/${recipe.id}`)}>

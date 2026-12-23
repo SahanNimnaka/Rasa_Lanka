@@ -16,6 +16,7 @@ import { Pagination } from '../components/ui/Pagination'
 import { Select } from '../components/ui/Select'
 import { cn } from '../utils/cn'
 import { can } from '../utils/permissions'
+import { humanize } from '../utils/format'
 import { NUTRIENTS, type Confidence, type NutrientKey, type NutritionSubject, type NutritionType } from '../types/management'
 
 interface FormState {
@@ -227,7 +228,7 @@ export function NutritionPage() {
                   {type === 'recipes' && (
                     <td className="px-4 py-3">
                       {row.nutrition?.confidence ? (
-                        <Badge tone={CONFIDENCE_TONE[row.nutrition.confidence]}>{row.nutrition.confidence}</Badge>
+                        <Badge tone={CONFIDENCE_TONE[row.nutrition.confidence]}>{humanize(row.nutrition.confidence)}</Badge>
                       ) : (
                         '—'
                       )}
