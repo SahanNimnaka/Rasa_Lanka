@@ -124,7 +124,7 @@ export function HomeScreen() {
             />
             <img
               alt=""
-              className="absolute top-1/2 -right-8 h-40 w-40 -translate-y-1/2 rounded-full border-4 border-white/20 object-cover shadow-elevated md:-right-6 md:h-52 md:w-52"
+              className="plate-turn absolute top-1/2 -right-8 h-40 w-40 -translate-y-1/2 rounded-full border-4 border-white/20 object-cover shadow-elevated md:-right-6 md:h-52 md:w-52"
               src={HERO_IMAGE}
             />
             <div className="relative max-w-[62%] px-5 py-6 text-white md:max-w-[60%] md:px-7 md:py-9">

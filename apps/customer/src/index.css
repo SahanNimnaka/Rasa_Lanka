@@ -451,6 +451,69 @@ p {
 .stagger-children > :nth-child(7) { animation-delay: 300ms; }
 .stagger-children > :nth-child(n + 8) { animation-delay: 350ms; }
 
+/* A saved heart springs up once when it fills in. */
+@keyframes heart-pop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.35);
+  }
+  65% {
+    transform: scale(0.9);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.heart-pop {
+  animation: heart-pop 420ms cubic-bezier(0.3, 0.7, 0.4, 1.4);
+}
+
+/* The hero plate turns very slowly, like a dish on a lazy susan. */
+@keyframes plate-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.plate-turn {
+  animation: plate-turn 90s linear infinite;
+}
+
+/* The active tab's icon hops once and gets a small dot beneath it. */
+@keyframes nav-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-4px);
+  }
+}
+
+.bottom-nav-link {
+  position: relative;
+}
+
+.bottom-nav-link[aria-current='page'] svg {
+  animation: nav-hop 360ms ease-out;
+}
+
+.bottom-nav-link[aria-current='page']::after {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--color-terracotta);
+  content: '';
+  animation: rise-in 260ms ease-out both;
+  translate: -50% 0;
+}
+
 /* ---------- Motion preference ---------- */
 @media (prefers-reduced-motion: reduce) {
   *,

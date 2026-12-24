@@ -41,7 +41,7 @@ export function SaveRecipeButton({
     >
       <Heart
         aria-hidden="true"
-        className={cn(isSaved && 'fill-chilli-red')}
+        className={cn(isSaved && 'heart-pop fill-chilli-red')}
         size={size === 'sm' ? 18 : 20}
       />
     </button>
