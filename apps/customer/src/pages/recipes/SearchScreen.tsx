@@ -370,7 +370,7 @@ export function SearchScreen() {
           <div
             aria-busy={recipesQuery.isFetching}
             className={cn(
-              'mt-4 grid grid-cols-2 gap-3 transition-opacity md:gap-4 xl:grid-cols-3',
+              'stagger-children mt-4 grid grid-cols-2 gap-3 transition-opacity md:gap-4 xl:grid-cols-3',
               // Old results stay visible while new ones load; dim them so it shows.
               recipesQuery.isPlaceholderData && 'opacity-50',
             )}

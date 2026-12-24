@@ -103,7 +103,7 @@ export function HistoryScreen() {
             </Button>
           </div>
         ) : (
-          <div className="mt-[14px] grid grid-cols-1 gap-[14px] md:grid-cols-2 md:gap-5">
+          <div className="stagger-children mt-[14px] grid grid-cols-1 gap-[14px] md:grid-cols-2 md:gap-5">
             {items.map((item) => {
               const recipeId = parseApiId(item.recipeId)
               const image = recipeImage(item.recipe)

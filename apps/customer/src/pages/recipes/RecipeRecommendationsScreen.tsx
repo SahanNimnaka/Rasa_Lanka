@@ -241,7 +241,7 @@ export function RecipeRecommendationsScreen() {
                 )}
               </div>
             ) : (
-              <div className="mt-1 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="stagger-children mt-1 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                 {recipes.map((recipe) => (
                   <RecipeCard
                     duration={recipeDurationLabel(recipe.summary.durationMinutes)}

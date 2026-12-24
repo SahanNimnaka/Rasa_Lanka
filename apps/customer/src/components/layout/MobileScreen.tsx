@@ -34,7 +34,7 @@ export function MobileScreen({
       <DesktopNavigation />
       <div
         className={cn(
-          'relative z-10 mx-auto w-full flex-1 md:px-8 md:pt-8 md:pb-16 lg:px-10',
+          'screen-enter relative z-10 mx-auto w-full flex-1 md:px-8 md:pt-8 md:pb-16 lg:px-10',
           width === 'narrow' ? 'md:max-w-[880px]' : 'md:max-w-[1240px]',
         )}
       >

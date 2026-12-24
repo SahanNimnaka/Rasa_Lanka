@@ -181,7 +181,7 @@ export function SavedRecipesScreen() {
       ) : (
         <ul
           aria-label="Saved recipes"
-          className="mt-8 grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3"
+          className="stagger-children mt-8 grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3"
         >
           {visibleItems.map((item) => (
             <SavedRecipeRow

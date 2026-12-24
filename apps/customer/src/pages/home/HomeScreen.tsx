@@ -8,7 +8,7 @@ import {
   Search,
   UtensilsCrossed,
 } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useState, type CSSProperties, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   useRecipeCategories,
@@ -113,7 +113,7 @@ export function HomeScreen() {
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-8 lg:items-start">
         <div>
-          <section className="relative mt-4 overflow-hidden rounded-[28px] bg-gradient-to-br from-[#3a6b54] via-forest-green to-[#1f3b2f] shadow-elevated md:mt-2">
+          <section className="rise-in relative mt-4 overflow-hidden rounded-[28px] bg-gradient-to-br from-[#3a6b54] via-forest-green to-[#1f3b2f] shadow-elevated md:mt-2">
             <span
               aria-hidden="true"
               className="absolute -top-16 -left-10 h-44 w-44 rounded-full bg-white/5"
@@ -163,7 +163,12 @@ export function HomeScreen() {
             </div>
           </section>
 
-          <form className="mt-4" onSubmit={handleSearch} role="search">
+          <form
+            className="rise-in mt-4"
+            onSubmit={handleSearch}
+            role="search"
+            style={{ '--rise-delay': '80ms' } as CSSProperties}
+          >
             <Input
               className="rounded-2xl text-base"
               endAdornment={
@@ -185,7 +190,7 @@ export function HomeScreen() {
             />
           </form>
 
-          <div className="mt-4 grid grid-cols-2 gap-3">
+          <div className="stagger-children mt-4 grid grid-cols-2 gap-3">
             <button
               className="group relative w-full overflow-hidden rounded-[22px] bg-terracotta text-left text-white shadow-card transition-transform hover:-translate-y-0.5"
               onClick={() => navigate('/ingredients/camera')}
@@ -237,7 +242,7 @@ export function HomeScreen() {
             </button>
           </div>
 
-          <div className="mt-3 grid grid-cols-3 gap-3">
+          <div className="stagger-children mt-3 grid grid-cols-3 gap-3">
             {shortcuts.map(({ icon: Icon, label, to, tile }) => (
               <button key={to} onClick={() => navigate(to)} type="button">
                 <span
@@ -288,7 +293,7 @@ export function HomeScreen() {
             ) : (
               <ul
                 aria-label="Recipe categories"
-                className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-6 lg:grid-cols-3"
+                className="stagger-children mt-4 grid grid-cols-3 gap-3 sm:grid-cols-6 lg:grid-cols-3"
               >
                 {categories.map((category) => {
                   const photo =
@@ -343,7 +348,7 @@ export function HomeScreen() {
           </div>
           <ul
             aria-label="Quick recipes"
-            className="-mx-[var(--spacing-page)] mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-[var(--spacing-page)] pb-2 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0"
+            className="stagger-children -mx-[var(--spacing-page)] mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-[var(--spacing-page)] pb-2 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0"
           >
             {quick.map((recipe) => {
               const photo = recipeImage(recipe)
@@ -435,7 +440,7 @@ export function HomeScreen() {
             </p>
           </div>
         ) : (
-          <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
+          <div className="stagger-children mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
             {recipes.map((recipe) => (
               <RecipeCard
                 compact
