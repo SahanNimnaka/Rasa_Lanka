@@ -33,8 +33,18 @@ class SaveRecipeButton extends ConsumerWidget {
             )
           : null,
       isSelected: saved,
-      icon: const Icon(Icons.favorite_border),
-      selectedIcon: const Icon(Icons.favorite),
+      // The heart springs in when it fills, and eases out when it empties.
+      icon: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 450),
+        switchInCurve: Curves.elasticOut,
+        switchOutCurve: Curves.easeIn,
+        transitionBuilder: (child, animation) =>
+            ScaleTransition(scale: animation, child: child),
+        child: Icon(
+          saved ? Icons.favorite : Icons.favorite_border,
+          key: ValueKey(saved),
+        ),
+      ),
       color: AppTheme.chilliRed,
       iconSize: 22,
       tooltip: saved

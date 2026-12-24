@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../core/motion.dart';
 import '../core/errors.dart';
 import '../core/image_assets.dart';
 import '../core/recipe_card.dart';
@@ -123,7 +124,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           onRefresh: _load,
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
-            children: [
+            children: cascadeIn([
               Row(
                 children: [
                   const Expanded(
@@ -322,7 +323,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ErrorBanner(message: _errorMessage!, onRetry: _load),
               ],
               const SizedBox(height: 8),
-            ],
+            ]),
           ),
         ),
       ),
@@ -422,12 +423,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                     ],
                   ),
-                  child: ClipOval(
-                    child: Image.asset(
-                      'assets/images/recipes/pumpkin.jpg',
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) =>
-                          const ColoredBox(color: AppTheme.forestDeep),
+                  // The plate rolls in from the right edge and settles.
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 1, end: 0),
+                    duration: const Duration(milliseconds: 900),
+                    curve: Curves.easeOutBack,
+                    builder: (context, t, child) => Transform.translate(
+                      offset: Offset(40 * t, 0),
+                      child: Transform.rotate(angle: 1.2 * t, child: child),
+                    ),
+                    child: ClipOval(
+                      child: Image.asset(
+                        'assets/images/recipes/pumpkin.jpg',
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) =>
+                            const ColoredBox(color: AppTheme.forestDeep),
+                      ),
                     ),
                   ),
                 ),
