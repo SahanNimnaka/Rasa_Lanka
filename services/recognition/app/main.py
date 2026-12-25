@@ -69,7 +69,7 @@ def check_key(x_recognition_key: str | None = Header(default=None)) -> None:
 def health() -> dict:
     try:
         r = get_recognizer()
-        return {"status": "ok", "model_version": r.model_version, "labels": r.detector.labels}
+        return {"status": "ok", "model_version": r.model_version, "labels": r.labels}
     except HTTPException as exc:
         return {"status": "unavailable", "detail": exc.detail}
 

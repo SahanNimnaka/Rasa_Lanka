@@ -106,3 +106,32 @@ def test_load_thresholds_accepts_flat_and_nested(tmp_path):
     assert load_thresholds(flat) == {"brinjal": 0.3}
     assert load_thresholds(nested) == {"brinjal": 0.44}
     assert load_thresholds(tmp_path / "missing.json") == {}
+
+
+class DecoyDetector(FakeDetector):
+    labels = FakeDetector.labels + ["onion", "garlic"]
+
+
+def test_decoy_box_cancels_overlapping_weaker_ingredient():
+    dets = [
+        Detection("onion", 0.80, [0.10, 0.10, 0.50, 0.50]),
+        Detection("pumpkin", 0.62, [0.12, 0.11, 0.50, 0.52]),  # same object, weaker -> dropped
+        Detection("potato", 0.70, [0.60, 0.60, 0.90, 0.90]),   # elsewhere -> kept
+        Detection("garlic", 0.40, [0.60, 0.60, 0.90, 0.90]),   # weaker than potato -> no effect
+    ]
+    r = IngredientRecognizer(DecoyDetector(dets), THRESHOLDS, "m", decoys=["onion", "garlic"]).recognize(b"x")
+    assert r.ingredients == [{"label": "potato", "confidence": 0.7}]
+    assert r.uncertain == []
+    assert {d["label"] for d in r.detections} == {"potato"}
+    assert "onion" not in r.known_labels and "pumpkin" in r.known_labels
+
+
+def test_decoys_are_read_from_the_thresholds_file(tmp_path):
+    from app.predictor import load_decoys, load_thresholds
+
+    p = tmp_path / "t.json"
+    p.write_text('{"thresholds": {"pumpkin": 0.4}, "decoys": ["onion"]}')
+    assert load_thresholds(p) == {"pumpkin": 0.4}
+    assert load_decoys(p) == ["onion"]
+    p.write_text('{"pumpkin": 0.4}')
+    assert load_decoys(p) == []

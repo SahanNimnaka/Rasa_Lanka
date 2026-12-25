@@ -4,6 +4,11 @@ Each ingredient is reported once, with the confidence of its best box. An ingred
 'confirmed' at or above its per-class threshold (chosen on the validation split during
 training) and 'uncertain' between UNCERTAIN_FLOOR and that threshold. Uncertain items are
 returned so the customer can tick them, but they are flagged and never auto-accepted.
+
+A model may also be trained with "decoy" classes: lookalikes such as onion or garlic that
+the app never offers. They are listed under "decoys" in the thresholds file. A decoy box
+that overlaps a lower-scoring ingredient box wins, so a brown onion is not reported as
+pumpkin; decoys themselves are never returned.
 """
 from __future__ import annotations
 
@@ -14,6 +19,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 UNCERTAIN_FLOOR = 0.15
+DECOY_OVERLAP = 0.45  # IoU at which a stronger decoy box cancels an ingredient box
 
 
 def load_thresholds(path: Path | None) -> dict[str, float]:
@@ -23,6 +29,23 @@ def load_thresholds(path: Path | None) -> dict[str, float]:
     data = json.loads(path.read_text())
     data = data.get("thresholds", data) if isinstance(data, dict) else {}
     return {str(k): float(v) for k, v in data.items() if isinstance(v, (int, float))}
+
+
+def load_decoys(path: Path | None) -> list[str]:
+    """Decoy class names from {"decoys": [...]} in the thresholds file (none for a flat file)."""
+    if not path or not path.exists():
+        return []
+    data = json.loads(path.read_text())
+    decoys = data.get("decoys", []) if isinstance(data, dict) else []
+    return [str(d) for d in decoys] if isinstance(decoys, list) else []
+
+
+def iou(a: list[float], b: list[float]) -> float:
+    ix = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))
+    iy = max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+    inter = ix * iy
+    union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
+    return inter / union if union > 0 else 0.0
 
 
 def floor_for(thresholds: dict[str, float]) -> float:
@@ -79,22 +102,38 @@ class YoloDetector:
 
 
 class IngredientRecognizer:
-    def __init__(self, detector: Detector, thresholds: dict[str, float], model_version: str) -> None:
+    def __init__(
+        self,
+        detector: Detector,
+        thresholds: dict[str, float],
+        model_version: str,
+        decoys: list[str] | tuple[str, ...] = (),
+    ) -> None:
         self.detector = detector
-        self.thresholds = {label: float(thresholds.get(label, 0.5)) for label in detector.labels}
+        self.decoys = {d for d in decoys if d in detector.labels}
+        self.labels = [label for label in detector.labels if label not in self.decoys]
+        self.thresholds = {label: float(thresholds.get(label, 0.5)) for label in self.labels}
         self.model_version = model_version
+
+    def _without_decoys(self, detections: list[Detection]) -> list[Detection]:
+        decoys = [d for d in detections if d.label in self.decoys and d.confidence >= UNCERTAIN_FLOOR]
+        return [
+            d for d in detections
+            if d.label not in self.decoys
+            and not any(x.confidence > d.confidence and iou(x.box_xyxy_norm, d.box_xyxy_norm) >= DECOY_OVERLAP for x in decoys)
+        ]
 
     @classmethod
     def from_files(cls, weights: Path, thresholds_path: Path | None, model_version: str, imgsz: int = 416) -> "IngredientRecognizer":
         thresholds = load_thresholds(thresholds_path)
         detector = YoloDetector(weights, imgsz=imgsz, conf=floor_for(thresholds))
-        return cls(detector, thresholds, model_version)
+        return cls(detector, thresholds, model_version, load_decoys(thresholds_path))
 
     def recognize(self, image_bytes: bytes) -> Recognition:
         start = time.perf_counter()
         # Per-class floor: UNCERTAIN_FLOOR, lowered only for a class whose own threshold is lower.
         detections = [
-            d for d in self.detector.detect(image_bytes)
+            d for d in self._without_decoys(self.detector.detect(image_bytes))
             if d.confidence >= min(UNCERTAIN_FLOOR, self.thresholds.get(d.label, 0.5))
         ]
         best: dict[str, float] = {}
@@ -109,5 +148,5 @@ class IngredientRecognizer:
             detections=[{"label": d.label, "confidence": round(d.confidence, 3), "box_xyxy_norm": d.box_xyxy_norm} for d in detections],
             inference_ms=round(1000 * (time.perf_counter() - start), 1),
             model_version=self.model_version,
-            known_labels=list(self.detector.labels),
+            known_labels=list(self.labels),
         )
