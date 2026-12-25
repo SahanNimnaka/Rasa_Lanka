@@ -83,16 +83,16 @@ describe('UploadImageScreen', () => {
       target: { files: [imageFile('animation.gif', 'image/gif')] },
     })
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Only JPG and PNG images are supported.',
+      'Only JPG, PNG and WebP images are supported.',
     )
 
     fireEvent.change(input, {
       target: {
-        files: [imageFile('huge.png', 'image/png', 5 * 1024 * 1024 + 1)],
+        files: [imageFile('huge.png', 'image/png', 20 * 1024 * 1024 + 1)],
       },
     })
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Choose an image smaller than 5 MB.',
+      'Choose an image smaller than 20 MB.',
     )
   })
 

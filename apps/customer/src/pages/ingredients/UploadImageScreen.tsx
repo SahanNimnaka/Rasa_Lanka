@@ -8,7 +8,7 @@ import { Card } from '../../components/ui/Card'
 import { useNavigateBack } from '../../hooks/useNavigateBack'
 import {
   formatFileSize,
-  readImageFile,
+  prepareImageFile,
   validateImageFile,
 } from '../../services/imageService'
 import { toApiError } from '../../services/api'
@@ -65,12 +65,12 @@ export function UploadImageScreen() {
     }
 
     try {
-      const dataUrl = await readImageFile(file)
+      const { dataUrl, size, type } = await prepareImageFile(file)
       const image: ImagePreviewData = {
         dataUrl,
         name: file.name,
-        size: file.size,
-        type: file.type,
+        size,
+        type,
         source: 'upload',
       }
       setSelected(image)
@@ -139,8 +139,8 @@ export function UploadImageScreen() {
     } catch (caughtError) {
       const apiError = toApiError(caughtError)
       setError(
-        apiError.status === 413 || apiError.message.includes('5 MB')
-          ? 'Choose an image smaller than 5 MB.'
+        apiError.status === 413
+          ? 'That image is too large to upload. Try another photo.'
           : 'Could not upload the image. Please try again.',
       )
     }
@@ -243,7 +243,7 @@ export function UploadImageScreen() {
           Choose a clear photo of your ingredients
         </p>
         <p className="mt-2 text-center text-xs text-secondary-text">
-          Supported formats: JPG, PNG
+          JPG, PNG or WebP. Large photos are made smaller before upload.
         </p>
 
         {error && (
@@ -319,7 +319,7 @@ export function UploadImageScreen() {
           Choose an ingredient image
         </label>
         <input
-          accept="image/jpeg,image/png"
+          accept="image/jpeg,image/png,image/webp"
           className="sr-only"
           id="ingredient-image-input"
           onChange={handleInputChange}

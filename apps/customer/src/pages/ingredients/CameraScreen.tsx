@@ -30,7 +30,7 @@ import {
   setTorch,
   stopStream,
 } from '../../services/cameraService'
-import { readImageFile, validateImageFile } from '../../services/imageService'
+import { prepareImageFile, validateImageFile } from '../../services/imageService'
 import { toApiError } from '../../services/api'
 import { authService } from '../../services/authService'
 import { rememberRecentImage } from '../../services/recentImages'
@@ -199,8 +199,8 @@ export function CameraScreen() {
     } catch (caughtError) {
       const apiError = toApiError(caughtError)
       setNotice(
-        apiError.status === 413 || apiError.message.includes('5 MB')
-          ? 'Choose an image smaller than 5 MB.'
+        apiError.status === 413
+          ? 'That image is too large to upload. Try another photo.'
           : 'Could not upload the image. Please try again.',
       )
     }
@@ -228,7 +228,7 @@ export function CameraScreen() {
     }
 
     try {
-      const dataUrl = await readImageFile(file)
+      const { dataUrl, size, type } = await prepareImageFile(file)
       rememberRecentImage({
         id: `gallery-${Date.now()}`,
         name: file.name,
@@ -238,8 +238,8 @@ export function CameraScreen() {
       const image: ImagePreviewData = {
         dataUrl,
         name: file.name,
-        size: file.size,
-        type: file.type,
+        size,
+        type,
         source: 'gallery',
       }
       navigate('/ingredients/upload', { state: { preloadedImage: image } })
@@ -435,7 +435,7 @@ export function CameraScreen() {
           Choose an image from gallery
         </label>
         <input
-          accept="image/jpeg,image/png"
+          accept="image/jpeg,image/png,image/webp"
           className="sr-only"
           id="camera-gallery-input"
           onChange={(event) => void handleGalleryChange(event)}
