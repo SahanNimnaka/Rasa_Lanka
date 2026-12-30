@@ -10,6 +10,20 @@ import '../models/recognition_result.dart';
 /// Service for ingredient identification: image upload, recognition, and
 /// catalogue lookup. All endpoints call the actual Laravel API.
 class IngredientService {
+  /// Archives an image when possible without blocking recognition. The AI
+  /// endpoint is public, while this temporary archive requires auth and
+  /// storage; either may be unavailable independently.
+  Future<IngredientImage?> tryUploadImage(
+    File image, {
+    void Function(int, int)? onProgress,
+  }) async {
+    try {
+      return await uploadImage(image, onProgress: onProgress);
+    } on DioException {
+      return null;
+    }
+  }
+
   /// Uploads an ingredient image to POST /api/v1/me/ingredient-images.
   ///
   /// Requires a bearer token (authenticated customer). Returns the uploaded

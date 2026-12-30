@@ -41,8 +41,8 @@ flutter build apk --debug
   from the email, or open the emailed link) are supported.
 - Home: Scan Ingredients (camera), Upload Image (gallery), Find Recipes,
   My Pantry, Profile, category tiles and the latest recipes.
-- Ingredient flow: camera/gallery → private upload → YOLO11n recognition
-  via Laravel → FastAPI → confirm suggestions in the catalogue → quantities
+- Ingredient flow: camera/gallery → YOLO11s recognition via Laravel → FastAPI
+  → optional private photo archive → confirm suggestions in the catalogue → quantities
   → serving size (adult-equivalent factors) → recommended recipes ranked by
   pantry match.
 - Recipes: search + category filtering, details with scaled quantities,

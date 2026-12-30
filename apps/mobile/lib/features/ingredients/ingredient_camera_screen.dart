@@ -105,13 +105,14 @@ class _IngredientCameraScreenState
     final notifier = ref.read(ingredientFlowProvider.notifier);
     final service = ref.read(ingredientServiceProvider);
     final file = File(picked.path);
+    notifier.setLocalImagePath(picked.path);
     setState(() {
       _isWorking = true;
       _errorMessage = null;
       _statusText = 'Uploading photo…';
     });
     try {
-      final image = await service.uploadImage(
+      final image = await service.tryUploadImage(
         file,
         onProgress: (sent, total) {
           if (total > 0 && mounted) {
@@ -121,7 +122,7 @@ class _IngredientCameraScreenState
           }
         },
       );
-      notifier.setImage(image, localPath: picked.path);
+      if (image != null) notifier.setImage(image, localPath: picked.path);
       setState(() => _statusText = 'Recognising ingredients…');
       RecognitionResult result;
       try {

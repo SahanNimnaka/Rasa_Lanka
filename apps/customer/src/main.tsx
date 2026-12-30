@@ -7,9 +7,7 @@ import { setRecognitionProvider } from './services/recognitionService'
 
 // Photo recognition is opt-in: it needs the Laravel endpoint and the Python
 // model service running (see services/recognition/README.md).
-if (import.meta.env.VITE_RECOGNITION_ENABLED === 'true') {
-  setRecognitionProvider(httpRecognitionProvider)
-}
+setRecognitionProvider(httpRecognitionProvider)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
